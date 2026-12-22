@@ -38,3 +38,7 @@ Seven keys are added at the end of the saved look. Older links open with 50 for 
 
 - `alloy-test.mjs` still looks for controls the site no longer has. Alloy was compared by eye and does not use the nose code.
 - Not checked on a physical iPhone.
+
+## Release
+
+2026-12-22 17:55 UTC. Live in static release `737d260d-23cb-457f-982f-0f08e60f20ac`. It adds the noses to `8a8d50d4`. All 67 files plus `/` and `/admin` matched the build, and the nose test passed on mybot.wtf. The portrait sheet moved to `?v=27`.
