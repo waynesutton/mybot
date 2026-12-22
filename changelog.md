@@ -5,6 +5,8 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 ## [Unreleased]
 
 ### Added
+- People has a Nose tab with ten sliders, including width, bridge, profile, tip and nostrils, and four close-up views. Every starting look has its own nose. Age is now under Face. See [People noses](prds/people-noses.md).
+
 - Two new moods, Soft smile and Smirk. On People, Soft smile keeps the lips together and Smirk lifts one corner. Say “smirk” or “soft smile” to use them by voice. See [People smiles](prds/people-smiles.md).
 
 - The People smile has new teeth, a wider lower lip and a fold from the nose to the corner of the mouth.

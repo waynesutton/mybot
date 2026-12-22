@@ -556,9 +556,9 @@ export class PersonRenderer {
   private brim: { y: number; z: number } | null = null;
   params(): PersonParams | null { return this.p ? { ...this.p } : null; }
   /** Head-space points for the focus buttons (face, eyes, mouth), before the head scale. */
-  anchors(): { eyes: number[]; mouth: number[]; face: number[]; hs: number } | null {
+  anchors(): { eyes: number[]; nose: number[]; mouth: number[]; face: number[]; hs: number } | null {
     const s = this.shape; if (!s) return null;
-    return { eyes: [0, s.ey, s.ez + s.R], mouth: [0, s.mouthY, s.mouthZ], face: [0, -0.1, 0.4], hs: s.hs };
+    return { eyes: [0, s.ey, s.ez + s.R], nose: [0, s.noseY + .1, s.noseZ], mouth: [0, s.mouthY, s.mouthZ], face: [0, -0.1, 0.4], hs: s.hs };
   }
   headMatrix(model: M4): M4 { const hs = this.shape ? this.shape.hs : 1; return mul(model, mul(T(0, -0.45, 0), mul(S(hs), T(0, 0.45, 0)))); }
 

@@ -155,7 +155,8 @@ function controls(names) {
     }
   }
   ui.tab("face");
-  for (const key of ["ridge","bridge","jawAngle"]) {
+  for (const key of ["ridge","jawAngle","bridge"]) {
+    if (key === "bridge") ui.tab("nose");
     const slider = document.querySelector('#person [data-key="'+key+'"] input');
     slider.value = "24";
     slider.dispatchEvent(new Event("input"));

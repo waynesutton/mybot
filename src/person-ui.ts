@@ -18,8 +18,9 @@ const TABS: { id: string; label: string; ctl: Ctl[] }[] = [
     { t: "slider", k: "stubble", label: "Stubble" },
     { t: "slider", k: "complexion", label: "Skin detail" }, { t: "slider", k: "blush", label: "Blush" }, { t: "slider", k: "freckles", label: "Freckles" }] },
   { id: "face", label: "Face", ctl: [
+    { t: "slider", k: "age", label: "Age", ends: [String(P.MIN_AGE), "100"] },
     { t: "slider", k: "stylize", label: "Skin finish", ends: ["Textured", "Smooth"] },
-    { t: "slider", k: "ridge", label: "Brow depth" }, { t: "slider", k: "bridge", label: "Nose bridge" },
+    { t: "slider", k: "ridge", label: "Brow depth" },
     { t: "slider", k: "jawAngle", label: "Jaw angle", ends: ["Tapered", "Square"] },
     { t: "slider", k: "head", label: "Head size" }, { t: "slider", k: "width", label: "Face width" }, { t: "slider", k: "length", label: "Face length" },
     { t: "slider", k: "jaw", label: "Jaw" }, { t: "slider", k: "chin", label: "Chin" }, { t: "slider", k: "cheeks", label: "Cheeks" }, { t: "slider", k: "ears", label: "Ears" }] },
@@ -39,6 +40,17 @@ const TABS: { id: string; label: string; ctl: Ctl[] }[] = [
     { t: "choice", k: "brow", label: "Style", names: P.BROW_STYLES },
     { t: "swatch", k: "browColor", label: "Color", colors: ["", ...P.HAIR], names: ["Match hair", ...P.HAIR_NAMES], none: "Match hair" },
     { t: "slider", k: "browThick", label: "Thickness" }, { t: "slider", k: "browHeight", label: "Height" }] },
+  { id: "nose", label: "Nose", ctl: [
+    { t: "slider", k: "noseWidth", label: "Nose width", ends: ["Narrow", "Wide"] },
+    { t: "slider", k: "noseSize", label: "Nose length", ends: ["Short", "Long"] },
+    { t: "slider", k: "bridgeWidth", label: "Bridge width", ends: ["Slim", "Broad"] },
+    { t: "slider", k: "bridge", label: "Bridge height", ends: ["Low", "High"] },
+    { t: "slider", k: "noseProfile", label: "Profile", ends: ["Scooped", "Curved"] },
+    { t: "slider", k: "tipSize", label: "Tip size", ends: ["Fine", "Full"] },
+    { t: "slider", k: "tipAngle", label: "Tip angle", ends: ["Down", "Up"] },
+    { t: "slider", k: "tipDepth", label: "Tip projection", ends: ["Flat", "Forward"] },
+    { t: "slider", k: "nostrils", label: "Nostrils", ends: ["Small", "Flared"] },
+    { t: "slider", k: "noseWings", label: "Nostril wings", ends: ["Soft", "Defined"] }] },
   { id: "mouth", label: "Mouth", ctl: [
     { t: "swatch", k: "lipColor", label: "Lip color", colors: P.LIPS, names: P.LIP_NAMES, none: "Natural" },
     { t: "slider", k: "lipCoverage", label: "Lipstick coverage", ends: ["Sheer", "Full"] },
@@ -51,8 +63,7 @@ const TABS: { id: string; label: string; ctl: Ctl[] }[] = [
     { t: "slider", k: "mouthCorners", label: "Mouth corners", ends: ["Down", "Up"] },
     { t: "choice", k: "smile", label: "Smile", names: ["Closed", "Natural", "Broad"] },
     { t: "slider", k: "enamel", label: "Teeth brightness" },
-    { t: "choice", k: "speech", label: "Speaking style", names: ["Soft", "Natural", "Expressive"] },
-    { t: "slider", k: "noseSize", label: "Nose size" }, { t: "slider", k: "noseWidth", label: "Nose width" }] },
+    { t: "choice", k: "speech", label: "Speaking style", names: ["Soft", "Natural", "Expressive"] }] },
   { id: "hair", label: "Hair", ctl: [
     { t: "choice", k: "hair", label: "Style", names: P.HAIR_STYLES },
     { t: "choice", k: "beard", label: "Facial hair", names: P.FACIAL_HAIR },
@@ -67,12 +78,11 @@ const TABS: { id: string; label: string; ctl: Ctl[] }[] = [
     { t: "choice", k: "hat", label: "Style", names: P.HATS },
     { t: "choice", k: "hatTurn", label: "Cap direction", names: ["Forward", "Backward"] },
     { t: "swatch", k: "hatColor", label: "Color", colors: P.HATC, names: P.HATC_NAMES }] },
-  { id: "age", label: "Age", ctl: [{ t: "slider", k: "age", label: "Age", ends: [String(P.MIN_AGE), "100"] }] },
   { id: "body", label: "Body", ctl: [
     { t: "slider", k: "shoulders", label: "Size" },
     { t: "swatch", k: "shirt", label: "Shirt", colors: P.SHIRT, names: P.SHIRT_NAMES }] },
 ];
-const SHAPE = new Set<PKey>(["head", "width", "length", "jaw", "chin", "cheeks", "ears", "stylize", "eyeSize", "eyeSpacing", "noseSize", "noseWidth", "mouthWidth", "lips", "upperLip", "lowerLip", "cupidBow", "lipDepth", "mouthCorners", "age", "shoulders", "ridge", "bridge", "jawAngle"]);
+const SHAPE = new Set<PKey>(["head", "width", "length", "jaw", "chin", "cheeks", "ears", "stylize", "eyeSize", "eyeSpacing", "noseSize", "noseWidth", "mouthWidth", "lips", "upperLip", "lowerLip", "cupidBow", "lipDepth", "mouthCorners", "age", "shoulders", "ridge", "bridge", "jawAngle", "bridgeWidth", "noseProfile", "tipSize", "tipAngle", "tipDepth", "nostrils", "noseWings"]);
 const K_CUR = P.currentPersonKey, K_SLOTS = "broski-person-slots";
 const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 export interface PersonDebug { get(): PersonParams; set(p: Partial<PersonParams>): void; link(): string; open(): void; close(): void; isOpen(): boolean; slots(): (string | null)[]; tab(id: string): void }
@@ -213,6 +223,19 @@ export function initPerson(scene: BroskiScene): PersonDebug {
     };
     mouthViews.append(button);
   }
+  const noseViews = document.createElement("div");
+  noseViews.className = "pc-focus pc-angles";
+  noseViews.setAttribute("role", "group");
+  noseViews.setAttribute("aria-label", "Nose view");
+  for (const [id, label] of [["front","Front"],["left","Left"],["right","Right"],["below","Below"]] as [MouthView, string][]) {
+    const button = document.createElement("button");
+    button.type = "button"; button.dataset.angle = id; button.textContent = label;
+    button.onclick = () => {
+      scene.focus(scene.focusId === "nose" && scene.mouthView === id ? "full" : "nose", id);
+      syncFocus();
+    };
+    noseViews.append(button);
+  }
   function syncFocus(): void {
     for (const [id, b] of focusBtns) {
       const on = scene.focusId === id;
@@ -221,8 +244,8 @@ export function initPerson(scene: BroskiScene): PersonDebug {
     for (const b of views.querySelectorAll("button")) {
       b.setAttribute("aria-pressed", String(scene.focusId === b.dataset.view));
     }
-    for (const b of mouthViews.querySelectorAll("button")) {
-      const on = scene.focusId === "mouth" && scene.mouthView === b.dataset.angle;
+    for (const [part, row] of [["mouth", mouthViews], ["nose", noseViews]] as const) for (const b of row.querySelectorAll("button")) {
+      const on = scene.focusId === part && scene.mouthView === b.dataset.angle;
       b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on));
     }
   }
@@ -237,7 +260,7 @@ export function initPerson(scene: BroskiScene): PersonDebug {
     // The explicit Camera view controls still let people inspect any detail.
     if (["hat", "hair", "body"].includes(id)) scene.focus("full");
     else if (!matchMedia("(max-width: 899px)").matches)
-      scene.focus(["eyes", "brows"].includes(id) ? "eyes" : id === "mouth" ? "mouth" : "face");
+      scene.focus(["eyes", "brows"].includes(id) ? "eyes" : id === "mouth" || id === "nose" ? id : "face");
     syncFocus();
     renderPane();
     const scroll = el.closest<HTMLElement>(".panel-scroll");
@@ -286,11 +309,11 @@ export function initPerson(scene: BroskiScene): PersonDebug {
     for (const [id, b] of tabBtns) { const on = id === tab; b.classList.toggle("on", on); b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; }
     const t = TABS.find((x) => x.id === tab)!;
     pane.replaceChildren(); pane.dataset.tab = tab;
-    if (tab === "mouth") {
+    if (tab === "mouth" || tab === "nose") {
       const label = document.createElement("div");
-      label.className = "pc-lab"; label.textContent = "Mouth view";
+      label.className = "pc-lab"; label.textContent = tab === "nose" ? "Nose view" : "Mouth view";
       const row = document.createElement("div"); row.className = "pc-row";
-      row.append(label, mouthViews); pane.append(row);
+      row.append(label, tab === "nose" ? noseViews : mouthViews); pane.append(row);
       syncFocus();
     }
     for (const c of t.ctl) {

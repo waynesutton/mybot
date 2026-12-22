@@ -105,6 +105,7 @@
 
 - [People smiles](prds/people-smiles.md) covers the improved smile, Soft smile and Smirk. The poses are in `src/engine.ts`. The lips, teeth and cheek fold are in `src/person-real-shaders.ts`. `scripts/people-smile-test.mjs` checks the poses and `scripts/people-smile-closeup.mjs` saves matched close-ups.
 
+- [People noses](prds/people-noses.md) covers the Nose tab. `src/person-nose.ts` shapes the nose and nostrils. `scripts/people-nose-test.mjs` checks the sliders and `scripts/people-nose-closeup.mjs` saves matched close-ups.
 - [People eyes and lashes](prds/people-eyes.md) covers the eye work. `src/person-lashes.ts` fits the blink to each face, traces the lid edges and grows the lashes. `src/person-eye-shader.ts` draws the eyeball and lashes. `src/person-rim.ts` shares the lid edges with the skin shader. `scripts/people-eyes-test.mjs` checks lid contact and the sliders. `scripts/people-eye-closeup.mjs` saves matched close-ups.
 
 - `person-hair.ts` fits curves beside the face, ears and shoulders. `person-hair-motion.ts` computes turn and dance motion for `person-real.ts` and the `person-gl.ts` fallback.

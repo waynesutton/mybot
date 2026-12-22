@@ -24,7 +24,7 @@ export const BAYMAX_ACTIONS = [
   { id: "hug", label: "Hug", duration: 3.8 },
 ] as const;
 type ArmGesture = typeof BAYMAX_ACTIONS[number]["id"];
-export type MouthView = "front" | "detail" | "left" | "right";
+export type MouthView = "front" | "detail" | "left" | "right" | "below";
 export const PARTY_ACTIONS = [
   { id: "headBob", label: "Head bob", bpm: 96 },
   { id: "sway", label: "Sway", bpm: 78 },
@@ -1485,7 +1485,7 @@ export class BroskiScene {
   // ----- 1.25.0 Person -----
   private personR: PersonRenderer | null = null; private personP: PersonParams = startingPerson(); private personDirty = true; private personCoarse = false;
   mouthView: MouthView = "front";
-  focusId: "full" | "face" | "eyes" | "mouth" = "full";
+  focusId: "full" | "face" | "eyes" | "nose" | "mouth" = "full";
   private camT = { c: [0, -0.62, 0], t: [0, -0.62, 0] };
   private fw: FaceWeights = {};
   setPerson(p: PersonParams, coarse = false): void { this.personP = clampPerson(p); this.personDirty = true; this.realDirty = true; this.personCoarse = coarse; this.onChange?.(); }
@@ -1510,14 +1510,14 @@ export class BroskiScene {
    *  assistant states, lip-sync and camera mimic. The Person renderer reads only this. */
   faceWeights(): FaceWeights { return { ...this.fw }; }
   /** One-tap focus (Person): animate the camera to the face, the eyes or the mouth; "full" is the default framing. */
-  focus(id: "full" | "face" | "eyes" | "mouth", view: MouthView = "front"): void {
-    this.mouthView = id === "mouth" ? view : "front";
+  focus(id: "full" | "face" | "eyes" | "nose" | "mouth", view: MouthView = "front"): void {
+    this.mouthView = id === "mouth" || id === "nose" ? view : "front";
     this.focusId = id;
     if (id === "full") { this.resetView(); return; }
     this.clearMagnification();
     this.syncView();
     const a = this.realActive() ? this.realR!.anchors() : this.personR?.anchors(); const hs = a ? a.hs : 1;
-    const pt = a ? (id === "eyes" ? a.eyes : id === "mouth" ? a.mouth : a.face) : [0, 0, 0.4];
+    const pt = a ? (id === "eyes" ? a.eyes : id === "nose" ? a.nose : id === "mouth" ? a.mouth : a.face) : [0, 0, 0.4];
     const w = [pt[0] * hs, -0.45 + (pt[1] + 0.45) * hs, pt[2] * hs];
     this.camT.t = [0, w[1], id === "face" ? 0 : w[2] * 0.5];
     this.cam.tYaw = 0; this.cam.tPitch = id === "mouth" ? -0.02 : 0.02; this.cam.tDist = id === "face" ? 2.85 : id === "eyes" ? 1.25 : 1.35;
@@ -1526,6 +1526,13 @@ export class BroskiScene {
       this.camT.t[2] = .52 * hs;
       this.cam.tYaw = view === "left" ? -1.12 : view === "right" ? 1.12 : 0;
       this.cam.tDist = view === "detail" ? .72 : 1.04;
+    }
+    if (id === "nose") {
+      // Profile shows the bridge and tip, and Below shows the nostrils.
+      this.camT.t[2] = .5 * hs;
+      this.cam.tYaw = view === "left" ? -1.45 : view === "right" ? 1.45 : 0;
+      this.cam.tPitch = view === "below" ? -.55 : .02;
+      this.cam.tDist = 1.35;
     }
     // 1.25.10: on narrow portrait screens the horizontal field is small, so the Eyes zoom cropped one eye off the side. Pull back until
     // both eyes plus the outer corners fit with a margin (about 0.5 world units across, scaled with the head).
@@ -2125,6 +2132,11 @@ export class BroskiScene {
       const width = Math.max(1, cw-this.sideInset);
       const span = 2 * this.cam.tDist * Math.tan(17*Math.PI/180);
       tS = span * Math.min(width / (detail ? .40 : .52), height / (detail ? .25 : .37)) / ch;
+    }
+    if (this.isPortrait && this.focusId === "nose") {
+      const height = this.frameRegion ? this.frameRegion.bottom-this.frameRegion.top : ch;
+      const span = 2 * this.cam.tDist * Math.tan(17*Math.PI/180);
+      tS = span * Math.min(Math.max(1, cw-this.sideInset) / .56, height / .5) / ch;
     }
     const fit = baymax && this.reducedMotion.matches ? 1 : kk;
     this.fr.s += (tS - this.fr.s) * fit; this.fr.y += (tY - this.fr.y) * fit;

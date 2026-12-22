@@ -51,7 +51,7 @@ uniform float uAlloy; uniform vec4 uMouth; uniform vec3 uCam;
 uniform vec4 uSpeech;
 uniform vec2 uRound;
 uniform vec3 uMouthMove;
-out vec2 vLipUV; out vec3 vAction; out vec3 vGrain; out vec3 vRest; out vec3 vP; out vec3 vN; out vec4 vZ0; out vec4 vZ1; out vec4 vZ2;
+out vec2 vLipUV; out vec3 vNeutral; out vec3 vAction; out vec3 vGrain; out vec3 vRest; out vec3 vP; out vec3 vN; out vec4 vZ0; out vec4 vZ1; out vec4 vZ2;
 uniform highp sampler2DArray uNormals;
 uniform vec2 uFur;
 out vec2 vBeard;
@@ -202,9 +202,10 @@ vec3 p=aP+aJ*uExpr.x+aBL*uExpr.y+aBR*uExpr.z+aS*uExpr.w*s1.x+aU*uBrowUp+aQ*uExpr
  }
  // Millimetres from the seam of the unsculpted head. Unlike the
  // expression weights these coordinates do not fade at the corners.
- vLipUV=vec2(0.);
+ vLipUV=vec2(0.); vNeutral=vec3(0.);
  if(uFur.x==0. && uAlloy<.5 && aZ2.w<.5){
-   vLipUV=tilt(textureSize(uNormals,0).z-1,1.).xy*1000.+vec2(0.,39.3);
+   vNeutral=tilt(textureSize(uNormals,0).z-1,1.)*1000.;
+   vLipUV=vNeutral.xy+vec2(0.,39.3);
    // Both rims dip together under the centre of the bow at rest.
    vec2 padUV=vLipUV/vec2(6.35,4.6);
    p.y-=.00072*exp(-dot(padUV,padUV))*muscle*(1.-smoothstep(.02,.26,uExpr.x));
@@ -309,10 +310,10 @@ vZ0=aZ0;vZ1=aZ1;vZ2=aZ2;
 export const SKIN_FS = /* glsl */ `#version 300 es
 precision highp float;
 uniform float uAlloy; uniform vec4 uMouth;
-uniform sampler2D uPortrait; uniform float uComplexion; in vec2 vLipUV; in vec3 vAction; in vec3 vGrain; in vec3 vRest; in vec3 vP; in vec3 vN; in vec4 vZ0; in vec4 vZ1; in vec4 vZ2;
+uniform sampler2D uPortrait; uniform float uComplexion; in vec2 vLipUV; in vec3 vNeutral; in vec3 vAction; in vec3 vGrain; in vec3 vRest; in vec3 vP; in vec3 vN; in vec4 vZ0; in vec4 vZ1; in vec4 vZ2;
 in vec2 vBeard;
 uniform vec3 uCam; uniform vec3 uSkin; uniform vec3 uBrow; uniform vec3 uShirt; uniform float uAge; uniform vec3 uEye; uniform float uEyeR; uniform float uCry;
-uniform float uSilver;
+uniform float uSilver; uniform float uWings;
 uniform vec3 uHair; uniform float uHairOn; uniform float uTempleScale; uniform sampler2D uBrowAtlas; uniform sampler2D uDetail; uniform int uDebug; uniform vec4 uLip; uniform vec2 uGroom; uniform vec4 uSkinX; uniform vec4 uBrowS; uniform vec4 uBrowE;   // uBrowE: brow down, inner raise (sad), whole-brow raise L, R (surprise) (1.25.12: the painted brows follow the face)
 out vec4 o;
 ${NOISE}
@@ -648,6 +649,24 @@ void main(){
   ao*=1.-.69*hollow;
   // Keep reflected light on the alar rim and warmth inside the fold.
   alb*=1.-vec3(.035,.12,.105)*hollow;
+  // Paint the nostrils and the creases of the wings on the scanned head, so
+  // they stay on the same tissue at every nose width, tilt and expression.
+  float nostril=0.;
+  if(nose>.02 && uAlloy<.5){
+    vec3 q=vec3(abs(vNeutral.x),vNeutral.yz);
+    vec2 hole=mat2(.77,.64,-.64,.77)*(q.xz-vec2(9.2,100.2))/vec2(4.7,2.5);
+    nostril=(1.-smoothstep(.5,1.35,dot(hole,hole)))*smoothstep(-18.,-15.8,q.y)*(1.-smoothstep(-12.4,-11.6,q.y));
+    alb*=mix(vec3(1.),vec3(.34,.17,.14),nostril);
+    ao*=1.-.72*nostril;
+    // Where the wing meets the cheek, and the softer dip beside the tip.
+    float hug=q.x-18.6+.028*(q.y+7.)*(q.y+7.);
+    float crease=exp(-hug*hug*.55)*smoothstep(-17.,-11.,q.y)*(1.-smoothstep(-3.,3.,q.y));
+    float dip=q.x-12.3-.35*(q.y+5.);
+    dip=exp(-dip*dip*.22)*smoothstep(-12.,-7.,q.y)*(1.-smoothstep(-2.,4.,q.y))*smoothstep(94.,99.,q.z);
+    float groove=(.09+.17*uWings)*(crease+.7*dip)*(1.-nostril);
+    ao*=1.-groove;
+    alb*=1.-vec3(.10,.26,.25)*groove;
+  }
   float foldX=16.+0.52*(-pt.y-12.)-0.006*pow(abs(pt.y+23.),2.);
   float creaseX=pt.x-foldX;
   float foldMask=smoothstep(-46.,-28.,pt.y)*(1.-smoothstep(-15.,-6.,pt.y));
@@ -770,7 +789,7 @@ void main(){
   vec2 cornerUV=vec2((side-24.)/5.,vLipUV.y/3.);
   float cornerLip=exp(-dot(cornerUV,cornerUV))*frontF;
   specAmt*=1.-max(.92*cornerLip,creaseLip);
-  specAmt*=1.-0.68*socket;
+  specAmt*=(1.-0.68*socket)*(1.-.95*nostril);
   // Soften the brightest spots without flattening the cheekbone or wet line.
   float forehead=smoothstep(.012,.045,vRest.y-uEye.y)*frontF;
   specAmt*=1.-.31*nose-.17*forehead-.10*lips*(1.-uSpeech.y);

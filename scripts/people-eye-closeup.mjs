@@ -94,7 +94,7 @@ export async function capture(view, size, timed) {
   const before = scene.personStats()?.builds;
   const changed = view.alloy || JSON.stringify(scene.getPerson()) !== JSON.stringify(view.person);
   if (view.person) scene.setPerson(view.person);
-  scene.setCamera(view.yaw ?? 0, .06, 5.2);
+  scene.setCamera(view.yaw ?? 0, view.pitch ?? .06, 5.2);
   draw();
   if (changed) for (let i = 0; i < 100 && scene.personStats().builds === before; i++) await wait(30);
   // The skin photo arrives after the first build that asks for it.

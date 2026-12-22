@@ -9,6 +9,7 @@ import { hairShade, looseHair, type HairCard as CardFn } from "./person-hair";
 import { browAtlas, eyeAim, followLid } from "./person-eyes";
 import { beardCoverage, fadeDensity, fadeEdge, hairlineDensity, ROOT_DATA, sculptLips, sculptProfile, strandRoots } from "./person-groom";
 import { MOUTH_CENTER, sealMouth } from "./person-mouth";
+import { noseSculptor } from "./person-nose";
 import { fitBlink, fitRim, growLashes, LASH_FLOATS, LOWER_RIM, mirrorRim, rimCurve, UPPER_RIM, type RimFit } from "./person-lashes";
 import { LASH_FS, LASH_VS, PERSON_EYE_FS } from "./person-eye-shader";
 import { SKIN_VS, SKIN_FS, HAIR_VS, HAIR_FS, EYE_VS, EYE_FS } from "./person-real-shaders";
@@ -70,9 +71,9 @@ export class RealisticRenderer {
     this.stats = { builds: this.state.builds, lastBuildMs: this.state.lastBuildMs, tris: this.impl.tris(), coarse: false };
   }
   headMatrix(model: M4): M4 { const hs = this.p ? 1 + 0.1 * sgn(this.p.head) : 1; return mul(model, mul(Tm(0, -0.45, 0), mul(Sm(hs), Tm(0, 0.45, 0)))); }
-  anchors(): { eyes: number[]; mouth: number[]; face: number[]; hs: number } {
+  anchors(): { eyes: number[]; nose: number[]; mouth: number[]; face: number[]; hs: number } {
     const hs = this.p ? 1 + 0.1 * sgn(this.p.head) : 1;
-    return { eyes: [0, 0.028 * FIT + FIT_Y, 0.075 * FIT], mouth: [0, -0.036 * FIT + FIT_Y, 0.088 * FIT], face: [0, -0.1, 0.4], hs };
+    return { eyes: [0, 0.028 * FIT + FIT_Y, 0.075 * FIT], nose: [0, 0.002 * FIT + FIT_Y, 0.1 * FIT], mouth: [0, -0.036 * FIT + FIT_Y, 0.088 * FIT], face: [0, -0.1, 0.4], hs };
   }
   /** Fit the front of the glasses to the sculpt, independent of the stylized eye radius. */
   accMatrix(model: M4, st: { ex: number; ey: number; ez: number; R: number }): { matrix: M4; sideX: number } | null {
@@ -145,6 +146,7 @@ async function makeImpl(gl: WebGL2RenderingContext, baseUrl: string) {
   const skinIdx = sealMouth(Q, vFaces, fineIdx);
   // The last zone channel tags the center of the mouth fan for the shader.
   for (let i = 0; i < NF; i++) zFine[i * 12 + 11] = i === MOUTH_CENTER ? 1 : 0;
+  const sculptNose = noseSculptor(base, zones8);
   const pos = new Float32Array(n * 3), fpos = new Float32Array(NF * 3), fnrm = new Float32Array(NF * 3);
   // expression deltas, subdivided once (subdivision is linear)
   const exprFine: Float32Array[] = EXPR.map((name) => { const d = new Float32Array(n * 3); for (const mm of morphs) if (mm.name === name && mm.sign === "+") { const a = mm.max / 32767; for (let j = 0; j < mm.n; j++) { const v = mm.idx[j] * 3; d[v] += mm.d[j * 3] * a; d[v + 1] += mm.d[j * 3 + 1] * a; d[v + 2] += mm.d[j * 3 + 2] * a; } } const o = new Float32Array(NF * 3); subdivide(d, 3, o); return o; });
@@ -714,6 +716,11 @@ function buildCards(hat: number) {
     P.templeScale = 1+0.186*P.headWidth;
     P.eyeSize = sgn(p.eyeSize); P.lips = sgn(p.lips); P.mouthWidth = sgn(p.mouthWidth); P.age = p.age >= 35 ? (p.age - 35) / 65 : (p.age - 35) / 35;
     P.cheeks = sgn(p.cheeks); P.ears = sgn(p.ears); P.noseWidth = sgn(p.noseWidth); P.eyeSpacing = sgn(p.eyeSpacing);
+    if (P.nose < 0 && P.noseWidth < 0 && !alloy) {
+      // Both scanned shapes pull the wings inwards. Together they folded the nostrils shut.
+      const short = -P.nose, thin = -P.noseWidth;
+      P.nose *= 1 - .4 * thin; P.noseWidth *= 1 - .6 * short;
+    }
     P.eyeRound = p.eyeShape === 0 ? 0.7 : 0; P.eyeAlmond = p.eyeShape === 1 ? 0.8 : 0; P.eyeSoft = p.eyeShape === 2 ? 0.8 : 0;
     // The accessory pass draws hats.
     hairStyle = ["bald", "buzz", "short", "bob", "long", "ponytail", "bun", "curly", "waves", "fade", "coils", "shag", "swept", "cascade", "pixie", "tucked", "lowpony", "lowbun", "fringe", "blunt", "sleek"][p.hair] ?? "short";
@@ -722,7 +729,7 @@ function buildCards(hat: number) {
       for (let j = 0; j < mm.n; j++) { const v = mm.idx[j] * 3; pos[v] += mm.d[j * 3] * a; pos[v + 1] += mm.d[j * 3 + 1] * a; pos[v + 2] += mm.d[j * 3 + 2] * a; } }
     sculptProfile(pos, p);
     if (alloy) shapeAlloy(pos);
-    else sculptLips(pos, p);
+    else { sculptNose(pos, p); sculptLips(pos, p); }
     // Round the open ends of the source bust before recomputing normals.
     // Side views otherwise expose the inside of each cut sleeve.
     for (let i=0; i<pos.length; i+=3) {
@@ -868,6 +875,7 @@ function buildCards(hat: number) {
     // Speech already closes the jaw on M, B and P. A light seal keeps the
     // corners from folding in. Captured presses keep their measured strength.
     const speechPress = (W.lipPress ?? 0) * (F.alloy ? 1 : .34);
+    gl.uniform1f(pSkin.u("uWings"), p.noseWings / 50);
     gl.uniform4f(pSkin.u("uAng"), ang, Math.max(press, speechPress, W.mouthPressLeft ?? 0, W.mouthPressRight ?? 0), W.mouthStretch ?? 0, W.noseSneerLeft ?? 0);
     gl.uniform4f(pSkin.u("uFeat"), eyes.L[0], eyes.L[1], mouthY, W.noseSneerRight ?? 0);
     gl.uniform4f(pSkin.u("uBrowE"), ang, Math.min(1, W.browInnerUp ?? 0), Math.min(1, Math.max(W.browOuterUpLeft ?? 0, W.browRaise ?? 0)), Math.min(1, Math.max(W.browOuterUpRight ?? 0, W.browRaise ?? 0)));
