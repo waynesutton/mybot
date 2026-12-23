@@ -5,6 +5,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 ## [Unreleased]
 
 ### Added
+- Duo view is also in Edit → Look. Turn it on to open its controls, then fold them away with Adjust Duo view. Interact works as before. See [Editor placement and Interact](prds/editor-interact.md).
 - Gloss has a new colour, Ember: glowing orange dots on black that break into dashes across the chest. Find it under Edit → Look → Colour. See [Gloss Ember](prds/gloss-ember.md).
 - People has a real tongue. Act has Tongue out and Playful tongue, and the Mouth tab has five new sliders for shine and tongue length, width, tip and color. Open mouths show a redrawn throat, lower teeth and wet inner lips. See [People tongue and mouth](prds/people-tongue.md).
 

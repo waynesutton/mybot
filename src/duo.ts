@@ -69,6 +69,8 @@ export function initDuo(scene: BroskiScene, hub: CamHub, hooks: Hooks) {
   const view = new DuoView(scene.gl), saved = load(), nav = navigator as FoldNavigator;
   scene.duo = view;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)"), stageEl = el("stage"), body = document.body;
+  const lookPane = el("pane-look"), lookAdjust = el("look-duo-adjust"), options = el("duo-options");
+  let lookOpen = false;
   const angle = el<HTMLInputElement>("duo-angle"), eyeNote = el("duo-eye-note"), layoutNote = el("duo-layout-note");
   let eyeMode: EyeMode = "drag", cameraState: "off" | "starting" | "on" = "off", request = 0;
   let source: FoldSource = "middle", lost = false;
@@ -267,7 +269,10 @@ export function initDuo(scene: BroskiScene, hub: CamHub, hooks: Hooks) {
     setText(layoutNote, view.layout === "laptop" ? "Showing Laptop: the avatar stands on the fold. " + where : "Showing Window: the avatar stands behind the glass. Choose Half-folded for a folded phone on a desk.");
   }
   function sync(): void {
-    press(el("duotoggle"), view.active); el("duo-options").hidden = !view.active;
+    for (const id of ["duotoggle", "look-duotoggle"]) press(el(id), view.active);
+    lookAdjust.hidden = !view.active; lookAdjust.setAttribute("aria-expanded", String(lookOpen));
+    // Only Look can fold the controls away. Interact always shows them while Duo view is on.
+    options.hidden = !view.active || (!lookPane.hidden && !lookOpen);
     for (const b of document.querySelectorAll<HTMLElement>("[data-duo-eye]")) { press(b, b.dataset.duoEye === eyeMode); b.toggleAttribute("aria-busy", b.dataset.duoEye === "camera" && cameraState === "starting"); }
     for (const b of document.querySelectorAll<HTMLElement>("[data-duo-posture]")) press(b, b.dataset.duoPosture === saved.posture);
     press(el("duo-motion"), motion.on || motion.pending); el("duo-flip").hidden = !motion.on; press(el("duo-flip"), motion.sign < 0);
@@ -306,6 +311,13 @@ export function initDuo(scene: BroskiScene, hub: CamHub, hooks: Hooks) {
     scene.syncView(); sync();
   }
   el("duotoggle").onclick = () => setActive(!view.active);
+  // Turning it on from Look opens the controls. A shared link leaves them closed.
+  el("look-duotoggle").onclick = () => { lookOpen = !view.active; setActive(!view.active); };
+  lookAdjust.onclick = () => { lookOpen = !lookOpen; sync(); };
+  // Look and Interact share one set of controls, so the two tabs can never disagree.
+  const shareOptions = (): void => { if (lookPane.hidden) el("duo-preview-open").before(options); else lookAdjust.after(options); };
+  new MutationObserver(() => { shareOptions(); sync(); }).observe(lookPane, { attributes: true, attributeFilter: ["hidden"] });
+  shareOptions();
   for (const b of document.querySelectorAll<HTMLElement>("[data-duo-eye]")) b.onclick = () => setEye(b.dataset.duoEye as EyeMode);
   for (const b of document.querySelectorAll<HTMLElement>("[data-duo-posture]")) b.onclick = () => { saved.posture = b.dataset.duoPosture as Posture; save(); place(); sync(); };
   angle.oninput = () => {

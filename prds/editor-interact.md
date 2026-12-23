@@ -9,3 +9,7 @@ Move Call room and Duo view to Edit → Interact. Preserve active controls, dock
 2026-12-20 09:47 UTC
 
 Drag the inside edge to resize either side panel. Keep the selected width when switching sides and clamp it to leave space for the dock. Support arrow keys and double-click to reset. Keep the phone sheet full width.
+
+2026-12-23 21:55 UTC
+
+Add Duo view to Edit → Look as a switch. Turning it on opens the controls. Adjust Duo view folds them away. Keep Interact unchanged. Both tabs share one set of controls, which moves to the open tab. A Duo link starts with the controls folded in Look. Local only.

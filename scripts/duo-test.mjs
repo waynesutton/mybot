@@ -1,6 +1,6 @@
 // Duo view in a real browser, through BrowserBear's agent profile. Never opens a real camera: getUserMedia and the
 // face tracker are replaced inside a disposable frame.
-// node scripts/duo-test.mjs [url] [part ...]   parts: styles input placement links preview sizes reduced (each runs in its own tab, all at once)
+// node scripts/duo-test.mjs [url] [part ...]   parts: styles input placement links preview look sizes reduced (each runs in its own tab, all at once)
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 
@@ -224,6 +224,37 @@ const parts = {
     expect(!s().preview && !s().active && s().camera === "off" && q("#duopreview").hidden, "Escape did not close everything");
     await wait(80); expect(size() === "1280x813" && !q("#hud").inert, "The stage did not return"); finish();
     return "entry, three screens, angles, segments, eye pad, orbit, webcam only when asked, escape";
+  },
+
+  look: async () => {
+    const out = [];
+    for (const [width, height] of [[1280, 813], [390, 664], [320, 568]]) {
+      const { w, q, d, t, wait, expect, finish } = await kit("/", width, height);
+      const on = () => d.state().active, shown = s => q(s).checkVisibility(), at = `${width}: `;
+      q("#gear").click(); q("#tab-look").click(); await wait(650);
+      expect(shown("#look-duotoggle") && !shown("#look-duo-adjust") && !shown("#duo-options"), at + "Look should start with only the switch");
+      q("#look-duotoggle").click(); await wait(60);
+      expect(on() && q("#look-duo-adjust").getAttribute("aria-expanded") === "true" && shown("#duo-rise"), at + "Turning it on did not open the controls");
+      const panel = q("#panel").getBoundingClientRect();
+      for (const el of w.document.querySelectorAll("#look-duo button,#look-duo input,#look-duo p")) {
+        if (!el.offsetParent) continue;
+        const r = el.getBoundingClientRect();
+        expect(r.left >= panel.left - 1 && r.right <= panel.right + 1 && el.scrollWidth <= el.clientWidth + 2, at + (el.id || el.textContent) + " overflows");
+        if (el.tagName !== "INPUT" && el.tagName !== "P") expect(el.offsetHeight >= 43, at + el.textContent.trim() + " is too short");
+      }
+      const size = q("#duo-size"); size.value = 70; size.dispatchEvent(new w.Event("input", { bubbles: true })); expect(d.view.size === 70, at + "Size did nothing");
+      q("#look-duo-adjust").click(); await wait(30); expect(on() && !shown("#duo-size"), at + "The controls did not close");
+      q("#tab-interact").click(); await wait(30);
+      expect(shown("#duo-size") && q("#duo-size").value === "70" && q("#duo-options").nextElementSibling.id === "duo-preview-open" && q("#duotoggle").getAttribute("aria-pressed") === "true", at + "Interact lost its controls");
+      q("#duotoggle").click(); q("#tab-look").click(); await wait(30);
+      expect(!on() && q("#look-duotoggle").getAttribute("aria-pressed") === "false" && !shown("#look-duo-adjust"), at + "Look did not follow Interact");
+      expect(!t.cams, at + "The camera started on its own"); finish(); out.push(width);
+      const link = await kit("/?duo=1", width, height);
+      link.q("#gear").click(); link.q("#tab-look").click(); await link.wait(60);
+      link.expect(link.q("#look-duo-adjust").offsetParent && !link.q("#duo-options").checkVisibility(), at + "A Duo link should leave the controls closed");
+      link.finish();
+    }
+    return "switch, controls, closing, Interact and Duo links at " + out.join(", ");
   },
 
   sizes: async () => {

@@ -6,6 +6,7 @@
 
 
 ## Completed
+- [x] 2026-12-23 21:55 UTC Added [Duo view to Look](prds/editor-interact.md) locally. All eight Duo browser checks passed. Not deployed.
 - [x] 2026-12-23 21:02 UTC Added the [Ember dot colour](prds/gloss-ember.md) to Gloss and deployed static release `8154aa52`. Verified 67 files and two routes.
 - [x] 2026-12-23 16:36 UTC Released [People tongue and mouth](prds/people-tongue.md) and [People lips, teeth and smiles](prds/people-lips-and-teeth.md) in static release `95d9ebd4`. Verified 67 files and two routes.
 - [x] 2026-12-22 17:55 UTC Added a Nose tab, seven new nose sliders and a different nose for each portrait. See [People noses](prds/people-noses.md). Deployed static release `737d260d`. Verified 67 files and two routes.

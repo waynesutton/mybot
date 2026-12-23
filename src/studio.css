@@ -300,11 +300,11 @@ body.fit-page:not(.typing) {
 /* Style radios move between Look and Edit. Keep their preview art intact. */
 #panel #style-toggle {width:100%;min-height:48px;gap:10px;padding:0 6px 0 4px}
 #style-name {margin-left:auto}
-#panel #style-toggle::after,#panel .picker-title button::after,#pane-settings>details>summary::after,#visi-options summary::after {
+#panel #style-toggle::after,#panel .picker-title button::after,#pane-settings>details>summary::after,#visi-options summary::after,#panel #look-duo-adjust::after {
   content:"";width:7px;height:7px;border:solid currentColor;border-width:0 1.5px 1.5px 0;
   transform:rotate(45deg) translate(-1px,-1px);flex:none;
 }
-#panel #style-toggle[aria-expanded=true]::after,#panel details[open]>summary::after {transform:rotate(225deg)}
+#panel :is(#style-toggle,#look-duo-adjust)[aria-expanded=true]::after,#panel details[open]>summary::after {transform:rotate(225deg)}
 #styles {grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 #style-list {padding:6px 0}
 #panel #styles button {padding:6px 0}
@@ -889,17 +889,20 @@ body:not(.kb-open):has(#dock:not([hidden]) #livemic[data-ptt=live]) #endchat {di
 @media (max-width:899px), (hover:none) and (pointer:coarse) {#aboutfab {display:none}}
 
 /* Duo view */
-#panel :is(#duotoggle,#duo-motion,#duo-hologram),#duopreview .dp-switches button {
+#panel :is(#duotoggle,#look-duotoggle,#duo-motion,#duo-hologram),#duopreview .dp-switches button {
   display:flex; width:100%; min-height:48px; align-items:center; justify-content:flex-start; gap:12px; padding:0 4px; color:var(--ink); font-size:15px; font-weight:400;
 }
-#duotoggle svg {width:20px;height:20px;flex:none}
-#panel #duo .slide input {max-width:54%}
+#panel :is(#duotoggle,#look-duotoggle) svg {width:20px;height:20px;flex:none}
+#panel #duo-options .slide input {max-width:54%}
 .duo-placement {display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:4px 0 8px}
-#panel #duo .duo-placement button,#duopad-panel .duo-placement button {justify-content:center;min-height:44px;padding:0 4px;font-size:13px;background:var(--fill)}
-#panel #duo .slide:has(:disabled) {color:var(--copy)}
+#panel #duo-options .duo-placement button,#duopad-panel .duo-placement button {justify-content:center;min-height:44px;padding:0 4px;font-size:13px;background:var(--fill)}
+#panel #duo-options .slide:has(:disabled) {color:var(--copy)}
 #duo-options {padding:0 0 4px}
-#duo output,#duopreview output {margin-left:6px;color:var(--copy);font-variant-numeric:tabular-nums}
-#panel #duo [aria-busy] {color:var(--copy)}
+#look-duo {margin:16px 0}
+#panel #look-duo-adjust {width:100%;min-height:48px;justify-content:space-between;padding:0 6px 0 4px}
+#panel #look-duo-adjust[hidden] {display:none}
+#duo-options output,#duopreview output {margin-left:6px;color:var(--copy);font-variant-numeric:tabular-nums}
+#panel #duo-options [aria-busy] {color:var(--copy)}
 #panel :is(#duo-preview-open,#duo-flip) {width:100%;min-height:44px;margin:6px 0;background:var(--fill)}
 /* Hologram look paints its own stage, so the browser's own edges match it on overscroll. */
 body.duo-black #stage {background:#050607}
