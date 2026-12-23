@@ -1,5 +1,6 @@
 import { ALLOY_FACE } from "./alloy-shaders";
 import { PARTS_GLSL } from "./parts";
+import { LIP_GLSL } from "./person-lip-shader";
 import { MOUTH_GLSL } from "./person-mouth-shader";
 import { RIM_GLSL } from "./person-rim";
 // 1.25.5 Realistic Person shaders, ported from the /workspace/broski-person-real pass-2 preview (raw WebGL2, our own code).
@@ -52,6 +53,7 @@ uniform float uAlloy; uniform vec4 uMouth; uniform vec3 uCam;
 uniform vec4 uSpeech;
 uniform vec2 uRound;
 uniform vec3 uMouthMove;
+uniform float uApart;
 uniform vec3 uSmileFit;   // width and curve, -1..1; Broad
 out vec2 vLipUV; out vec3 vNeutral; out vec3 vAction; out vec3 vGrain; out vec3 vRest; out vec3 vP; out vec3 vN; out vec4 vZ0; out vec4 vZ1; out vec4 vZ2;
 uniform highp sampler2DArray uNormals;
@@ -80,7 +82,10 @@ vec3 p=aP+aJ*uExpr.x+aBL*uExpr.y+aBR*uExpr.z+aS*uExpr.w*s1.x+aU*uBrowUp+aQ*uExpr
  // rims into contact at rest and release them as the jaw opens.
  float lipBand = smoothstep(0.04,0.24,aZ0.x)*(1.-smoothstep(0.017,0.026,abs(aP.x)));
  float lower = smoothstep(0.008,0.023,-aJ.y);
- p.y += (lower-0.5)*0.00145*lipBand*(1.-smoothstep(0.0,0.095,uExpr.x));
+ // Lips resting apart open in the middle and stay together at the sides.
+ float together=uApart*smoothstep(.0035,.0165,abs(aP.x))*(1.-smoothstep(.026,.044,abs(aP.x)))*(1.-smoothstep(.004,.022,abs(aP.y-uMouth.x)));
+ p-=aJ*uExpr.x*together;
+ p.y += (lower-0.5)*0.00145*lipBand*(1.-smoothstep(0.0,0.095,uExpr.x*(1.-together)));
  // The scanned pucker already pushes the mouth forward roughly 10 mm.
  // Keep the lip pads rounded instead of doubling the forward displacement.
  vec2 lipDist=abs(aP.xy-vec2(0.,uMouth.x));
@@ -336,10 +341,10 @@ uniform vec4 uSide2;
 uniform float uLX;
 uniform float uWrinkles;
 uniform vec4 uExpr;
-uniform vec3 uLips;   // lines, 0..1; edge and tone, -1..1
-uniform float uMoist; uniform vec4 uTongueAt; uniform float uLipEdge;   // tip x, tip y, half width, amount; lower lip rim, all in millimeters
+uniform float uMoist; uniform float uApart; uniform vec4 uTongueAt; uniform float uLipEdge;   // tip x, tip y, half width, amount; lower lip rim, all in millimeters
 ${RIM_GLSL}
 ${MOUTH_GLSL}
+${LIP_GLSL}
 vec4 tri(vec3 p, vec3 w, float s){ return texture(uDetail,p.zy*s)*w.x+texture(uDetail,p.xz*s)*w.y+texture(uDetail,p.xy*s)*w.z; }
 float browMask(vec3 p){
   // Keep painted hairs and the forehead aligned on a one-sided furrow.
@@ -387,7 +392,7 @@ void main(){
     o=vec4(.29,.79,.68,1.); return;
   }
   if(vZ2.w>0.){
-    vec3 lit=inspectLayer(vP.x,fxA(mouthColour()),normalize(vN),vec3(.17,.04,.03),.24,vec3(.001));
+    vec3 lit=inspectLayer(vP.x,fxA(mouthColour()*(1.-vec3(.42,.50,.54)*uApart)),normalize(vN),vec3(.17,.04,.03),.24,vec3(.001));
     o=vec4(partTint(lit,partMouth),1.);return;
   }
   if(vP.y < -0.292 + 1.2*vP.x*vP.x) discard;
@@ -423,20 +428,16 @@ void main(){
   float side=abs(vLipUV.x), u=clamp(side/24.,0.,1.);
   float cornerFold=smoothstep(.7,1.,u)*(1.-smoothstep(24.,26.,side));
   float lowerLip=1.-smoothstep(-.45,.45,vLipUV.y);
-  float dome=1.-u*u*(.36+.64*u);
   float parted=smoothstep(.025,.14,uMouth.z)*vAction.x;
-  float upper=(8.96+.35*parted)*dome-(2.03-.25*parted)*exp(-.054*side*side);
-  upper-=.72*smoothstep(.39,.74,u)*(1.-smoothstep(.74,.99,u));
-  // A smile stretches the upper lip thin, but its colour still meets the corner.
-  upper+=parted*(1.5*exp(-pow((u-.74)*4.6,2.))-.5*(1.-u));
-  float bottom=11.92*dome;
-  float edge=min(24.6-side,min(upper-vLipUV.y,bottom+vLipUV.y)+.67*cornerFold);
-  // Let the pigment soften over the curved lower edge. At a distance
-  // blend across the pixel footprint rather than a fixed screen width.
-  float feather=max(mix(2.55,.85,uLip.a)+.40*lowerLip+.95*smoothstep(.45,.88,u),.72*fwidth(edge));
-  // Seen close, the border of a real lip is a fraction of a millimeter wide.
-  feather*=.70*exp2(-1.15*uLips.y);
-  if(abs(edge)<3.) edge+=.15*(vn(vec3(vLipUV*vec2(1.15,.7),3.))-.5);
+  float upper=lipTop(side,parted), bottom=lipBottom(side);
+  float edge=min(24.9-side,min(upper-vLipUV.y,bottom+vLipUV.y)+.67*cornerFold);
+  // Lip liner sits on the border and just outside it.
+  edge+=.45*uLipForm.z;
+  // Seen close, the border of a real lip is a fraction of a millimeter wide
+  // and slightly uneven. At a distance blend across the pixel footprint.
+  float lipPx=length(fwidth(vLipUV));
+  float feather=max(mix(.95,.42,max(uLip.a,uLipForm.z))*exp2(-1.25*uLips.y)+.22*lowerLip,.72*fwidth(edge));
+  if(abs(edge)<3.) edge+=(.42*(vn(vec3(vLipUV*vec2(1.15,.7),3.))-.5)+.16*(vn(vec3(vLipUV*vec2(3.1,2.3),9.))-.5))*(1.-.6*max(uLip.a,uLipForm.z));
   float lips=smoothstep(-feather,feather,edge)*smoothstep(.045,.065,vRest.z);
   float lipsW=max(lips,smoothstep(.025,.22,vZ0.x));
   float lid=vZ0.y, nose=vZ0.z, ears=vZ0.w;
@@ -489,26 +490,27 @@ void main(){
   // Mix in perceptual space so a sheer dark shade retains its hue.
   // The upper lip receives less light. Pigment stays inside the roll.
   float lipHeight=abs(vLipUV.y)/max(1.,mix(upper,bottom,lowerLip));
-  float seamLip=(1.-smoothstep(.0,.38,lipHeight))*lips;
-  float border=smoothstep(0.,max(1.,3.8-2.*uLip.a),edge);
+  float seamLip=(1.-smoothstep(.0,.30,lipHeight))*lips;
+  float border=smoothstep(0.,max(.6,2.4-1.6*uLip.a),edge);
   float centre=1.-smoothstep(.12,.95,u);
-  vec3 natural=base*mix(vec3(.76,.38,.46),vec3(.95,.65,.75),darkS);
-  natural*=mix(vec3(1.),vec3(1.31,1.06,1.13),lowerLip*centre*(.36+.64*darkS));
-  // Lighter lips are pinker. Deep ones darken from the border and stay pink inside.
-  float outer=smoothstep(.10,.62,lipHeight);
-  natural*=uLips.z>0. ? mix(vec3(1.),mix(vec3(.96,.86,.88),mix(vec3(.60,.62,.66),vec3(.48,.56,.62),darkS),outer),uLips.z)
-    : mix(vec3(1.),vec3(1.16,1.04,1.10),-uLips.z);
+  vec3 natural=lipBare(base,darkS,lipHeight,lowerLip,u);
   vec3 shade=uLip.rgb*(1.-.39*darkS);
   float coverage=uLip.a*mix(.40+.51*uLip.a,1.,border);
   coverage*=mix(.72+.28*uLip.a,1.,lowerLip);
+  if(finish(4.)){
+    // Ombre: a deep outline that melts into a lighter middle.
+    float middle=(1.-smoothstep(.10,.86,lipHeight))*(1.-smoothstep(.25,.92,u));
+    shade*=mix(vec3(.34,.28,.32),mix(vec3(1.22),vec3(1.5,1.36,1.36),1.-darkS),middle);
+  }
   vec3 lipC=mix(sqrt(natural),sqrt(shade),coverage);
   lipC*=lipC;
-  lipC*=mix(.81,1.10,lowerLip)*mix(.91,1.09,fbm(vRest*vec3(920.,360.,310.)));
-  lipC*=mix(vec3(1.),vec3(.93,.67,.84),1.-smoothstep(.08,.8,lipHeight));
-  lipC*=1.-.11*smoothstep(.70,1.,lipHeight)*lowerLip-.14*smoothstep(.67,1.,u);
+  lipC*=mix(.93,1.05,lowerLip)*mix(.90,1.10,fbm(vRest*vec3(920.,360.,310.)))*mix(vec3(.90,.84,.86),vec3(1.10,1.13,1.12),vn(vec3(vLipUV*vec2(.62,.40),17.)));
+  // Pencil a deeper shade of whatever is on the lips along their border.
+  float pencil=uLipForm.z*(1.-smoothstep(.55,2.3+.8*uLipForm.z,edge))*(1.-.35*smoothstep(.8,1.,u));
+  lipC=mix(lipC,lipC*vec3(.40,.29,.31),pencil);
   // Warm contact shadow beneath the roll, visible even with a matte finish.
-  float underRoll=lowerLip*centre*exp(-pow(abs(edge+1.2)*.37,2.))*frontF;
-  alb*=1.-vec3(.19,.26,.23)*underRoll;
+  float underRoll=lowerLip*centre*(exp(-pow(abs(edge+1.2)*.37,2.))+.75*smoothstep(-8.,-1.,edge)*(1.-smoothstep(-1.,.4,edge)))*frontF;
+  alb*=1.-vec3(.20,.27,.25)*underRoll;
   alb=mix(alb,lipC,lips);
   // Parted lips turn their moist lining outwards. It is redder and shinier
   // than the dry skin, takes no lipstick and hides the dark closed seam.
@@ -639,7 +641,7 @@ void main(){
   // Subtle planes of the philtrum and the hollow beneath the lower lip.
   float bow=exp(-pow(abs(pt.y+24.)*0.17,2.))*exp(-pt.x*pt.x*0.055)*frontF;
   float chin=exp(-pow(abs(pt.y+55.)*0.21,2.)-pt.x*pt.x*0.004)*frontF;
-  alb*=1.-0.13*bow-0.16*chin;
+  alb*=1.-0.05*bow-0.16*chin;
   // Broad paired muscles descend from behind the jaw toward the collar.
   float throat=smoothstep(-.02,.026,vRest.z)*smoothstep(-.133,-.114,vRest.y)*(1.-smoothstep(-.081,-.055,vRest.y));
   float cord=(pt.x-13.-0.55*(pt.y+129.))*0.14;
@@ -665,45 +667,52 @@ void main(){
     alb*=1.-.13*pore;
     relief=.07*pore;
   }
-  // Shallow irregular creases interrupt the reflection, not the lipstick.
-  // Fade subpixel grooves and stop them before the vermilion border.
-  float coat=0.;
-  if(lips>0.){
-    vec2 lip=vLipUV;
-    lip.x*=1.-.009*abs(lip.y);
-    lip.x+=.56*(vn(vec3(lip*vec2(.52,.32),3.))-.5);
-    lip.x+=.17*(vn(vec3(lip*vec2(1.15,.84),1.))-.5);
-    float ridge=vn(vec3(lip*vec2(1.73,.36),7.));
-    float fine=vn(vec3(lip*vec2(4.1,1.28),ridge*2.));
-    float groove=1.-smoothstep(.12,.36,ridge+.22*(fine-.5));
-    float grain=(fine-.5)*macro;
-    float reliefMask=lips*smoothstep(0.,1.8,edge)*detail;
-    vec3 slope=vec3(.22*(ridge-.5)+.26*grain,.13*grain,0.)*reliefMask*(.35+1.3*uLips.x);
-    // Lined lips fold into long creases with finer ones branching across them.
-    float lined=smoothstep(.30,1.,uLips.x);
-    float fold=0.;
-    if(lined>0.){
-      vec2 q=vec2(lip.x*(1.+.018*abs(lip.y))+.10*lip.y*sign(lip.x)*smoothstep(3.,14.,side),lip.y);
-      float a=abs(vn(vec3(q*vec2(1.55,.15),21.))-.5), b=abs(vn(vec3(q*vec2(3.1,.62),5.))-.5);
-      float wide=.030+.5*fwidth(q.x);
-      fold=max(1.-smoothstep(wide*.4,wide*2.2,a),.55*(1.-smoothstep(wide*.4,wide*2.,b)));
-      fold*=lined*reliefMask*(.45+.55*smoothstep(.05,.35,lipHeight));
-      slope.x+=.36*fold*(vn(vec3(q*vec2(1.55,.15)+vec2(.05,0.),21.))-.5>0.?1.:-1.)*.6;
-      alb*=1.-vec3(.13,.17,.17)*fold;
+  // Creases, cushions and the pale roll around the border. The same height
+  // field bends the light and tints the grooves.
+  float coat=0., fold=0.;
+  vec3 filmN=N;
+  if(edge>-5.){
+    float lines=uLips.x*uLips.x*1.75+.30*uLips.x+.02;
+    float across=mix(upper,bottom,lowerLip), e=max(.05,.6*lipPx);
+    vec2 q=vLipUV;
+    // A film of gloss fills the finest creases.
+    float bridged=1.-(finish(3.)?.62:.30*uSpeech.y);
+    float reliefMask=lips*smoothstep(-.2,1.1,edge)*smoothstep(.02,.12,lipHeight);
+    vec2 skin=lipSkin(q,lipHeight,lowerLip,lipPx,lines);
+    vec2 rise=vec2(0.);
+    if(reliefMask>0.){
+      float dy=e*(lowerLip>.5?-1.:1.)/max(1.,across);
+      rise=vec2(lipSkin(q+vec2(e,0.),lipHeight,lowerLip,lipPx,lines).x,
+        lipSkin(q+vec2(0.,e),lipHeight+dy,lowerLip,lipPx,lines).x)-skin.x;
+      rise*=reliefMask/e;
+      rise*=min(1.,1.05/max(length(rise),.001));
     }
-    N=normalize(N+slope);
-    Nd=normalize(Nd+.21*slope);
-    alb*=1.+reliefMask*(.12*grain-.12*groove)*(1.-.29*uLip.a)*(.4+1.2*uLips.x);
-    relief+=reliefMask*(.09*groove-.064*grain)+.07*fold;
-    // A defined edge has a thin pale ridge outside a slightly darker line.
-    alb*=1.-.20*max(0.,uLips.y)*exp(-pow((edge-.5)*1.1,2.))*lips;
-    // A shallow central cleft separates the two reflective pads. The wet
-    // layer bridges fine grooves, leaving their colour and relief underneath.
-    float cleft=exp(-pow(abs(lip.x)*1.83,2.))*lowerLip*detail;
-    float roll=exp(-pow(abs(lipHeight-.33)*6.4,2.));
-    alb*=1.-.21*cleft*roll;
-    roll*=(.17+1.32*(1.-smoothstep(2.,10.,side)))*(1.-.88*cleft);
-    coat=lips*centre*roll*mix(.16+.14*parted,1.+.22*parted,lowerLip)*(.99-.39*groove*detail+.38*grain);
+    vec2 broad=(vec2(lipPads(q+vec2(.1,0.),lowerLip),lipPads(q+vec2(0.,.1),lowerLip))-lipPads(q,lowerLip))/.1*smoothstep(-1.5,1.5,edge);
+    // The white roll: a fine ridge just outside the colour, brightest at the bow.
+    float roll=exp(-pow((edge+.75)/(.62+.55*lipPx),2.))*uLipLook.w*mix(1.,.45,lowerLip)*(1.-smoothstep(.45,1.,u))*mix(1.,.55,smoothstep(.12,.7,lipPx));
+    vec3 pads=vec3(broad,0.)*(1.-.55*parted), fine=vec3(rise,0.);
+    // Too far away to see single creases, their shade and dullness remain.
+    float blurred=smoothstep(.10,.42,lipPx)*lips*uLips.x*(.35+.65*uLips.x);
+    fold=skin.y*reliefMask*(.25+.75*smoothstep(.05,.6,uLips.x))+.55*blurred;
+    filmN=normalize(N-pads-fine*bridged*.8);
+    N=normalize(N-pads-fine*bridged);
+    Nd=normalize(Nd-.8*pads-.42*fine);
+    alb*=1.-vec3(.13,.20,.19)*fold*(1.-.45*uLip.a);
+    alb*=1.+.26*(skin.x-.02)*reliefMask;
+    alb=mix(alb,alb*vec3(1.42,1.45,1.42)+.02,roll*(1.-lips)*(1.-.40*darkS));
+    alb*=1.-.16*max(0.,uLips.y)*exp(-pow((edge-.5)*1.1,2.))*lips*(1.-uLip.a);
+    relief+=.10*fold+.05*roll;
+    coat=lips*smoothstep(.02,.20,lipHeight)*(1.-smoothstep(.62,1.02,lipHeight))*(1.-smoothstep(.55,1.,u))*mix(.62,1.,lowerLip)*(1.-.75*fold);
+  }
+  // The philtrum: two soft columns run from the nose to the peaks of the bow.
+  if(vLipUV.y>6. && vLipUV.y<26. && side<14.){
+    float t=clamp((vLipUV.y-8.)/14.,0.,1.), at=mix(5.9,3.7,t), wide=mix(2.1,1.6,t);
+    float d=(side-at)/wide, run=smoothstep(7.5,11.,vLipUV.y)*(1.-smoothstep(17.,23.,vLipUV.y));
+    float slope=-2.*d/wide*exp(-d*d)*sign(vLipUV.x);
+    float valley=exp(-pow(side/(at*.62),2.));
+    vec3 column=vec3(slope*.80,0.,0.)*run*uLipForm.y*frontF*(1.-lips)*(1.-vBeard.x);
+    N=normalize(N-column); Nd=normalize(Nd-.8*column);
+    alb*=1.-vec3(.16,.20,.20)*valley*run*uLipForm.y*(1.-lips);
   }
   // roughness by zone
   float fore=smoothstep(uEye.y+0.02,uEye.y+0.04,vP.y);
@@ -736,23 +745,27 @@ void main(){
   }
   float rough=.56-.095*nose-.045*cheek-.04*fore+.14*beard+relief-.04*capillary;
   rough-=.024*nose*smoothstep(.68,.98,N.z)+.062*cheek*vAction.x;
-  rough=mix(rough,.58-.25*uSpeech.y-.115*coat*uSpeech.y+relief,lips);
+  float shine=finish(1.) ? .10*uSpeech.y : finish(3.) ? .80+.45*uSpeech.y : uSpeech.y;
+  rough=mix(rough,finish(2.) ? .36-.08*uSpeech.y+relief : .57-.27*shine-.09*coat*shine+relief,lips);
   rough=mix(rough,mix(.42,.21,uMoist)+.4*relief,moist);
   rough=mix(rough,0.32,smoothstep(0.5,1.0,margin)*(1.0-isUp)); // lower wet line
   rough=mix(rough,0.3,inner);
   rough+=(d1.w-0.5)*0.15+0.035*(1.0-detail); rough=mix(rough,0.65,bm); rough=clamp(rough+0.06*uAge,0.15,0.85);
   float specAmt=(1.-0.38*max(stz,0.))*(1.26+0.48*fore+0.33*lips+0.57*cheek+0.37*nose)*(1.-bm*0.8);
-  specAmt*=mix(1.,.25+uSpeech.y*(.63+.94*coat),lips);
+  specAmt*=mix(1.,.24+shine*(.70+1.05*coat),lips);
   specAmt=mix(specAmt,.5+1.6*uMoist,moist);
   specAmt*=1.-.93*vBeard.x;
   specAmt*=1.-.31*beard*(1.-lipsW)+.12*capillary;
   vec2 cornerUV=vec2((side-24.)/5.,vLipUV.y/3.);
   float cornerLip=exp(-dot(cornerUV,cornerUV))*frontF;
   specAmt*=1.-max(.92*cornerLip,creaseLip);
+  // Nothing bright sits in the shadow under the lower lip.
+  float tucked=(1.-lips*.6)*lowerLip*smoothstep(-7.,-2.2,edge)*(1.-smoothstep(.2,1.4,edge))*centre*frontF;
+  specAmt*=1.-.92*tucked;
   specAmt*=(1.-0.68*socket)*(1.-.95*nostril);
   // Soften the brightest spots without flattening the cheekbone or wet line.
   float forehead=smoothstep(.012,.045,vRest.y-uEye.y)*frontF;
-  specAmt*=1.-.31*nose-.17*forehead-.10*lips*(1.-uSpeech.y);
+  specAmt*=1.-.31*nose-.17*forehead-.10*lips*(1.-shine);
   // painted scalp under hair cards
   float ax2=abs(vRest.x)/uTempleScale;
   float hf=uEye.y+0.062+0.005*smoothstep(0.0,0.022,ax2)-0.020*smoothstep(0.025,0.066,ax2);
@@ -857,12 +870,20 @@ void main(){
     reflection+=Cs[i]*(spec/(1.+spec*1.8))*sh;
     col+=Cs[i]*(diff*0.34+spec/(1.+spec*1.8))*sh;
   }
-  // A broad studio reflection follows the moving round of the lower lip.
+  // A broad studio reflection follows the moving round of each cushion.
   if(coat>0.){
-    vec3 H=normalize(V+.5*L0+.5*L1);
-    vec3 filmNormal=normalize(mix(N,Nd,.72*uSpeech.y));
-    float gloss=coat*uSpeech.y*uSpeech.y*pow(max(0.,dot(filmNormal,H)),7.)*ao*uStudio.z;
-    vec3 highlight=vec3(.39,.35,.41)*gloss*keyTint();
+    vec3 H=normalize(V+.34*L0+.34*L1);
+    float facing=max(0.,dot(filmN,H));
+    float gloss=coat*(.03+.55*shine+.62*shine*shine)*(.62*pow(facing,mix(9.,20.,min(shine,1.)))+1.25*pow(facing,mix(30.,130.,min(shine,1.))))*(finish(3.)?1.75:1.)*ao*uStudio.z;
+    vec3 highlight=vec3(.40,.365,.40)*gloss*keyTint();
+    if(finish(2.)){
+      // Metallic pigment reflects its own colour and leaves the turns dark.
+      vec3 foil=mix(uLip.rgb,vec3(dot(uLip.rgb,vec3(.33))),.12)*1.5+.045;
+      float sheen=.95*pow(facing,7.)+1.5*pow(facing,34.);
+      float fleck=.72+.56*vn(vNeutral*7.5);
+      col*=mix(1.,.62,lips*uLip.a);
+      highlight=highlight*.35+foil*sheen*fleck*lips*uLip.a*ao*uStudio.z*keyTint()*(.55+.45*coat);
+    }
     reflection+=highlight;
     col+=highlight;
   }
@@ -885,7 +906,7 @@ void main(){
                     *smoothstep(-.021,.008,vRest.z)*(1.-smoothstep(.073,.097,vRest.z));
   float Fr=0.028+0.972*pow(1.0-nv,5.0)*(1.-.94*jawOcclusion);
   vec3 R=reflect(-V,N); col+=hemi(R)*Fr*0.3*ao*ao*specAmt*(1.0-rough*0.6);
-  col+=vec3(0.74,0.59,0.52)*pow(1.0-nv,3.0)*0.043*ao*(1.0-hair)*(1.-cornerLip)*(1.-jawShade)*(1.-.92*jawOcclusion);
+  col+=vec3(0.74,0.59,0.52)*pow(1.0-nv,3.0)*0.043*ao*(1.0-hair)*(1.-cornerLip)*(1.-.95*tucked)*(1.-jawShade)*(1.-.92*jawOcclusion);
   col*=1.-.28*creaseLip;
   col*=mix(1.0,clamp(1.0-max(cav,0.0)*1.2,0.4,1.0),0.6);
   col*=mix(0.45,1.0,smoothstep(-0.29,-0.15,vP.y));

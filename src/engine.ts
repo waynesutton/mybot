@@ -1720,6 +1720,8 @@ export class BroskiScene {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.bindTexture(gl.TEXTURE_2D, null);
     this.rsv = { fb, tex, w, h };
   }
+  private lipGap = 0;
+  private lipGapAt = 0;
   private computeWeights(): void {
     const p = this.pose, fc = this.faceCur, w = fc.w, L = this.cur, F = this.fx;
     const mixF = (base: number, f: number): number => base + (f - base) * w;
@@ -1805,6 +1807,16 @@ export class BroskiScene {
           if (!lips && this.voiceLevel === null) this.fw.mouthPucker = .24 * w;
         }
       }
+    }
+    if (this.styleId === "person") {
+      // Lips that rest apart come together for words, kisses and Copy face,
+      // and a smile opens them its own way.
+      const busy = lips || this.isTalking() || this.voiceLevel !== null || this.fw.jawOpen > .02 || !!this.fw.mouthPucker || !!this.fw.mouthFunnel;
+      const goal = busy ? 0 : this.portrait.lipsApart / 100 * .080 * c01(1 - 2.5 * p.smile) * c01(1 - brow) * (1 - this.trackW);
+      this.lipGap += (goal - this.lipGap) * (1 - Math.exp(-Math.max(0, this.time - this.lipGapAt) * (goal < this.lipGap ? 16 : 7)));
+      this.lipGapAt = this.time;
+      this.fw.lipsApart = this.lipGap;
+      this.fw.jawOpen = Math.max(this.fw.jawOpen, this.lipGap);
     }
     if (lips) {
       // Jaw rotation, a lip seal (m/b/p), and rounding have separate limits.

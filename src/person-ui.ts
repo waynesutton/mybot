@@ -11,6 +11,7 @@ type Ctl =
   | { t: "slider"; k: PKey; label: string; ends?: [string, string] }
   | { t: "swatch"; k: PKey; label: string; colors: string[]; names: string[]; offset?: number; none?: string }
   | { t: "choice"; k: PKey; label: string; names: string[] }
+  | { t: "looks"; label: string; looks: Record<string, Partial<PersonParams>> }
   | { t: "group"; label: string };
 const TABS: { id: string; label: string; ctl: Ctl[] }[] = [
   { id: "skin", label: "Skin", ctl: [
@@ -54,18 +55,29 @@ const TABS: { id: string; label: string; ctl: Ctl[] }[] = [
     { t: "slider", k: "noseWings", label: "Nostril wings", ends: ["Soft", "Defined"] }] },
   { id: "mouth", label: "Mouth", ctl: [
     { t: "group", label: "Lips" },
-    { t: "swatch", k: "lipColor", label: "Lip color", colors: P.LIPS, names: P.LIP_NAMES, none: "Natural" },
-    { t: "slider", k: "lipCoverage", label: "Lipstick coverage", ends: ["Sheer", "Full"] },
-    { t: "slider", k: "lipGloss", label: "Lip gloss", ends: ["Matte", "Glossy"] },
+    { t: "looks", label: "Lip style", looks: P.LIP_LOOKS },
     { t: "slider", k: "mouthWidth", label: "Mouth width" }, { t: "slider", k: "lips", label: "Lip fullness" },
     { t: "slider", k: "upperLip", label: "Upper lip", ends: ["Thin", "Full"] },
     { t: "slider", k: "lowerLip", label: "Lower lip", ends: ["Thin", "Full"] },
     { t: "slider", k: "cupidBow", label: "Cupid’s bow", ends: ["Soft", "Defined"] },
     { t: "slider", k: "lipDepth", label: "Lip projection", ends: ["Back", "Forward"] },
     { t: "slider", k: "mouthCorners", label: "Mouth corners", ends: ["Down", "Up"] },
+    { t: "slider", k: "lipSides", label: "Side fullness", ends: ["Tapered", "Full"] },
+    { t: "slider", k: "lipPads", label: "Lip cushion", ends: ["Flat", "Pillowy"] },
+    { t: "slider", k: "philtrum", label: "Groove above lips", ends: ["Smooth", "Deep"] },
+    { t: "slider", k: "lipsApart", label: "Resting lips", ends: ["Closed", "Apart"] },
     { t: "slider", k: "lipLines", label: "Lip lines", ends: ["Smooth", "Lined"] },
     { t: "slider", k: "lipEdge", label: "Lip edge", ends: ["Soft", "Defined"] },
+    { t: "slider", k: "lipBorder", label: "Border light", ends: ["None", "Bright"] },
     { t: "slider", k: "lipTone", label: "Lip tone", ends: ["Light", "Deep"] },
+    { t: "slider", k: "lipTwoTone", label: "Two-tone", ends: ["Even", "Two-tone"] },
+    { t: "slider", k: "lipWarmth", label: "Lip warmth", ends: ["Cool", "Warm"] },
+    { t: "slider", k: "lipGloss", label: "Lip gloss", ends: ["Matte", "Glossy"] },
+    { t: "group", label: "Lipstick" },
+    { t: "swatch", k: "lipColor", label: "Lip color", colors: P.LIPS, names: P.LIP_NAMES, none: "Natural" },
+    { t: "choice", k: "lipFinish", label: "Finish", names: P.LIP_FINISHES },
+    { t: "slider", k: "lipCoverage", label: "Lipstick coverage", ends: ["Sheer", "Full"] },
+    { t: "slider", k: "lipLiner", label: "Lip liner", ends: ["None", "Bold"] },
     { t: "group", label: "Smile and teeth" },
     { t: "choice", k: "smile", label: "Smile", names: ["Closed", "Natural", "Broad"] },
     { t: "slider", k: "smileWidth", label: "Smile width", ends: ["Narrow", "Wide"] },
@@ -306,7 +318,7 @@ export function initPerson(scene: BroskiScene): PersonDebug {
   });
 
   function unavailable(key: PKey): string {
-    if (key === "lipCoverage" && !cur.lipColor) return "Pick a shade";
+    if ((key === "lipCoverage" || key === "lipFinish") && !cur.lipColor) return "Pick a shade";
     if (key === "hatTurn" && cur.hat !== 1) return "Baseball cap only";
     if (key === "hatColor" && !cur.hat) return "Choose a hat first";
     if ((key === "frame" || key === "tint") && !cur.glasses) return "Choose glasses first";
@@ -319,7 +331,7 @@ export function initPerson(scene: BroskiScene): PersonDebug {
   let saveT = 0;
   function apply(next: PersonParams, k: PKey | null, live: boolean): void {
     cur = P.clampPerson(next); scene.setPerson(cur, live && k !== null && SHAPE.has(k));
-    syncPortraits();
+    syncPortraits(); syncLooks();
     clearTimeout(saveT); saveT = window.setTimeout(() => ls.set(K_CUR, P.encodePerson(cur)), 250);
     if (k) { undo = null; ($<HTMLButtonElement>('[data-act="undo"]')).hidden = true; }
   }
@@ -332,6 +344,29 @@ export function initPerson(scene: BroskiScene): PersonDebug {
     if (button.getAttribute("aria-pressed") === String(active)) return;
     button.setAttribute("aria-pressed", String(active));
     button.textContent = active ? "Stop preview" : "Preview speech · silent";
+  }
+  /** Each button sets several sliders at once. Moving one of them afterwards clears the highlight. */
+  function lookRow(label: string, looks: Record<string, Partial<PersonParams>>): HTMLElement {
+    const row = document.createElement("div"); row.className = "pc-row pc-choice pc-looks";
+    const lab = document.createElement("div"); lab.className = "pc-lab"; lab.textContent = label;
+    const g = document.createElement("div"); g.className = "pc-ch"; g.setAttribute("role", "group"); g.setAttribute("aria-label", label);
+    for (const [name, set] of Object.entries(looks)) {
+      const b = document.createElement("button"); b.type = "button"; b.textContent = name; b.dataset.look = name;
+      b.addEventListener("click", () => {
+        apply({ ...cur, ...set }, Object.keys(set)[0] as PKey, false);
+        for (const r of pane.querySelectorAll<HTMLElement>("[data-key]")) if (r.dataset.key! in set) syncRow(r, r.dataset.key as PKey);
+        syncLooks(); renderSlots();
+      });
+      g.append(b);
+    }
+    row.append(lab, g);
+    return row;
+  }
+  function syncLooks(): void {
+    for (const b of pane.querySelectorAll<HTMLButtonElement>("[data-look]")) {
+      const on = Object.entries(P.LIP_LOOKS[b.dataset.look!]).every(([k, v]) => cur[k as PKey] === v);
+      b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on));
+    }
   }
   function renderPane(): void {
     for (const [id, b] of tabBtns) { const on = id === tab; b.classList.toggle("on", on); b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; }
@@ -351,6 +386,7 @@ export function initPerson(scene: BroskiScene): PersonDebug {
         pane.append(title);
         continue;
       }
+      if (c.t === "looks") { pane.append(lookRow(c.label, c.looks)); continue; }
       const row = document.createElement("div"); row.className = "pc-row pc-" + c.t; row.dataset.key = c.k;
       const lab = document.createElement("div"); lab.className = "pc-lab"; lab.textContent = c.label; row.appendChild(lab);
       if (c.t === "slider") {
@@ -387,7 +423,7 @@ export function initPerson(scene: BroskiScene): PersonDebug {
             apply({ ...cur, [c.k]: i }, c.k, false);
             syncRow(row, c.k);
             // Keep focus and scroll position while comparing shades.
-            if (c.k === "lipColor") syncRow($('[data-key="lipCoverage"]'), "lipCoverage");
+            if (c.k === "lipColor") for (const k of ["lipCoverage", "lipFinish"] as const) syncRow($('[data-key="' + k + '"]'), k);
             renderSlots();
           });
           g.appendChild(b);
@@ -404,7 +440,7 @@ export function initPerson(scene: BroskiScene): PersonDebug {
             if (c.k === "glasses" && i !== 4 && cur.glasses === 4 && cur.tint === 1) next.tint = 0;
             apply(next, c.k, false);
             // Keep the selected button focused while comparing expressions.
-            if (c.k === "smile" || c.k === "speech" || c.k === "teeth") {
+            if (c.k === "smile" || c.k === "speech" || c.k === "teeth" || c.k === "lipFinish") {
               syncRow(row, c.k);
               renderSlots();
               if (c.k === "smile") scene.previewSmile();
@@ -446,6 +482,7 @@ export function initPerson(scene: BroskiScene): PersonDebug {
         pane.append(lines);
       }
     }
+    syncLooks();
     pane.appendChild(slotsEl);   // saved looks sit at the end of every tab, so the sliders get the room on a phone
   }
   function syncRow(row: HTMLElement, k: PKey): void {

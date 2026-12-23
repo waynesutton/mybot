@@ -736,7 +736,7 @@ body.emote-on #hud,body.kb-open :is(#dock,#dockshow) {display:none}
 #person .pc-gallery[aria-expanded=true]::after {transform:rotate(225deg)}
 #person .pc-portraits:not([hidden]) {gap:8px;grid-template-columns:repeat(4,minmax(0,1fr));padding:3px}
 #person #portraits button,.portrait-image {
-  background-image:url(/person-real/portraits.webp?v=27);background-size:400% calc(100% * var(--portrait-rows));
+  background-image:url(/person-real/portraits.webp?v=28);background-size:400% calc(100% * var(--portrait-rows));
 }
 #person #portraits button {
   display:flex;align-items:flex-end;justify-content:center;aspect-ratio:1;height:auto;

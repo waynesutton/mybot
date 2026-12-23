@@ -20,7 +20,7 @@ export function sculptLips(points: Float32Array, p: PersonParams) {
     const h = Math.abs(y);
     if (x >= .038 || h >= .024 || z <= .058) continue;
     const face = smooth(.058,.083,z) * (1-smooth(.022,.038,x));
-    const pad = face * (1-smooth(.010,.024,x)) * (1-smooth(.009,.021,h));
+    const pad = face * (1-smooth(.012,.027,x)) * (1-smooth(.009,.021,h));
     const size = y > 0 ? upper : lower;
     const peaks = smooth(0,.006,x) * (1-smooth(.006,.014,x));
     const contour = bow * (.0017*peaks - .0013*(1-smooth(0,.006,x)));

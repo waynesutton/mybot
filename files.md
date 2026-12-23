@@ -1,4 +1,5 @@
 # files.md
+- [People lip detail and lipstick](prds/people-lips-detail.md) covers `src/person-lip-shader.ts`, which draws creases, color, liner and finishes. Lip styles and shades live in `src/person-params.ts`. `scripts/people-lips-test.mjs` checks the controls and `scripts/people-lips-closeup.mjs` saves close-ups.
 - [Gloss Ember](prds/gloss-ember.md) covers the dot mesh in `src/engine.ts`, its swatch in `src/main.ts` and `src/studio.css`, and the `dots` link setting in `src/share-look.ts`.
 - [Mobile editor labels](prds/mobile-editor-labels.md) covers the People and Visi styles in `src/studio.css`. `scripts/mobile-editor-test.mjs` checks label visibility, slider spacing and access above the dock.
 - [Visi controls](prds/visi-controls.md) explains how `src/visi-ui.ts` follows the shared mood and how `src/main.ts` positions Copy look link. Browser checks live in `scripts/visi-controls-test.mjs`.

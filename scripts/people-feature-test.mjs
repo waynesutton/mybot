@@ -38,16 +38,18 @@ async function test(look, ranges) {
     scene.setPerson(data);
     for (let i=0; change && i<100 && scene.personStats().builds===builds; i++) await wait(25);
     if (change && scene.personStats().builds===builds) throw Error(key+" did not rebuild");
-    if (key==="speech" || key==="smile") scene.debugAdvance(2);
+    if (key==="speech" || key==="smile" || key==="lipsApart") scene.debugAdvance(2);
     const image = await scene.capture();
     if (scene.canvas.getContext("webgl2").getError()) throw Error("WebGL error on "+key);
     return image.px;
   }
   // Some controls need an accessory or a visible row of teeth.
-  const context = {lipCoverage:{lipColor:11},frame:{glasses:2}, tint:{glasses:2}, hatColor:{hat:1}, hatTurn:{hat:1},
+  const context = {lipCoverage:{lipColor:11},lipFinish:{lipColor:11},frame:{glasses:2}, tint:{glasses:2}, hatColor:{hat:1}, hatTurn:{hat:1},
     beardLength:{beard:3}, hairColor:{hair:2}, highlight:{hair:2}};
   const tongue = ["tongueLength","tongueWidth","tongueTip","tongueColor","mouthShine"];
   const smiling = ["smileWidth","smileCurve","teethSize","teethShape","teethEven","teeth","teethLength","teethGap","gums","lowerTeeth"];
+  // These read best on lips at rest.
+  const resting = ["lipLines","lipTwoTone","lipWarmth","lipPads","lipBorder","lipSides","philtrum","lipsApart","lipLiner","lipFinish"];
   await wait(1150);
   // Textures can still be arriving on a busy machine. Wait for two equal frames in a row.
   let still = await capture(base), settled = false, polls = 0;
@@ -78,10 +80,10 @@ async function test(look, ranges) {
       scene.clearPreview();
       scene.debugAdvance(3);
     }
-    if (smiling.includes(key) || key === "lipLines") {
+    if (smiling.includes(key) || resting.includes(key)) {
       scene.setTracking(null);
       scene.setRawFace(null);
-      scene.setFeeling(key === "lipLines" ? null : "delighted");
+      scene.setFeeling(resting.includes(key) ? null : "delighted");
       scene.debugAdvance(3);
     }
     if (key === "speech") {

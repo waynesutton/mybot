@@ -917,6 +917,11 @@ function buildCards(hat: number) {
     // A Broad smile is wider and shows more of the teeth.
     gl.uniform3f(pSkin.u("uSmileFit"), sgn(p.smileWidth) + (p.smile === 2 ? .45 : 0), sgn(p.smileCurve), (p.smile === 2 ? 1 : 0) + Math.max(0, p.gums - 35) / 65);
     gl.uniform3f(pSkin.u("uLips"), p.lipLines / 100, sgn(p.lipEdge), sgn(p.lipTone));
+    gl.uniform4f(pSkin.u("uLipLook"), p.lipTwoTone / 100, sgn(p.lipWarmth), sgn(p.lipPads), p.lipBorder / 100);
+    gl.uniform4f(pSkin.u("uLipForm"), sgn(p.lipSides), p.philtrum / 100, p.lipLiner / 100, p.lipFinish);
+    // Only a resting gap keeps the sides together. Speech and smiles open them.
+    const apart = W.lipsApart ?? 0;
+    gl.uniform1f(pSkin.u("uApart"), apart > .001 ? Math.max(0, 1 - Math.max(0, (W.jawOpen ?? 0) - apart) / .05) * Math.max(0, 1 - 2.5 * expr[3]) : 0);
     const teeth = (pr: { u: (n: string) => WebGLUniformLocation | null }): void => {
       gl.uniform4f(pr.u("uTeeth"), sgn(p.teethSize), sgn(p.teethShape), 1 - p.teethEven / 100, p.enamel / 100);
       gl.uniform4f(pr.u("uBite"), sgn(p.teethLength), p.teethGap / 100, p.gums / 100, p.lowerTeeth / 100);
