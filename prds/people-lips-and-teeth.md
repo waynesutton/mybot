@@ -74,4 +74,4 @@ Thirteen keys are added at the end of the saved look. Older links open with the 
 
 ## Release
 
-Not released.
+2026-12-23 16:36 UTC. Live in static release `95d9ebd4-1391-4116-be21-c5a29909591a`, from commit `628534c`. It replaces `737d260d`. All 67 files plus `/` and `/admin` matched the build on the server. The tongue, mouth and embed tests passed on mybot.wtf.
