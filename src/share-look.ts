@@ -33,6 +33,7 @@ export function applyLook(scene: AvatarScene, params: URLSearchParams): void {
 
   const swatch = SWATCHES.find(s => s.name === params.get("swatch"));
   if (swatch && !scene.orbOn) scene.applySwatch(swatch);
+  if (params.get("dots") === "on") scene.setPoints(true);
   for (const { key } of COLOR_KEYS) {
     const hex = params.get("c_" + key);
     if (hex && /^[0-9a-f]{6}$/i.test(hex) && (!scene.orbOn || key === "bg")) scene.setColor(key, "#" + hex);
@@ -73,7 +74,7 @@ function lookUrl(scene: AvatarScene, bg: BgLayer, embed: boolean, shareVisi: Sha
   // Applying a swatch also recalculates gradient stops, so leave the original finish intact.
   const custom = scene.styleId === "feelings" && !scene.moodColoursOn && !scene.orbOn;
   const changed = custom || COLOR_KEYS.some(({ key }) => colors[key] !== defaults[key]);
-  const swatch = changed && SWATCHES.find(s => COLOR_KEYS.every(({ key }) => s.colors[key] === colors[key]));
+  const swatch = changed && scene.swatch;
   if (swatch && !scene.moodColoursOn && !scene.orbOn) {
     params.set("swatch", swatch.name);
   } else {
@@ -82,6 +83,7 @@ function lookUrl(scene: AvatarScene, bg: BgLayer, embed: boolean, shareVisi: Sha
       if (scene.moodColoursOn && key.startsWith("head")) continue;
       if (custom || colors[key] !== defaults[key]) params.set("c_" + key, colors[key].slice(1));
     }
+    if (scene.pointsOn) params.set("dots", "on");
   }
   for (const key of surface) {
     const value = scene.getNum(key);
@@ -118,7 +120,7 @@ export function serializeLook(scene: AvatarScene, shareVisi?: ShareVisi): string
   const defaults = { ...def.colors, headStart: def.colors.s0, headMid: def.colors.s2, headEnd: def.colors.s4 };
   const custom = scene.styleId === "feelings" && !scene.moodColoursOn && !scene.orbOn;
   const changed = custom || COLOR_KEYS.some(({ key }) => colors[key] !== defaults[key]);
-  const swatch = changed && SWATCHES.find(s => COLOR_KEYS.every(({ key }) => s.colors[key] === colors[key]));
+  const swatch = changed && scene.swatch;
   if (swatch && !scene.moodColoursOn && !scene.orbOn) {
     params.set("swatch", swatch.name);
   } else {
@@ -127,6 +129,7 @@ export function serializeLook(scene: AvatarScene, shareVisi?: ShareVisi): string
       if (scene.moodColoursOn && key.startsWith("head")) continue;
       if (custom || colors[key] !== defaults[key]) params.set("c_" + key, colors[key].slice(1));
     }
+    if (scene.pointsOn) params.set("dots", "on");
   }
   for (const key of surface) {
     const value = scene.getNum(key);

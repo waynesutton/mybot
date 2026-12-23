@@ -46,6 +46,7 @@ interface Snap {
   fullBody: boolean;
   colors: Record<ColorKey, string>;
   moodColours: boolean;
+  points: boolean;
   nums: { shading: number; glowAmt: number; gloss: number };
   feeling: FeelingId | null;
   mix: Partial<Record<FeelingId, number>> | null;
@@ -150,7 +151,7 @@ export function initDemo(scene: BroskiScene, voice: Voice): DemoDebug {
     const colors = scene.getColors(); const bg = bgState();
     const saved: Record<string, string | null> = {}; for (const k of SAVED) { try { saved[k] = localStorage.getItem(k); } catch { saved[k] = null; } }
     return {
-      saved, style: scene.savedStyle, fullBody: scene.showingBody, colors, moodColours: scene.moodColoursOn,
+      saved, style: scene.savedStyle, fullBody: scene.showingBody, colors, moodColours: scene.moodColoursOn, points: scene.pointsOn,
       nums: { shading: scene.getNum("shading"), glowAmt: scene.getNum("glowAmt"), gloss: scene.getNum("gloss") },
       feeling: scene.selectedMood, mix: scene.feelingMix(),
       mouth: scene.fixedMouth ? saved["broski-mouth"] !== "off" : scene.mouthOn, bgOn: bg.on, bgId: bg.id,
@@ -173,6 +174,7 @@ export function initDemo(scene: BroskiScene, voice: Voice): DemoDebug {
       if (s.moodColours && key.startsWith("head")) continue;
       scene.setColor(key, s.colors[key]);
     }
+    scene.setPoints(s.points);
     for (const k of ["shading", "glowAmt", "gloss"] as const) scene.setNum(k, s.nums[k]);
     scene.setMouth(s.mouth);
     if (s.bgOn && s.bgId) setBg(s.bgId); else setBg(null);

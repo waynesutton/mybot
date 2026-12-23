@@ -76,7 +76,8 @@ for (const { key, label } of COLOR_KEYS) {
 }
 for (const s of SWATCHES) {
   const b = document.createElement("button"); b.setAttribute("aria-label", s.name); b.title = s.name;
-  b.style.backgroundImage = `linear-gradient(150deg, ${s.colors.headStart}, ${s.colors.headMid}, ${s.colors.headEnd})`;
+  if (s.points) b.className = "dots";
+  else b.style.backgroundImage = `linear-gradient(150deg, ${s.colors.headStart}, ${s.colors.headMid}, ${s.colors.headEnd})`;
   b.addEventListener("click", () => {
     scene.applySwatch(s);
     if (scene.styleId === "feelings") saveStyle();
@@ -265,8 +266,10 @@ function syncControls(): void {
   $("topbar").classList.toggle("mid-canvas", !black && brightness >= 132 && brightness < 212);
   const loading = $("person-load"), message = people ? "Loading People…" : "Loading Alloy…";
   if (scene.isPortrait && loading.textContent !== message) loading.textContent = message;
-  [...$("swatches").children].forEach((b,i) => {
-    b.setAttribute("aria-pressed", String(COLOR_KEYS.every(({key}) => SWATCHES[i].colors[key] === c[key])));
+  const swatch = scene.swatch;
+  [...$("swatches").querySelectorAll("button")].forEach((b,i) => {
+    b.setAttribute("aria-pressed", String(SWATCHES[i] === swatch));
+    b.hidden = !!SWATCHES[i].points && scene.styleId !== "broski";
   });
   for (const [k, i] of pickers) i.value = c[k];
   for (const k of ["shading", "gloss", "glowAmt"] as const) $<HTMLInputElement>(k).value = String(scene.getNum(k));

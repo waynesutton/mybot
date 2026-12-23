@@ -1,4 +1,5 @@
 # files.md
+- [Gloss Ember](prds/gloss-ember.md) covers the dot mesh in `src/engine.ts`, its swatch in `src/main.ts` and `src/studio.css`, and the `dots` link setting in `src/share-look.ts`.
 - [Mobile editor labels](prds/mobile-editor-labels.md) covers the People and Visi styles in `src/studio.css`. `scripts/mobile-editor-test.mjs` checks label visibility, slider spacing and access above the dock.
 - [Visi controls](prds/visi-controls.md) explains how `src/visi-ui.ts` follows the shared mood and how `src/main.ts` positions Copy look link. Browser checks live in `scripts/visi-controls-test.mjs`.
 - [Pick builds](prds/pick-and-film.md) use `scripts/about-docs.ts` and `vite.config.ts` to detect local film assets. `scripts/social-card.ts` and `scripts/social-card-test.mjs` generate and check Open Graph and X previews from `public/og.png`.

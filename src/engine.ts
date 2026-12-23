@@ -55,7 +55,7 @@ export const ASSIST_STATES: { id: AssistState; label: string; caption: string }[
 ];
 export type FeelingId = "calm" | "warm" | "listening" | "curious" | "thinking" | "unsure" | "delighted" | "startled" | "angry" | "deflated"
   | "stern" | "furious" | "scream" | "skeptical" | "afraid" | "bashful" | "flirty" | "smitten" | "cry" | "softSmile" | "smirk";
-type NumKey = "dark" | "shading" | "gloss" | "matte" | "glowAmt" | "elw" | "elh" | "erw" | "erh" | "slant" | "halfMoon" | "lidTop" | "brow" | "spikes" | "dots" | "swirl" | "eyeY" | "gap" | "core" | "dither";
+type NumKey = "dark" | "shading" | "gloss" | "matte" | "glowAmt" | "elw" | "elh" | "erw" | "erh" | "slant" | "halfMoon" | "lidTop" | "brow" | "spikes" | "dots" | "swirl" | "eyeY" | "gap" | "core" | "dither" | "points";
 type CKey = "s0" | "s1" | "s2" | "s3" | "s4" | "neck" | "throat" | "body" | "haze" | "eye" | "glow" | "bg";
 
 export const COLOR_KEYS: { key: ColorKey; label: string }[] = [
@@ -110,7 +110,7 @@ export interface StyleDef {
 }
 const NEUTRAL: Record<NumKey, number> = {
   dark: 0, shading: 0, gloss: 0, matte: 0, glowAmt: 0.75, elw: 1, elh: 1, erw: 1, erh: 1, slant: 0, halfMoon: 0,
-  lidTop: 0, brow: 0, spikes: 0, dots: 0, swirl: 0, eyeY: 0, gap: 1, core: 0, dither: 0,
+  lidTop: 0, brow: 0, spikes: 0, dots: 0, swirl: 0, eyeY: 0, gap: 1, core: 0, dither: 0, points: 0,
 };
 // Orb retains its original ink, light and dither settings as a Feelings palette.
 const ORB: StyleDef = { id: "orb", name: "Orb", bodyMode: "3d",
@@ -202,12 +202,14 @@ const FEEL: Record<FeelingId, { stops: string[]; nums: Partial<Record<NumKey, nu
   deflated: { stops: ["#7d8aa0", "#7886a0", "#8a8fb0", "#9a96bd", "#a8a0c8"], nums: { dots: 0.3, lidTop: 0.65, slant: 0.25, elw: 0.8, elh: 0.8, erw: 0.8, erh: 0.8 } },
 };
 
-export interface Swatch { name: string; colors: Partial<Record<ColorKey, string>> }
+/** `points` draws Gloss as a mesh of glowing dots instead of a solid surface. */
+export interface Swatch { name: string; colors: Partial<Record<ColorKey, string>>; points?: boolean }
 export const SWATCHES: Swatch[] = [
   { name: "Sunrise", colors: { headStart: "#ffdb40", headMid: "#f7616e", headEnd: "#a187de", neck: "#ff8f38", body: "#a885e6", haze: "#9fadf2", eye: "#ffffff", glow: "#ffeddb", bg: "#fbfaf8" } },
   { name: "Mint", colors: { headStart: "#e8ffd6", headMid: "#58d6b0", headEnd: "#2a8fbd", neck: "#7fe3c0", body: "#2f6f9f", haze: "#9ad6e8", eye: "#ffffff", glow: "#e6fff5", bg: "#eefaf6" } },
   { name: "Bubblegum", colors: { headStart: "#fff1a8", headMid: "#ff7ab8", headEnd: "#b86bff", neck: "#ffb0c8", body: "#ff7ab8", haze: "#ffd0ec", eye: "#ffffff", glow: "#ffe6f6", bg: "#fff3fa" } },
   { name: "Mono", colors: { headStart: "#f5f5f5", headMid: "#a8a8a8", headEnd: "#4a4a4a", neck: "#d0d0d0", body: "#6a6a6a", haze: "#9a9a9a", eye: "#ffb020", glow: "#ffd27a", bg: "#1b1b1b" } },
+  { name: "Ember", points: true, colors: { headStart: "#ff9a24", headMid: "#ff8412", headEnd: "#ff9c2a", neck: "#ff8412", body: "#ff8412", haze: "#f27208", eye: "#fff1d8", glow: "#ff9426", bg: "#000000" } },
 ];
 
 function hexToRgb(h: string): RGB {
@@ -264,7 +266,9 @@ function xform(m: M4, x: number, y: number, z: number): number[] {
 }
 
 // ---------- meshes ----------
-interface Mesh { pos: Float32Array; nor: Float32Array; idx: Uint32Array }
+/** `grid` holds each vertex's distance down the surface and its share of the way round. `rings` is the distance round at RINGS + 1 even steps down. */
+interface Mesh { pos: Float32Array; nor: Float32Array; idx: Uint32Array; grid: Float32Array; rings: Float32Array; length: number }
+const RINGS = 64;
 function smooth(e0: number, e1: number, x: number): number {
   const t = Math.min(Math.max((x - e0) / (e1 - e0), 0), 1); return t * t * (3 - 2 * t);
 }
@@ -292,7 +296,32 @@ function gridMesh(rings: number, segs: number, fn: (u: number, v: number) => num
     if (!(skipTop && r === 0)) idx.push(a, b, d);
     if (!(skipBottom && r === rings - 1)) idx.push(d, b, c);
   }
-  return { pos, nor, idx: new Uint32Array(idx) };
+  return { pos, nor, idx: new Uint32Array(idx), ...surfaceGrid(pos, rings, segs) };
+}
+// Evenly spaced dots need real distances: angles bunch up at the crown and stretch across the shoulders.
+function surfaceGrid(pos: Float32Array, rings: number, segs: number): Pick<Mesh, "grid" | "rings" | "length"> {
+  const row = segs + 1, grid = new Float32Array((rings + 1) * row * 2);
+  const gap = (a: number, b: number): number => Math.hypot(pos[a * 3] - pos[b * 3], pos[a * 3 + 1] - pos[b * 3 + 1], pos[a * 3 + 2] - pos[b * 3 + 2]);
+  const down: number[] = [], round: number[] = [];
+  for (let r = 0; r <= rings; r++) {
+    let step = 0; const along = [0];
+    for (let s = 0; s < segs; s++) {
+      if (r) step += gap(r * row + s, (r - 1) * row + s) / segs;
+      along.push(along[s] + gap(r * row + s, r * row + s + 1));
+    }
+    down.push(r ? down[r - 1] + step : 0); round.push(along[segs]);
+    for (let s = 0; s <= segs; s++) {
+      grid[(r * row + s) * 2] = down[r];
+      grid[(r * row + s) * 2 + 1] = along[segs] > 1e-6 ? along[s] / along[segs] : s / segs;
+    }
+  }
+  const length = down[rings], out = new Float32Array(RINGS + 1);
+  for (let i = 0, r = 0; i <= RINGS; i++) {
+    const at = length * i / RINGS;
+    while (r < rings - 1 && down[r + 1] < at) r++;
+    out[i] = round[r] + (round[r + 1] - round[r]) * Math.min(1, (at - down[r]) / (down[r + 1] - down[r]));
+  }
+  return { grid, rings: out, length };
 }
 // make-head.swift: egg-shaped cranium tapering to a narrow chin; crown y=+0.56, chin y=-0.60, faces +Z.
 function headSurface(u: number, v: number): number[] {
@@ -358,7 +387,8 @@ function bodySurface(u: number, v: number): number[] {
 // ---------- shaders ----------
 const HEAD_VS = `#version 300 es
 precision highp float;
-layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor;
+layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; layout(location=2) in vec2 aGrid;
+out vec2 vGrid;
 uniform mat4 uVP; uniform mat4 uModel; uniform vec4 uFx; uniform float uTime;
 out vec3 vObj; out vec3 vNor; out vec3 vWorld;
 void main(){
@@ -382,6 +412,7 @@ void main(){
   }
   vec4 w = uModel * vec4(p, 1.0);
   gl_Position = uVP * w;
+  vGrid = aGrid;
   vObj = aPos; vNor = normalize((uModel * vec4(n, 0.0)).xyz); vWorld = w.xyz;
 }`;
 const LIGHTING = `
@@ -411,6 +442,42 @@ vec3 ditherShade(vec3 c, float amt){
   return c * clamp(q / max(l, 0.03), 0.0, 3.0);
 }
 `;
+const POINTS_FN = `
+in vec2 vGrid;
+uniform float uPoints; uniform float uGridLen; uniform float uRings[${RINGS + 1}];
+float ringAt(float s){
+  float x = clamp(s / uGridLen, 0.0, 1.0) * ${RINGS}.0; int i = int(min(floor(x), ${RINGS - 1}.0));
+  return mix(uRings[i], uRings[i + 1], x - float(i));
+}
+// One lit dot per grid cell over a near-black surface. gone 0..1 drops short runs of dots so the lower edge breaks up into dashes.
+// Returns light that is already multiplied by its own coverage.
+vec4 pointMesh(vec3 base, vec3 n, vec3 v, vec2 surface, float gone){
+  const float PITCH = 0.0148;
+  float row = floor(vGrid.x / PITCH);
+  float ring = ringAt((row + 0.5) * PITCH);
+  float count = max(1.0, floor(ring / PITCH + 0.5));
+  float across = vGrid.y * count; float col = floor(across + 0.5);
+  vec2 q = vec2((across - col) * ring / count, vGrid.x - (row + 0.5) * PITCH);
+  float d = length(q);
+  // The pixel footprint stretches near the outline. Soften along each axis, then settle on the average before dots turn to moire.
+  vec2 px = vec2(fwidth(vGrid.y) * ring, fwidth(vGrid.x));
+  float aa = max(length(q / max(d, 1e-6) * px), 1e-6) * 0.75;
+  float r = PITCH * 0.25;
+  float dot1 = 1.0 - smoothstep(r - aa, r + aa, d);
+  float cover = mix(dot1, 0.2, smoothstep(0.45, 1.0, max(px.x, px.y) / PITCH));
+  float shift = hash21(vec2(row, 3.0));
+  float runs = hash21(vec2(floor(mod(col, count) / (4.0 + 9.0 * shift) + 17.0 * shift), row));
+  cover *= step(gone, runs * 0.999);
+  vec3 L = normalize(vec3(-0.4, 0.8, 0.6));
+  float rim = 1.0 - clamp(dot(n, v), 0.0, 1.0);
+  float level = mix(0.65, 0.14 + 0.72 * clamp(dot(n, L), 0.0, 1.0), clamp(surface.x * 1.5, 0.0, 1.0));
+  level += surface.y * 1.3 * pow(max(dot(n, normalize(L + v)), 0.0), 18.0) + 1.5 * pow(rim, 2.2);
+  vec3 lit = base * level * 1.7; // Overdriven channels clip, so orange runs hot yellow instead of grey.
+  float solid = 1.0 - gone;
+  vec3 fill = base * (0.035 + 0.6 * pow(rim, 3.0)) * solid;
+  return vec4(fill + lit * cover, max(solid, cover));
+}
+`;
 const HEAD_FS = `#version 300 es
 precision highp float;
 ${PARTS_GLSL}
@@ -419,7 +486,7 @@ uniform mat4 uModel;
 uniform vec3 uCam; uniform vec3 uStops[5]; uniform vec3 uEyeC; uniform vec3 uGlowC;
 uniform vec4 uBlink; uniform vec4 uGaze; uniform vec4 uP1; uniform vec4 uP2; uniform vec4 uP3; uniform vec4 uLook; uniform vec4 uFx; uniform vec4 uFace;
 uniform vec4 uOrb; uniform vec4 uRing; uniform vec4 uTint; uniform vec4 uFx2; uniform float uMask;
-` + LIGHTING + DITHER_FN + `
+` + LIGHTING + DITHER_FN + POINTS_FN + `
 ${MOUTH_GLSL}
 float sdArc(vec2 p, float radius, float thickness, float halfAngle){
   p.x = abs(p.x); vec2 sc = vec2(sin(halfAngle), cos(halfAngle));
@@ -466,7 +533,7 @@ void main(){
   float t = clamp((vObj.y + 0.03) / 0.59, -1.0, 1.0);
   float side = vObj.x / 0.41;
   float tt = t + side * 0.06 + uFx.z * 0.30 * sin(vObj.x * 7.0 + vObj.y * 4.5 + vObj.z * 3.0 + uGaze.z * 0.35);
-  vec3 color = ramp5(clamp(tt, -1.0, 1.0));
+  vec3 color = ramp5(clamp(tt, -1.0, 1.0)); vec3 base = color;
   float dots = uFx.y;
   if (dots > 0.001) {
     vec2 g = vec2(atan(vObj.x, vObj.z) * 30.0, vObj.y * 46.0);
@@ -501,6 +568,7 @@ void main(){
   }
   vec3 haloC = mix(uGlowC, tintC, clamp(uTint.w * 1.2, 0.0, 1.0));
   color = ditherShade(color, uDith);
+  if (uPoints > 0.5) color = pointMesh(mix(base, tintC, clamp(uTint.w, 0.0, 1.0)), n, v, uLook.xy, 0.0).rgb;
   color = mix(color, haloC, clamp(halo * 0.85, 0.0, 1.0));
   color = mix(color, uEyeC, core);
   float front = smoothstep(0.05, 0.25, vObj.z);
@@ -529,7 +597,8 @@ void main(){
 }`;
 const BODY_VS = `#version 300 es
 precision highp float;
-layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor;
+layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; layout(location=2) in vec2 aGrid;
+out vec2 vGrid;
 uniform mat4 uVP; uniform vec4 uMotion; uniform float uMelt; uniform mat4 uBodyM;
 uniform vec3 uHeadRot; uniform vec3 uHeadT; uniform vec3 uPivot; // 1.17.0 neck skinning: head yaw, pitch, roll; lift, lean; pivot
 out vec3 vPos; out vec3 vNor; out vec3 vRest; out vec3 vHN;
@@ -538,7 +607,7 @@ mat3 rY(float a){ float c = cos(a), s = sin(a); return mat3(c, 0.0, -s, 0.0, 1.0
 mat3 rZ(float a){ float c = cos(a), s = sin(a); return mat3(c, s, 0.0, -s, c, 0.0, 0.0, 0.0, 1.0); }
 void main(){
   vec3 p = aPos;
-  vRest = aPos;
+  vRest = aPos; vGrid = aGrid;
   p.y = -0.4 + (p.y + 0.4) * (1.0 + uMotion.w * 0.012);
   float mb = clamp(uMelt * 1.25, 0.0, 1.0); mb = mb * mb * (3.0 - 2.0 * mb);
   vec3 c = vec3(0.0, -0.15, 0.0);
@@ -563,7 +632,7 @@ ${PARTS_GLSL}
 in vec3 vPos; in vec3 vNor; in vec3 vRest; in vec3 vHN; layout(location = 0) out vec4 outColor; layout(location = 1) out vec4 outEye;
 uniform vec3 uStops[5]; uniform vec4 uFx; uniform float uSwirlT;
 uniform vec3 uCam; uniform vec3 uNeckC; uniform vec3 uThroatC; uniform vec3 uBodyC; uniform vec3 uHazeC; uniform vec3 uGlowC; uniform vec4 uLook; uniform float uGlowAmt; uniform vec4 uTint; uniform float uDim; uniform float uMask;
-` + LIGHTING + DITHER_FN + `
+` + LIGHTING + DITHER_FN + POINTS_FN + `
 vec3 ramp5(float t){
   vec3 c = uStops[0];
   c = mix(c, uStops[1], smoothstep(-1.0, -0.55, t));
@@ -614,6 +683,12 @@ void main(){
   float cA = 1.0;
   float a = (1.0 - smoothstep(1.30, 1.92, yy)) * cA;
   outColor = vec4(partTint(c, partBody) * a, a);
+  if (uPoints > 0.5) {
+    vec3 base = mix(mix(uNeckC, uBodyC, smoothstep(0.78, 1.30, yy)), uHazeC, lower * 0.85);
+    base = mix(mix(base, headC, hk), uTint.rgb, clamp(uTint.w * (1.0 - smoothstep(0.9, 1.7, yy)), 0.0, 1.0));
+    vec4 dots = pointMesh(base, n, v, uLook.xy, smoothstep(1.12, 1.86, yy));
+    outColor = vec4(partTint(dots.rgb * uDim, partBody * dots.a), dots.a);
+  }
   if (uMask > 0.5) outColor = vec4(0.0, a, q.y > -0.80 ? a : 0.0, a);
   outEye = vec4(0.0);
 }`;
@@ -892,7 +967,7 @@ class Prog {
   v3(n: string, c: ArrayLike<number>): void { this.gl.uniform3f(this.l(n), c[0], c[1], c[2]); }
   v4(n: string, a: number, b: number, c: number, d: number): void { this.gl.uniform4f(this.l(n), a, b, c, d); }
 }
-interface GpuMesh { vao: WebGLVertexArrayObject; count: number }
+interface GpuMesh { vao: WebGLVertexArrayObject; count: number; rings: Float32Array; length: number }
 
 type Look = { c: Record<CKey, RGB>; n: Record<NumKey, number> };
 const CKEYS: CKey[] = ["s0", "s1", "s2", "s3", "s4", "neck", "throat", "body", "haze", "eye", "glow", "bg"];
@@ -1062,9 +1137,16 @@ export class BroskiScene {
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
     const nb = gl.createBuffer()!; gl.bindBuffer(gl.ARRAY_BUFFER, nb); gl.bufferData(gl.ARRAY_BUFFER, m.nor, gl.STATIC_DRAW);
     gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
+    const db = gl.createBuffer()!; gl.bindBuffer(gl.ARRAY_BUFFER, db); gl.bufferData(gl.ARRAY_BUFFER, m.grid, gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 2, gl.FLOAT, false, 0, 0);
     const ib = gl.createBuffer()!; gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, m.idx, gl.STATIC_DRAW);
     gl.bindVertexArray(null);
-    return { vao, count: m.idx.length };
+    return { vao, count: m.idx.length, rings: m.rings, length: m.length };
+  }
+
+  private pointGrid(p: Prog, m: GpuMesh): void {
+    p.f("uPoints", this.cur.n.points); p.f("uGridLen", m.length);
+    this.gl.uniform1fv(p.l("uRings"), m.rings);
   }
 
   // ----- public API -----
@@ -1349,7 +1431,17 @@ export class BroskiScene {
     const dark = bg ? (hexToRgb(bg).reduce((a, b) => a + b, 0) < 1.2 ? 1 : 0) : this.tgt.n.dark;
     for (const k of Object.keys(s.colors) as ColorKey[]) this.setColor(k, s.colors[k]!);
     this.tgt.n.dark = dark; this.cur.n.dark = dark;
-    if (dark === 1 && this.tgt.n.shading < 0.2) { this.tgt.n.shading = 0.25; this.cur.n.shading = 0.25; }
+    this.setPoints(!!s.points);
+    // Dots carry their own light, so Flat can stay flat.
+    if (dark === 1 && !this.pointsOn && this.tgt.n.shading < 0.2) { this.tgt.n.shading = 0.25; this.cur.n.shading = 0.25; }
+  }
+  /** The glowing dot mesh. Only Gloss has it. */
+  get pointsOn(): boolean { return this.tgt.n.points > 0.5; }
+  setPoints(on: boolean): void { this.tgt.n.points = this.cur.n.points = on && this.styleId === "broski" ? 1 : 0; }
+  /** The swatch that matches the current colours and surface exactly. */
+  get swatch(): Swatch | undefined {
+    const c = this.getColors();
+    return SWATCHES.find(s => !!s.points === this.pointsOn && COLOR_KEYS.every(({ key }) => s.colors[key] === c[key]));
   }
   getNum(k: "shading" | "glowAmt" | "gloss"): number { return this.tgt.n[k]; }
   setNum(k: "shading" | "glowAmt" | "gloss", v: number): void { this.tgt.n[k] = v; this.cur.n[k] = v; }
@@ -2346,7 +2438,7 @@ export class BroskiScene {
       b.v3("uHeadRot", [p.yaw, p.pitch, p.roll]); b.v3("uHeadT", [0, p.lift, p.lean]); b.v3("uPivot", pivot);
       gl.uniform3fv(b.l("uStops"), this.stopsArr()); b.v4("uFx", L.n.spikes, L.n.dots, L.n.swirl, melt); b.f("uSwirlT", this.debugPose ? 7.3 : this.time);
       b.v3("uNeckC", L.c.neck); b.v3("uThroatC", L.c.throat); b.v3("uBodyC", L.c.body); b.v3("uHazeC", L.c.haze); b.v3("uGlowC", L.c.glow);
-      b.v4("uLook", lookV[0], lookV[1], lookV[2], lookV[3]); b.f("uGlowAmt", p.glow); b.f("uDith", L.n.dither);
+      b.v4("uLook", lookV[0], lookV[1], lookV[2], lookV[3]); b.f("uGlowAmt", p.glow); b.f("uDith", L.n.dither); this.pointGrid(b, this.bodyMesh);
       b.v4("uTint", this.fx.tint[0], this.fx.tint[1], this.fx.tint[2], this.fx.tint[3]); b.f("uDim", this.fx.dim); b.f("uMask", this.debugMask ? 1 : 0);
       gl.bindVertexArray(this.bodyMesh.vao); gl.drawElements(gl.TRIANGLES, this.bodyMesh.count, gl.UNSIGNED_INT, 0);
     }
@@ -2372,6 +2464,7 @@ export class BroskiScene {
     h.v4("uTint", FX.tint[0], FX.tint[1], FX.tint[2], FX.tint[3]);
     h.v4("uFx2", FX.eyeVis, L.n.core, FX.dim, FX.ringA); h.f("uMask", this.debugMask ? 1 : 0);
     const mesh = visor?.mesh ?? this.headMesh;
+    this.pointGrid(h, mesh);
     gl.bindVertexArray(mesh.vao); gl.drawElements(gl.TRIANGLES, mesh.count, gl.UNSIGNED_INT, 0);
     }
     gl.bindVertexArray(null);
