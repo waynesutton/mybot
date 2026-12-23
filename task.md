@@ -3,6 +3,7 @@
 ## To Do
 
 ## In Progress
+- [ ] [People tongue and mouth](prds/people-tongue.md) and [People lips, teeth and smiles](prds/people-lips-and-teeth.md) are built and tested locally. Waiting for Wayne to review them before commit and deploy.
 
 
 ## Completed

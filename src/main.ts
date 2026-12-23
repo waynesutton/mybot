@@ -11,7 +11,7 @@ import { initClean } from "./clean";
 import { initPip } from "./pip";
 import { initBackgrounds } from "./backgrounds";
 import { initDemo } from "./demo";
-import { ASSIST_STATES, BAYMAX_ACTIONS, PARTY_ACTIONS, BroskiScene, COLOR_KEYS, FEELINGS, STYLES, SWATCHES } from "./engine";
+import { ASSIST_STATES, BAYMAX_ACTIONS, PARTY_ACTIONS, TONGUE_ACTIONS, BroskiScene, COLOR_KEYS, FEELINGS, STYLES, SWATCHES } from "./engine";
 import type { AssistState } from "./engine";
 import { initEmote } from "./emote";
 import { readLumi, type LumiOptions } from "./lumi";
@@ -209,6 +209,7 @@ function syncControls(): void {
   for (const b of finishes) b.setAttribute("aria-pressed", String((b.dataset.finish === "flat") === scene.flatOn));
   $("lumi-options").hidden = !lumi;
   for (const b of document.querySelectorAll<HTMLButtonElement>(".lumi-act")) b.hidden = !lumi;
+  for (const b of document.querySelectorAll<HTMLButtonElement>(".tongue-act")) b.hidden = scene.styleId !== "person";
   if (lumi) {
     const { shape, colour, glow } = scene.lumiOptions;
     for (const b of lumiChoices) b.setAttribute("aria-pressed", String(b.dataset.shape ? b.dataset.shape === shape : b.dataset.colour === colour));
@@ -363,6 +364,7 @@ const ACTIONS: { id: GestureId; label: string; key?: string }[] = [
   { id: "tilt", label: "Tilt" }, { id: "shake", label: "Shake" },
   { id: "lookAround", label: "Look around" }, { id: "surprised", label: "Surprised" },
   { id: "think", label: "Think" }, { id: "squint", label: "Squint" }, { id: "listen", label: "Listen" },
+  { id: "tongueOut", label: "Tongue out" }, { id: "tonguePlayful", label: "Playful tongue" },
 ];
 const sustained: { id: GestureId; label: string }[] = [{ id: "sleep", label: "Sleep" }, ...PARTY_ACTIONS];
 const stopButtons = document.querySelectorAll<HTMLButtonElement>(".stop-action");
@@ -451,7 +453,14 @@ function actionButton(id: GestureId, label: string, key?: string): HTMLButtonEle
 // The dock and inspector share the same commands and playback state.
 for (const id of ["quickacts", "panelacts"]) {
   const group = $(id);
-  for (const action of ACTIONS) group.append(actionButton(action.id, action.label, action.key));
+  for (const action of ACTIONS) {
+    const button = actionButton(action.id, action.label, action.key);
+    if (TONGUE_ACTIONS.includes(action.id)) {
+      button.className = "tongue-act";
+      button.hidden = scene.styleId !== "person";
+    }
+    group.append(button);
+  }
   const spin = actionButton("spin", "Spin");
   spin.className = "lumi-act";
   spin.hidden = scene.styleId !== "lumi";

@@ -46,15 +46,42 @@ async function test(look, ranges) {
   // Some controls need an accessory or a visible row of teeth.
   const context = {lipCoverage:{lipColor:11},frame:{glasses:2}, tint:{glasses:2}, hatColor:{hat:1}, hatTurn:{hat:1},
     beardLength:{beard:3}, hairColor:{hair:2}, highlight:{hair:2}};
+  const tongue = ["tongueLength","tongueWidth","tongueTip","tongueColor","mouthShine"];
+  const smiling = ["smileWidth","smileCurve","teethSize","teethShape","teethEven","teeth","teethLength","teethGap","gums","lowerTeeth"];
   await wait(1150);
-  const still = await capture(base);
-  expect(diff(still,await capture(base))===0,"Unstable reference frame");
+  // Textures can still be arriving on a busy machine. Wait for two equal frames in a row.
+  let still = await capture(base), settled = false, polls = 0;
+  for (; polls<40 && !settled; polls++) {
+    await wait(200);
+    const next = await capture(base);
+    settled = diff(still,next)===0;
+    still = next;
+  }
+  expect(settled,"Unstable reference frame");
   const clear = await capture({...base,lipColor:11,lipCoverage:0},"clear gloss");
   expect(diff(still,clear)===0,"Zero lipstick coverage should match bare lips with the same gloss");
   for (const [key,lo,hi] of ranges) {
     if (key === "enamel") {
       scene.setTracking({yaw:0,pitch:0,roll:0,blinkL:0,blinkR:0,jaw:.4});
       scene.setRawFace({jawOpen:.4});
+      scene.debugAdvance(3);
+    }
+    if (tongue.includes(key)) {
+      // Track off and the action held partway, so only the slider changes the picture.
+      scene.setTracking(null);
+      scene.setRawFace(null);
+      scene.clearPreview();
+      scene.debugAdvance(3);
+      scene.toggleGesture("tongueOut");
+      scene.debugAdvance(1.3);
+    } else if (scene.activeGestures(false).includes("tongueOut")) {
+      scene.clearPreview();
+      scene.debugAdvance(3);
+    }
+    if (smiling.includes(key) || key === "lipLines") {
+      scene.setTracking(null);
+      scene.setRawFace(null);
+      scene.setFeeling(key === "lipLines" ? null : "delighted");
       scene.debugAdvance(3);
     }
     if (key === "speech") {
@@ -112,7 +139,7 @@ async function test(look, ranges) {
       }
     }
   }
-  return {counts,seen,errors};
+  return {counts,seen,errors,polls};
 }
 
 const bear = (...args) => execFileSync("browserbear",[...args,"--profile","agent"],{encoding:"utf8",timeout:100000}).trim();
@@ -129,7 +156,7 @@ try {
   const comparisons = Object.values(result.counts).flat().length;
   assert.deepEqual(result.seen.sort(),ranges.map(r=>r[0]).sort());
   assert.deepEqual(result.errors,[]);
-  console.log(`${comparisons} WebGL comparisons passed for ${ranges.length} editor settings and their controls.`);
+  console.log(`${comparisons} WebGL comparisons passed for ${ranges.length} editor settings and their controls. Settled after ${result.polls} looks.`);
 } finally {
   bear("eval",id,'document.body.replaceChildren(); if (prior===null) localStorage.removeItem("broski-person"); else localStorage.setItem("broski-person",prior); true');
   bear("close",id);

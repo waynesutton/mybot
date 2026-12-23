@@ -10,7 +10,8 @@ import type { PKey, PersonParams } from "./person-params";
 type Ctl =
   | { t: "slider"; k: PKey; label: string; ends?: [string, string] }
   | { t: "swatch"; k: PKey; label: string; colors: string[]; names: string[]; offset?: number; none?: string }
-  | { t: "choice"; k: PKey; label: string; names: string[] };
+  | { t: "choice"; k: PKey; label: string; names: string[] }
+  | { t: "group"; label: string };
 const TABS: { id: string; label: string; ctl: Ctl[] }[] = [
   { id: "skin", label: "Skin", ctl: [
     { t: "swatch", k: "skin", label: "Tone", colors: P.SKIN, names: P.SKIN_NAMES },
@@ -52,6 +53,7 @@ const TABS: { id: string; label: string; ctl: Ctl[] }[] = [
     { t: "slider", k: "nostrils", label: "Nostrils", ends: ["Small", "Flared"] },
     { t: "slider", k: "noseWings", label: "Nostril wings", ends: ["Soft", "Defined"] }] },
   { id: "mouth", label: "Mouth", ctl: [
+    { t: "group", label: "Lips" },
     { t: "swatch", k: "lipColor", label: "Lip color", colors: P.LIPS, names: P.LIP_NAMES, none: "Natural" },
     { t: "slider", k: "lipCoverage", label: "Lipstick coverage", ends: ["Sheer", "Full"] },
     { t: "slider", k: "lipGloss", label: "Lip gloss", ends: ["Matte", "Glossy"] },
@@ -61,8 +63,29 @@ const TABS: { id: string; label: string; ctl: Ctl[] }[] = [
     { t: "slider", k: "cupidBow", label: "Cupid’s bow", ends: ["Soft", "Defined"] },
     { t: "slider", k: "lipDepth", label: "Lip projection", ends: ["Back", "Forward"] },
     { t: "slider", k: "mouthCorners", label: "Mouth corners", ends: ["Down", "Up"] },
+    { t: "slider", k: "lipLines", label: "Lip lines", ends: ["Smooth", "Lined"] },
+    { t: "slider", k: "lipEdge", label: "Lip edge", ends: ["Soft", "Defined"] },
+    { t: "slider", k: "lipTone", label: "Lip tone", ends: ["Light", "Deep"] },
+    { t: "group", label: "Smile and teeth" },
     { t: "choice", k: "smile", label: "Smile", names: ["Closed", "Natural", "Broad"] },
+    { t: "slider", k: "smileWidth", label: "Smile width", ends: ["Narrow", "Wide"] },
+    { t: "slider", k: "smileCurve", label: "Smile curve", ends: ["Level", "Lifted"] },
+    { t: "choice", k: "teeth", label: "Teeth", names: ["Natural", "Veneers", "Worn", "Braces"] },
     { t: "slider", k: "enamel", label: "Teeth brightness" },
+    { t: "slider", k: "teethSize", label: "Teeth size", ends: ["Small", "Large"] },
+    { t: "slider", k: "teethLength", label: "Teeth length", ends: ["Short", "Long"] },
+    { t: "slider", k: "teethShape", label: "Teeth shape", ends: ["Round", "Square"] },
+    { t: "slider", k: "teethEven", label: "Teeth alignment", ends: ["Natural", "Even"] },
+    { t: "slider", k: "teethGap", label: "Front gap", ends: ["Closed", "Wide"] },
+    { t: "slider", k: "gums", label: "Gums", ends: ["Hidden", "Showing"] },
+    { t: "slider", k: "lowerTeeth", label: "Lower teeth", ends: ["Hidden", "Showing"] },
+    { t: "group", label: "Tongue" },
+    { t: "slider", k: "mouthShine", label: "Mouth shine", ends: ["Dry", "Wet"] },
+    { t: "slider", k: "tongueLength", label: "Tongue length", ends: ["Short", "Long"] },
+    { t: "slider", k: "tongueWidth", label: "Tongue width", ends: ["Narrow", "Wide"] },
+    { t: "slider", k: "tongueTip", label: "Tongue tip", ends: ["Pointed", "Round"] },
+    { t: "slider", k: "tongueColor", label: "Tongue color", ends: ["Pale", "Deep"] },
+    { t: "group", label: "Speech" },
     { t: "choice", k: "speech", label: "Speaking style", names: ["Soft", "Natural", "Expressive"] }] },
   { id: "hair", label: "Hair", ctl: [
     { t: "choice", k: "hair", label: "Style", names: P.HAIR_STYLES },
@@ -83,6 +106,11 @@ const TABS: { id: string; label: string; ctl: Ctl[] }[] = [
     { t: "swatch", k: "shirt", label: "Shirt", colors: P.SHIRT, names: P.SHIRT_NAMES }] },
 ];
 const SHAPE = new Set<PKey>(["head", "width", "length", "jaw", "chin", "cheeks", "ears", "stylize", "eyeSize", "eyeSpacing", "noseSize", "noseWidth", "mouthWidth", "lips", "upperLip", "lowerLip", "cupidBow", "lipDepth", "mouthCorners", "age", "shoulders", "ridge", "bridge", "jawAngle", "bridgeWidth", "noseProfile", "tipSize", "tipAngle", "tipDepth", "nostrils", "noseWings"]);
+/** These only show with the mouth open, so moving one puts the tongue out. */
+const TONGUE = new Set<PKey>(["mouthShine", "tongueLength", "tongueWidth", "tongueTip", "tongueColor"]);
+/** These only show in a smile, so moving one holds it. */
+const SMILE = new Set<PKey>(["smileWidth", "smileCurve"]);
+const TEETH = new Set<PKey>(["enamel", "teethSize", "teethShape", "teethEven", "teethLength", "teethGap", "gums", "lowerTeeth"]);
 const K_CUR = P.currentPersonKey, K_SLOTS = "broski-person-slots";
 const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 export interface PersonDebug { get(): PersonParams; set(p: Partial<PersonParams>): void; link(): string; open(): void; close(): void; isOpen(): boolean; slots(): (string | null)[]; tab(id: string): void }
@@ -317,6 +345,12 @@ export function initPerson(scene: BroskiScene): PersonDebug {
       syncFocus();
     }
     for (const c of t.ctl) {
+      if (c.t === "group") {
+        const title = document.createElement("h3");
+        title.className = "pc-group"; title.textContent = c.label;
+        pane.append(title);
+        continue;
+      }
       const row = document.createElement("div"); row.className = "pc-row pc-" + c.t; row.dataset.key = c.k;
       const lab = document.createElement("div"); lab.className = "pc-lab"; lab.textContent = c.label; row.appendChild(lab);
       if (c.t === "slider") {
@@ -332,12 +366,11 @@ export function initPerson(scene: BroskiScene): PersonDebug {
           }
         };
         show();
-        inp.addEventListener("input", () => { apply({ ...cur, [c.k]: +inp.value }, c.k, true); show(); });
+        inp.addEventListener("input", () => { apply({ ...cur, [c.k]: +inp.value }, c.k, true); show(); if (TONGUE.has(c.k)) scene.previewTongue(); else if (SMILE.has(c.k) || TEETH.has(c.k)) scene.holdSmile(TEETH.has(c.k)); });
         inp.addEventListener("change", () => {
           apply({ ...cur, [c.k]: +inp.value }, c.k, false);
           show();
           renderSlots();
-          if (c.k === "enamel" && cur.smile !== 0) scene.previewSmile();
         });
         inp.addEventListener("dblclick", () => { const d = P.startingPerson()[c.k]; inp.value = String(d); apply({ ...cur, [c.k]: d }, c.k, false); show(); renderSlots(); });
         row.appendChild(inp);
@@ -371,10 +404,11 @@ export function initPerson(scene: BroskiScene): PersonDebug {
             if (c.k === "glasses" && i !== 4 && cur.glasses === 4 && cur.tint === 1) next.tint = 0;
             apply(next, c.k, false);
             // Keep the selected button focused while comparing expressions.
-            if (c.k === "smile" || c.k === "speech") {
+            if (c.k === "smile" || c.k === "speech" || c.k === "teeth") {
               syncRow(row, c.k);
               renderSlots();
               if (c.k === "smile") scene.previewSmile();
+              if (c.k === "teeth") scene.holdSmile(true);
             } else syncAll();
           });
           g.appendChild(b);

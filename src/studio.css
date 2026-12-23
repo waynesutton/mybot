@@ -714,6 +714,8 @@ body.emote-on #hud,body.kb-open :is(#dock,#dockshow) {display:none}
 /* People editor and material controls */
 #person>.pc-lab {margin:12px 0 2px;font-size:15px}
 #person .pc-top h2 {margin:0}
+#person .pc-group {margin:12px 0 -4px;font-size:15px;font-weight:700;color:var(--ink)}
+#person .pc-group:not(:first-child) {border-top:1px solid var(--hairline-strong);padding-top:18px}
 #person .pc-top::after {content:none}
 #person .pc-acts {display:flex;width:100%;gap:5px}
 #person .pc-acts button {min-width:0;min-height:44px;padding:0 3px;flex:1}
@@ -778,6 +780,8 @@ body.emote-on #hud,body.kb-open :is(#dock,#dockshow) {display:none}
 #quickacts {display:flex;flex-wrap:wrap;margin:0;gap:4px}
 #hud #quickacts button {flex:1 1 18%;padding:0 2px;line-height:1.1}
 #hud #quickacts button:nth-child(-n+4),#hud #quickacts:not(:has(.lumi-act:not([hidden]))) button:nth-child(-n+8) {flex-basis:22%}
+/* People adds two actions. Three rows of five keep Sleep in view on small phones. */
+#hud #quickacts:has(.tongue-act:not([hidden])):not(:has(.lumi-act:not([hidden]))) button:nth-child(n) {flex-basis:18%}
 #acttray .party-actions {grid-template-columns:repeat(4,minmax(0,1fr));margin-top:10px;gap:4px}
 #hud #acttray .party-actions button {gap:4px;line-height:1.1}
 @media(min-width:900px) {

@@ -8,17 +8,23 @@ import { hairMotion } from "./person-hair-motion";
 import { hairShade, looseHair, type HairCard as CardFn } from "./person-hair";
 import { browAtlas, eyeAim, followLid } from "./person-eyes";
 import { beardCoverage, fadeDensity, fadeEdge, hairlineDensity, ROOT_DATA, sculptLips, sculptProfile, strandRoots } from "./person-groom";
-import { MOUTH_CENTER, sealMouth } from "./person-mouth";
+import { MOUTH_CENTER, rim as lipRim, sealMouth } from "./person-mouth";
+import { TONGUE_VS, tongueFS } from "./person-mouth-shader";
+import { poseTongue, RINGS, SPOKES, TONGUE_FLOATS, tongueIndices } from "./person-tongue";
 import { noseSculptor } from "./person-nose";
 import { fitBlink, fitRim, growLashes, LASH_FLOATS, LOWER_RIM, mirrorRim, rimCurve, UPPER_RIM, type RimFit } from "./person-lashes";
 import { LASH_FS, LASH_VS, PERSON_EYE_FS } from "./person-eye-shader";
-import { SKIN_VS, SKIN_FS, HAIR_VS, HAIR_FS, EYE_VS, EYE_FS } from "./person-real-shaders";
+import { NOISE, SKIN_VS, SKIN_FS, HAIR_VS, HAIR_FS, EYE_VS, EYE_FS } from "./person-real-shaders";
 import type { PersonParams } from "./person-params";
 import { SKIN, EYES, HAIR, SHIRT, LIPS, HIGHLIGHT } from "./person-params";
 import type { PersonFrame } from "./person-gl";
 import { lensFront } from "./person-geo";
 
 type M4 = Float32Array;
+// Front of the lower lip and chin on the midline, from the rim down.
+const LIP_FRONT = [493, 494, 513, 495, 496, 492, 491, 724, 733, 2026, 2075, 2035, 2089];
+// The lower inner rim from the midline to one corner.
+const LIP_OPENING = [523, 517, 518, 519, 446, 445, 1749, 435, 434, 1772];
 const FIT = 5.2, FIT_Y = -0.176;   // meters (MPFB, eyes at y 0.028) to Person head space (eyes at y -0.03)
 const hexLin = (h: string): number[] => [1, 3, 5].map((i) => Math.pow(parseInt(h.slice(i, i + 2), 16) / 255, 2.2));
 function mul(a: ArrayLike<number>, b: ArrayLike<number>): M4 { const o = new Float32Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + r] * b[c * 4 + k]; o[c * 4 + r] = s; } return o; }
@@ -94,7 +100,7 @@ async function makeImpl(gl: WebGL2RenderingContext, baseUrl: string) {
   function sh(t: number, s: string): WebGLShader { const o = gl.createShader(t)!; gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error("realistic shader: " + gl.getShaderInfoLog(o)); return o; }
   function prog(vs: string, fs: string) { const p = gl.createProgram()!; gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p) ?? "link"); const u: Record<string, WebGLUniformLocation | null> = {}; return { p, u: (n: string) => (n in u ? u[n] : (u[n] = gl.getUniformLocation(p, n))) }; }
   let alloyBody: ReturnType<typeof createAlloyBody> | undefined;
-  const pSkin = prog(SKIN_VS, SKIN_FS), pHair = prog(HAIR_VS, HAIR_FS), pEye = prog(EYE_VS, PERSON_EYE_FS), pLash = prog(LASH_VS, LASH_FS);
+  const pSkin = prog(SKIN_VS, SKIN_FS), pHair = prog(HAIR_VS, HAIR_FS), pEye = prog(EYE_VS, PERSON_EYE_FS), pLash = prog(LASH_VS, LASH_FS), pTongue = prog(TONGUE_VS, tongueFS(NOISE));
   let pOptic: ReturnType<typeof prog> | undefined;   // Alloy only
   const loadImg = (url: string): Promise<HTMLImageElement> => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error("image " + url)); im.src = url; });
   const [buf, imD, imH] = await Promise.all([fetch(baseUrl + "head.bin").then((r) => { if (!r.ok) throw new Error("head.bin " + r.status); return r.arrayBuffer(); }), loadImg(baseUrl + "skin_detail.webp"), loadImg(baseUrl + "hair_strands.webp")]);
@@ -224,7 +230,22 @@ async function makeImpl(gl: WebGL2RenderingContext, baseUrl: string) {
   exprFine.forEach((d, i) => { const b = shapeBuffers[i] = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); gl.enableVertexAttribArray(5 + i); gl.vertexAttribPointer(5 + i, 3, gl.FLOAT, false, 0, 0); });
   gl.bindBuffer(gl.ARRAY_BUFFER, vbP); gl.bufferData(gl.ARRAY_BUFFER, fpos.byteLength, gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
   gl.bindBuffer(gl.ARRAY_BUFFER, vbN); gl.bufferData(gl.ARRAY_BUFFER, fnrm.byteLength, gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
-  const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, skinIdx, gl.STATIC_DRAW);
+  // Draw the opening of the mouth last, so the tongue can pass in front of it.
+  const drawIdx = new Uint16Array(skinIdx.length); let faceCount = 0;
+  for (const open of [false, true]) for (let i = 0, o = open ? faceCount : 0; i < skinIdx.length; i += 3) {
+    if ((skinIdx[i+2] === MOUTH_CENTER) !== open) continue;
+    drawIdx.set(skinIdx.subarray(i, i + 3), o); o += 3;
+    if (!open) faceCount = o;
+  }
+  const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, drawIdx, gl.STATIC_DRAW);
+  const tongueVao = gl.createVertexArray()!; gl.bindVertexArray(tongueVao);
+  const tongueMesh = new Float32Array(RINGS * (SPOKES + 1) * TONGUE_FLOATS), tongueIdx = tongueIndices();
+  const tvb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, tvb); gl.bufferData(gl.ARRAY_BUFFER, tongueMesh.byteLength, gl.DYNAMIC_DRAW);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, tongueIdx, gl.STATIC_DRAW);
+  [3, 3, 4].reduce((offset, size, i) => {
+    gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, size, gl.FLOAT, false, TONGUE_FLOATS * 4, offset * 4);
+    return offset + size;
+  }, 0);
   let lines: WebGLBuffer | null = null;
   // One eight-vertex strip per hair. The roots share the skin's expression inputs.
   const rootsVao = gl.createVertexArray();
@@ -893,6 +914,15 @@ function buildCards(hat: number) {
     gl.uniform1f(pSkin.u("uHairOn"), hairStyle === "fade" ? 3 : hairStyle === "coils" ? 4 : hairStyle === "bald" ? 0 : hairStyle === "buzz" ? 2 : 1);
     gl.uniform4f(pSkin.u("uLip"), lc[0], lc[1], lc[2], lip ? p.lipCoverage / 100 : 0);
     gl.uniform2f(pSkin.u("uRound"), closed, narrow);
+    // A Broad smile is wider and shows more of the teeth.
+    gl.uniform3f(pSkin.u("uSmileFit"), sgn(p.smileWidth) + (p.smile === 2 ? .45 : 0), sgn(p.smileCurve), (p.smile === 2 ? 1 : 0) + Math.max(0, p.gums - 35) / 65);
+    gl.uniform3f(pSkin.u("uLips"), p.lipLines / 100, sgn(p.lipEdge), sgn(p.lipTone));
+    const teeth = (pr: { u: (n: string) => WebGLUniformLocation | null }): void => {
+      gl.uniform4f(pr.u("uTeeth"), sgn(p.teethSize), sgn(p.teethShape), 1 - p.teethEven / 100, p.enamel / 100);
+      gl.uniform4f(pr.u("uBite"), sgn(p.teethLength), p.teethGap / 100, p.gums / 100, p.lowerTeeth / 100);
+      gl.uniform2f(pr.u("uSet"), p.teeth, Math.max(0, Math.min(1, (expr[3] - .4) / .4)));
+    };
+    teeth(pSkin);
     // Face weights have already been mirrored by Copy face. The mesh's
     // anatomical left is inferred from its left blink morph.
     const signed = (a: string, b: string) => leftX * ((W[a] ?? 0) - (W[b] ?? 0));
@@ -913,7 +943,30 @@ function buildCards(hat: number) {
     // but must never stretch or slide the teeth with them.
     gl.uniform4f(pSkin.u("uMouth"), fpos[493 * 3 + 1], mouthZ - 0.007, expr[0], 1 + .14 * sgn(p.mouthWidth));
     gl.uniform2f(pSkin.u("uFur"), 0, 0);
-    gl.bindVertexArray(vao); gl.drawElements(gl.TRIANGLES, skinIdx.length, gl.UNSIGNED_SHORT, 0);
+    // Follow the lip vertices through the main mouth shapes, in millimeters from the seam.
+    const lipAt = (v: number): [number, number, number] => [0, 1, 2].map(k => {
+      const i = v*3 + k;
+      return (fpos[i] + exprFine[0][i]*expr[0] + exprFine[3][i]*expr[3]*(k === 1 ? .6 : 1) + exprFine[9][i]*ex2[4] + exprFine[10][i]*ex2[5]*.5
+        - (k === 1 ? fpos[493*3+1] : k === 2 ? mouthZ - .007 : 0)) * 1000;
+    }) as [number, number, number];
+    const out = Math.max(0, Math.min(1, W.tongueOut ?? 0)), lipEdge = lipAt(493);
+    const showTongue = !F.alloy && (out > 0 || expr[0] > .02);
+    let tongue = { tip: [0, 0, 0], half: 1, reach: 0 };
+    if (showTongue) {
+      tongue = poseTongue({ lipY: lipEdge[1], lipZ: lipEdge[2], corner: Math.max(...[...lipRim].map(v => Math.abs(lipAt(v)[0]))),
+        front: LIP_FRONT.map(v => { const at = lipAt(v); return [at[1], at[2]]; }),
+        opening: LIP_OPENING.map(v => { const at = lipAt(v); return [Math.abs(at[0]), at[1]]; }),
+        jaw: expr[0], out, side: leftX * (W.tongueSide ?? 0), curl: W.tongueCurl ?? 0, up: W.tongueUp ?? 0,
+        length: p.tongueLength, width: p.tongueWidth, tip: p.tongueTip }, tongueMesh);
+    }
+    // The tongue shades the lip and chin below it.
+    gl.uniform4f(pSkin.u("uTongueAt"), tongue.tip[0], tongue.tip[1], tongue.half, showTongue ? Math.min(1, tongue.reach / 9) : 0);
+    gl.uniform1f(pSkin.u("uLipEdge"), lipEdge[1]); gl.uniform1f(pSkin.u("uMoist"), p.mouthShine / 100);
+    gl.bindVertexArray(vao); gl.drawElements(gl.TRIANGLES, faceCount, gl.UNSIGNED_SHORT, 0);
+    const opening = (): void => gl.drawElements(gl.TRIANGLES, skinIdx.length - faceCount, gl.UNSIGNED_SHORT, faceCount * 2);
+    if (showTongue) gl.depthMask(false);
+    opening();
+    gl.depthMask(true);
     if (target === 1 || from === 1) {
       // Reuse the deformed mesh and its depth buffer. Allocate edges on first inspection.
       if (!lines) {
@@ -932,6 +985,26 @@ function buildCards(hat: number) {
       gl.depthFunc(gl.LESS);
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
       gl.uniform1i(pSkin.u("uDebug"), 0);
+    }
+    if (showTongue) {
+      // The tongue is behind the painted opening but in front of nothing else,
+      // so it only tests against the lips and skin.
+      gl.useProgram(pTongue.p); common(pTongue);
+      gl.bindBuffer(gl.ARRAY_BUFFER, tvb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, tongueMesh);
+      gl.uniform4f(pTongue.u("uMouth"), fpos[493*3+1], mouthZ - .007, expr[0], 1 + .14 * sgn(p.mouthWidth));
+      gl.uniform2f(pTongue.u("uRound"), closed, narrow); teeth(pTongue);
+      gl.uniform4f(pTongue.u("uTongue"), tongue.half, tongue.reach, p.mouthShine / 100, p.tongueColor / 100);
+      gl.uniform2f(pTongue.u("uLipAt"), lipEdge[1], lipEdge[2]);
+      gl.uniform1f(pTongue.u("uSmile"), expr[3]);
+      gl.uniform1f(pTongue.u("uDark"), Math.max(0, Math.min(1, 1 - (.2126*skin[0] + .7152*skin[1] + .0722*skin[2] - .05) / .35)));
+      const blending = gl.isEnabled(gl.BLEND);
+      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.blendEquation(gl.FUNC_ADD);
+      gl.bindVertexArray(tongueVao); gl.drawElements(gl.TRIANGLES, tongueIdx.length, gl.UNSIGNED_SHORT, 0);
+      if (!blending) gl.disable(gl.BLEND);
+      // Restore the depth of the opening, or hair behind the head and beard on the far cheek show through it.
+      gl.useProgram(pSkin.p); gl.bindVertexArray(vao);
+      gl.uniform2f(pSkin.u("uFur"), 0, 0);
+      gl.colorMask(false, false, false, false); opening(); gl.colorMask(true, true, true, true);
     }
     if (!F.alloy && rootCount) {
       const length = p.beard === 3 ? .010 + .025*p.beardLength/100 : .002 + .008*p.beardLength/100;

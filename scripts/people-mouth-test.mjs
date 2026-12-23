@@ -45,7 +45,7 @@ async function checkMouth(tones) {
       const r = pixels[j], g = pixels[j+1], b = pixels[j+2];
       if (r >= 20 && r <= 68 && g < 23 && b < 28 && r > 2.35*g && b >= g) dark[i] = 1;
     }
-    let regions = 0;
+    const regions = [];
     for (let i = 0; i < dark.length; i++) {
       if (!dark[i]) continue;
       const queue = [i];
@@ -58,9 +58,15 @@ async function checkMouth(tones) {
           queue.push(n);
         }
       }
-      if (queue.length > 20) regions++;
+      if (queue.length > 20) {
+        const xs = queue.map(p => p % 480);
+        regions.push({ size: queue.length, left: Math.min(...xs), right: Math.max(...xs) });
+      }
     }
-    counts.push(regions);
+    // Shade beside the lower teeth is part of the mouth. Anything that reaches
+    // past the sides of the throat is a hole in the cheek.
+    const throat = regions.sort((a, b) => b.size - a.size)[0];
+    counts.push(regions.filter(r => r === throat || r.left < throat.left || r.right > throat.right).length);
   }
   return counts;
 }

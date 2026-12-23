@@ -110,6 +110,13 @@ export function parseVoiceCommands(raw: string, bgs: BgName[] = [], style?: Styl
     if (style === "baymax" && /^(?:(?:give me|do) a )?fist ?bump(?: me)?$/.test(s)) {
       cmds.push({ k: "gesture", g: "fistBump", label: "Fist bump" }); continue;
     }
+    // Only People has a tongue. In other styles the words go to the normal reply.
+    if (style === "person" && /^(?:(?:please|do|make|show me|give me|pull|be) )?(?:a |an |some )?(?:playful|cheeky|silly|goofy) (?:tongue|tongue face|face with (?:your|the) tongue(?: out)?)$|^(?:wag|wiggle|waggle) (?:your|the) tongue(?: at me)?$/.test(s)) {
+      cmds.push({ k: "gesture", g: "tonguePlayful", label: "Playful tongue" }); continue;
+    }
+    if (style === "person" && /^(?:please )?(?:stick|poke|put|push) (?:out )?(?:your|the) tongue(?: out)?(?: at me| again| for me)?$|^(?:show me|let me see) (?:your|the) tongue$|^tongue out$/.test(s)) {
+      cmds.push({ k: "gesture", g: "tongueOut", label: "Tongue out" }); continue;
+    }
     const c = NOT_CMD.test(s + " ") ? null : one(s, bgRe, bgs);
     if (c?.[0].k === "style") style = c[0].id === "next" ? undefined : c[0].id;
     if (c) cmds.push(...c); else rest.push(seg.trim());

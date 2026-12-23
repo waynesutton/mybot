@@ -1,6 +1,6 @@
 // The inner lip loop on the fixed MPFB head. The enclosed mouth lining can
 // fold through the cheeks when the jaw and pucker blend shapes combine.
-const rim = new Set([
+export const rim = new Set([
   520, 521, 522, 514, 515, 2224, 516, 421, 420, 436, 1772, 434, 435,
   1749, 445, 446, 519, 518, 517, 523, 3143, 3144, 3145, 3085, 3084,
   4298, 3074, 3073, 4321, 3075, 3059, 3060, 3142, 4752, 3141, 3140, 3147, 3146,

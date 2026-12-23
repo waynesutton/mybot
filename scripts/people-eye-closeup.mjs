@@ -102,6 +102,8 @@ export async function capture(view, size, timed) {
   // A mood shows the pose the app itself makes, eased all the way in.
   if (view.mood) { scene.debugStill = false; scene.setFeeling(view.mood); scene.debugAdvance(4); scene.debugStill = true; }
   scene.debugAdvance(2);
+  // An action is held at a moment in seconds.
+  if (view.gesture) { scene.perform(view.gesture); scene.debugAdvance(view.at); }
   const lens = scene.magnify;
   const zoom = (s, x, y) => { lens.s = lens.ts = s; lens.x = lens.tx = x; lens.y = lens.ty = y; };
   zoom(1, 0, 0);

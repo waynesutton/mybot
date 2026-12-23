@@ -5,6 +5,10 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 ## [Unreleased]
 
 ### Added
+- People has a real tongue. Act has Tongue out and Playful tongue, and the Mouth tab has five new sliders for shine and tongue length, width, tip and color. Open mouths show a redrawn throat, lower teeth and wet inner lips. See [People tongue and mouth](prds/people-tongue.md).
+
+- People smiles look natural on every portrait, with sharper teeth and a relaxed look around the eyes. Choose Natural, Veneers, Worn or Braces. Twelve new Mouth sliders change the lips, the smile and the teeth, including a front gap, gums and the lower row. See [People lips, teeth and smiles](prds/people-lips-and-teeth.md).
+
 - People has a Nose tab with ten sliders, including width, bridge, profile, tip and nostrils, and four close-up views. Every starting look has its own nose. Age is now under Face. See [People noses](prds/people-noses.md).
 
 - Two new moods, Soft smile and Smirk. On People, Soft smile keeps the lips together and Smirk lifts one corner. Say “smirk” or “soft smile” to use them by voice. See [People smiles](prds/people-smiles.md).

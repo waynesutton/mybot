@@ -207,7 +207,7 @@ async function checkEmotes(phone) {
       window.scrollTo(0,117);
       const label = width+"×"+height+" ";
       check(label+"footer stays clear", scrollY===0 && !find("#below") && document.documentElement.scrollHeight===innerHeight && find("#stage").offsetHeight===innerHeight);
-      for (const [menu,trigger,selector,total] of [[act,openAct,"[data-gesture]",17],[tray,openMoods,"[data-feeling]",21]]) {
+      for (const [menu,trigger,selector,total] of [[act,openAct,"[data-gesture]",b.styleId==="person"?19:17],[tray,openMoods,"[data-feeling]",21]]) {
         if (menu.hidden) trigger();
         await wait(480);
         const box = menu.getBoundingClientRect(), dock = find("#dock").getBoundingClientRect();
