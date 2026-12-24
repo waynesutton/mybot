@@ -787,10 +787,15 @@ body.emote-on #hud,body.kb-open :is(#dock,#dockshow) {display:none}
 :is(#tray,#acttray) .pophead {gap:8px;min-height:32px}
 :is(#tray,#acttray) .pophead span {display:block;font-size:12px}
 #tray:has(.stop-action:not([hidden])) .mood-hint {display:none}
-#hud .pophead .stop-action {
-  width:auto; padding:0 9px; font-size:12px; font-weight:650;
-  color:var(--ink); text-decoration:underline; text-underline-offset:3px;
+/* The pill is 28px tall; ::after keeps the full 44px tap target. */
+#hud .pophead .stop-action:not([hidden]) {
+  position:relative;display:inline-flex;align-items:center;gap:6px;flex:none;
+  width:auto;height:28px;min-height:0;margin-block:0;padding:0 11px 0 10px;border-radius:14px;
+  background:var(--fill);color:var(--ink);font-size:12px;font-weight:650;line-height:1;white-space:nowrap;
 }
+#hud .pophead .stop-action:hover {background:var(--fill-hover)}
+#hud .pophead .stop-action::before {content:"";width:8px;height:8px;border-radius:2px;background:currentColor}
+#hud .pophead .stop-action::after {content:"";position:absolute;inset:-8px 0}
 #hud .stop-action:not([hidden]) + button {margin-left:0;flex:none}
 #hud #dock :is(#wheelbtn,#actbtn) {touch-action:none}
 #tray #wheelstrip {gap:4px;margin-top:8px}
