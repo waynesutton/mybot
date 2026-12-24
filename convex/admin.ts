@@ -4,17 +4,20 @@ import { action, env, internalQuery, mutation, query, type QueryCtx } from "./_g
 import { limitValues, messages as messageFields } from "./schema";
 import { requireAdmin } from "./adminAccess";
 import { limitsFor, settingsRow } from "./limits";
-import { defaults, defaultMessages, validate, validateMessages, type Balance, type Dashboard, type Day } from "../shared/limits";
+import { defaults, defaultMessages, noCalls, validate, validateMessages, type Balance, type Dashboard, type Day } from "../shared/limits";
 
-async function totals(ctx: QueryCtx, day: string): Promise<Day> {
-  const [site, input, output, chat] = await Promise.all([
+async function totals(ctx: QueryCtx, day: string, callsSince: string | undefined): Promise<Day> {
+  const [site, input, output, chat, call] = await Promise.all([
     ctx.db.query("siteDaily").withIndex("by_day", q => q.eq("day", day)).unique(),
     ctx.db.query("ttsDaily").withIndex("by_day", q => q.eq("day", "stt/" + day)).unique(),
     ctx.db.query("ttsDaily").withIndex("by_day", q => q.eq("day", day)).unique(),
     ctx.db.query("chatDaily").withIndex("by_day", q => q.eq("day", day)).unique(),
+    ctx.db.query("callDaily").withIndex("by_day", q => q.eq("day", day)).unique(),
   ]);
   const incidents = { elevenlabs: site?.elevenlabs, firecrawl: site?.firecrawl, gemini: site?.gemini, supermemory: site?.supermemory };
-  return { day, views: site?.views ?? null, incidents,
+  const calls = call ? { created: call.created, connected: call.connected, failed: call.failed,
+    reconnects: call.reconnects, relayed: call.relayed, seconds: call.seconds } : callsSince && day > callsSince ? noCalls : null;
+  return { day, calls, views: site?.views ?? null, incidents,
     seconds: input?.chars ?? 0, recordings: input?.calls ?? 0, characters: output?.chars ?? 0,
     replies: output?.calls ?? 0, chats: chat?.calls ?? 0, milliUsd: chat?.webMilliUsd ?? 0, credits: chat?.fireCredits ?? 0 };
 }
@@ -24,8 +27,10 @@ export const overview = query({
   handler: async (ctx): Promise<Dashboard> => {
     const username = await requireAdmin(ctx);
     const now = Date.now();
+    // A quiet day after tracking began is a zero. An earlier day has no data.
+    const callsSince = (await ctx.db.query("callDaily").withIndex("by_day").first())?.day;
     const history = await Promise.all(Array.from({ length: 7 }, (_, i) =>
-      totals(ctx, new Date(now - (6 - i) * 86400000).toISOString().slice(0, 10))));
+      totals(ctx, new Date(now - (6 - i) * 86400000).toISOString().slice(0, 10), callsSince)));
     const row = await settingsRow(ctx);
     const voice = Boolean(process.env.ELEVENLABS_API_KEY);
     const outputEnabled = voice && process.env.TTS_DISABLED !== "1";

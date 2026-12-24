@@ -1,4 +1,4 @@
-import { meter, setupChart, selectLimit, renderStats, renderBalances } from "./adminStats";
+import { callMetrics, format, meter, setupChart, selectLimit, renderStats, renderBalances } from "./adminStats";
 import { setupDashboard } from "./adminDashboard";
 import { serviceLabels, messageLength, messageKeys, validateMessages, type Balances, type Messages, controls, keys, validate, type Control, type Limits, type Dashboard } from "../shared/limits";
 
@@ -30,7 +30,14 @@ function usage(data: Dashboard, limits: Limits) {
   element("searchInfo").textContent = p.firecrawl ? "Firecrawl key configured. Each lookup reserves two credits." : "Keyless Firecrawl. The credit cap applies after you connect a key.";
   element("searchUsage").replaceChildren(...meter("Gemini cents reserved", u.milliUsd / 10, l.searchCents),
     ...(p.firecrawl ? meter("Credits reserved", u.credits, l.credits) : []));
-  element("callsInfo").textContent = "Applies to new call links. Existing calls keep their expiry.";
+  element("callsInfo").textContent = "Limits apply to new call links. Existing calls keep their expiry.";
+  element("callsUsage").replaceChildren(...callMetrics.map(({ title, value }) => {
+    const line = document.createElement("div"), total = document.createElement("b"), n = value(u);
+    line.className = "reading";
+    total.textContent = n === null ? "No data" : format(n);
+    line.append(title, total);
+    return line;
+  }));
 }
 
 export function dashboard(load: () => Promise<Dashboard>, save: (limits: Limits, revision: number, messages: Messages) => Promise<void>,

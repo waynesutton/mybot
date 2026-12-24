@@ -60,9 +60,12 @@ export function validateMessages(messages: Messages) {
 export type Balance = { remaining: number; total: number } | null;
 export type Balances = Record<"elevenlabs" | "firecrawl", Balance>;
 export type Issue = "quota" | "rate" | "access";
+export const noCalls = { created: 0, connected: 0, failed: 0, reconnects: 0, relayed: 0, seconds: 0 };
+export type CallTotals = typeof noCalls;
 export type Day = {
   day: string; views: number | null;
   seconds: number; recordings: number; characters: number; replies: number;
   chats: number; milliUsd: number; credits: number;
+  calls: CallTotals | null; // null before call tracking began
   incidents: Partial<Record<Service, { kind: Issue; at: number; count: number }>>;
 };

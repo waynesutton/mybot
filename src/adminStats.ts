@@ -8,14 +8,25 @@ function node(tag: string, text = "") {
   return item;
 }
 
-type Metric = { title: string; value: (day: Day) => number | null; cap?: keyof Limits };
+// line draws continuous use on the dashboard. The rest are counts, drawn as bars.
+type Metric = { title: string; value: (day: Day) => number | null; cap?: keyof Limits; line?: boolean; note?: string };
+const noData = " A dash means no data.";
+export const callMetrics: Metric[] = [
+  { title: "Call links created", value: d => d.calls?.created ?? null, note: "Every new call link, even if nobody joined." + noData },
+  { title: "Calls connected", value: d => d.calls?.connected ?? null, note: "Calls where both people got through." + noData },
+  { title: "Calls that failed", value: d => d.calls?.failed ?? null, note: "Someone waited over 10 seconds and left without connecting." + noData },
+  { title: "Call reconnects", value: d => d.calls?.reconnects ?? null, note: "Dropped calls that came back by themselves." + noData },
+  { title: "Calls using the relay", value: d => d.calls?.relayed ?? null, note: "Calls Cloudflare carried because the direct route was blocked." + noData },
+  { title: "Call minutes", value: d => d.calls ? d.calls.seconds / 60 : null, line: true, note: "Time both people were connected." + noData },
+];
 export const metrics: Metric[] = [
   { title: "Chat messages", value: d => d.chats, cap: "chatSite" },
-  { title: "Voice minutes", value: d => d.seconds / 60, cap: "inputSite" },
-  { title: "Spoken characters", value: d => d.characters, cap: "outputSite" },
-  { title: "Gemini cents reserved", value: d => d.milliUsd / 10, cap: "searchCents" },
-  { title: "Firecrawl credits reserved", value: d => d.credits, cap: "credits" },
-  { title: "App page loads", value: d => d.views },
+  { title: "Voice minutes", value: d => d.seconds / 60, cap: "inputSite", line: true },
+  { title: "Spoken characters", value: d => d.characters, cap: "outputSite", line: true },
+  { title: "Gemini cents reserved", value: d => d.milliUsd / 10, cap: "searchCents", line: true },
+  { title: "Firecrawl credits reserved", value: d => d.credits, cap: "credits", line: true },
+  { title: "App page loads", value: d => d.views, note: "App and Agent Rooms loads, including repeats." + noData },
+  ...callMetrics,
 ];
 const metric = () => byId("metric") as HTMLSelectElement;
 export function setupChart(update: () => void) {
@@ -56,6 +67,7 @@ export function renderStats(data: Dashboard, limits: Limits) {
   const today = data.history.at(-1)!;
   const summary = [
     ["App page loads", today.views], ["Chat messages", today.chats], ["Recordings", today.recordings], ["Voice replies", today.replies],
+    ["Calls connected", today.calls?.connected ?? null], ["Call minutes", today.calls ? today.calls.seconds / 60 : null],
   ] as const;
   byId("stats").replaceChildren(...summary.map(([label, n]) => {
     const cell = node("div", label);
@@ -72,7 +84,7 @@ export function renderStats(data: Dashboard, limits: Limits) {
   const peak = Math.max(0, ...data.history.map(d => m.value(d) ?? 0));
   const zoom = peak > 0 && peak < cap / 5;
   const scale = Math.max(.01, zoom ? peak : Math.max(cap, peak));
-  byId("scale").textContent = !m.cap ? "App and Agent Rooms loads, including repeats. A dash means no data."
+  byId("scale").textContent = !m.cap ? m.note ?? ""
     : (preview ? "Preview · " : "") + (cap ? "Daily limit " + format(cap) : "Off") +
       (zoom ? " · Chart scaled to the busiest day." : cap ? " · Dashed line shows the selected limit." : "");
   byId("todayMeter").replaceChildren(...(cap ? meter("Today", m.value(today)!, cap) : []));

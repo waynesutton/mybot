@@ -26,10 +26,24 @@ The host rebuilds the connection with a new offer. `gen` on `callRooms` numbers 
 
 **Deploy the backend before the site.** The new page needs `gen` from the server.
 
+## Call totals
+
+Both `/admin` views show seven UTC days of links created, connected, failed, reconnects, relayed and minutes. `callDaily` holds one row per day with those six numbers and nothing about who called.
+
+- Creating a link counts on the server. The host's page posts running totals to `/api/call/report` when a call connects or reconnects, then once a minute and at hang-up. The server adds only the increase, so a retry never counts twice.
+- A failed call is one where a friend joined, someone waited over 10 seconds and then left without connecting.
+- The relay is checked 1.5 seconds after connecting and once a minute. A shorter relayed call counts as connected only.
+- Days before tracking show a dash. Quiet days after it show zero.
+- Test calls on mybot.wtf count too.
+
 ## Checks
+
+- `node scripts/call-stats-test.mjs` checks retries, late copies, midnight, caps, failed calls and access.
 
 - `node scripts/call-relay-test.mjs https://mybot.wtf` blocks direct routes and checks the call uses the relay in both directions.
 - `node scripts/call-reconnect-test.mjs http://localhost:5173 [drop|switch|stale|burst|latemic]` breaks calls on purpose. The dev deployment needs both TURN variables for drop, switch and burst.
 - `DIST=<build> node scripts/call-test.mjs` covers the call controls.
 
 Old route cut mid-call, as when Wi-Fi changes to cellular: the site before this change stayed on Connecting… for 40 seconds, when the test stopped. The new code was live again in 12. All of this ran in desktop Chrome. Real phones on cellular are untested.
+
+Reconnecting went live on 2026-12-24 02:00 UTC as `c177442f`. Relay, drop, switch, stale, burst and late mic all passed on mybot.wtf. A cut route was live again in 11 seconds.

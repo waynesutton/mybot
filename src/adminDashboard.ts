@@ -1,15 +1,16 @@
-import { format, meterTrack, metrics, percent, severity } from "./adminStats";
+import { callMetrics, format, meterTrack, metrics, percent, severity } from "./adminStats";
 import type { Dashboard, Day, Limits } from "../shared/limits";
 
 const get = (id: string) => document.getElementById(id)!;
 const date = (day: string, options: Intl.DateTimeFormatOptions) =>
   new Date(day).toLocaleDateString("en-US", { timeZone: "UTC", ...options });
 const short = (day: string) => date(day, { month: "short", day: "numeric" });
-const rows = [
-  ...metrics.filter(m => !m.cap || m.cap === "chatSite").reverse(),
+const rows: typeof metrics = [
+  ...metrics.filter(m => !m.line && !callMetrics.includes(m)).reverse(),
   { title: "Recordings", value: (d: Day) => d.recordings },
   { title: "Voice replies", value: (d: Day) => d.replies },
-  ...metrics.filter(m => m.cap && m.cap !== "chatSite"),
+  ...callMetrics,
+  ...metrics.filter(m => m.line && !callMetrics.includes(m)),
 ];
 
 // Each UTC day is centered in the same column, regardless of the row's units.
@@ -27,11 +28,13 @@ function plot(graph: HTMLElement, values: (number | null)[], line: boolean) {
     }
     return column;
   });
-  // Only continuous series get a line. Traffic may have unrecorded days.
+  // Only continuous series get a line. It starts at the first recorded day.
   if (!line) return graph.replaceChildren(...columns);
-  const points = heights.map((h, i) => (i * 100 + 50) + "," + (54 - h)).join(" ");
+  const known = heights.flatMap((h, i) => values[i] === null ? [] : [(i * 100 + 50) + "," + (54 - h)]);
+  if (!known.length) return graph.replaceChildren(...columns);
+  const points = known.join(" "), first = known[0].split(",")[0], last = known.at(-1)!.split(",")[0];
   graph.innerHTML = '<svg aria-hidden="true" viewBox="0 0 700 60" preserveAspectRatio="none">' +
-    '<polygon points="50,54 ' + points + ' 650,54"/><polyline points="' + points + '"/></svg>';
+    '<polygon points="' + first + ',54 ' + points + ' ' + last + ',54"/><polyline points="' + points + '"/></svg>';
   graph.append(...columns);
 }
 
@@ -70,15 +73,15 @@ export function setupDashboard() {
     const start = history[0].day;
     get("range").textContent = short(start) + " – " + short(day) + " UTC";
     renderLimits(data, limits);
-    const charts = rows.map(({ title, value }, i) => {
+    const charts = rows.map(({ title, value, line = false }) => {
       const row = document.createElement("div"), label = document.createElement("div");
       const number = document.createElement("strong"), graph = document.createElement("div");
       row.className = "trend";
       label.append(title, number);
       const values = history.map(value);
-      graph.className = i < 4 ? "bars" : "curve";
+      graph.className = line ? "curve" : "bars";
       graph.setAttribute("aria-hidden", "true");
-      plot(graph, values, i >= 4);
+      plot(graph, values, line);
       graph.onclick = event => {
         const { left, width } = graph.getBoundingClientRect();
         buttons[Math.min(6, Math.floor((event.clientX - left) * 7 / width))]?.click();

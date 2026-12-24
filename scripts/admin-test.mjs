@@ -23,17 +23,19 @@ await assert.rejects(save._handler(visitor, { limits: defaults, revision: 0 }));
 assert.equal(validate(defaults), undefined);
 for (const value of [0, NaN, 1.5, 301]) assert.ok(validate({ ...defaults, inputRate: value }));
 const now = Date.now();
-let mine = [], site = 0, settings, chat;
+let mine = [], site = 0, settings, chat, calls = new Map();
 const db = {
   query(table) {
-    let index;
+    let index, key;
     return {
-      withIndex(name) { index = name; return this; },
+      withIndex(name, range) { index = name; range?.({ eq(_, value) { key = value; return this; }, gte() { return this; }, lt() { return this; } }); return this; },
+      first() { return table === "callDaily" ? calls.get([...calls.keys()].sort()[0]) ?? null : null; },
       order(direction) { assert.equal(direction, "desc"); return this; },
       take(n) { return index === "by_ts" ? [] : mine.slice(0,n); },
       unique() {
         if (table === "adminSettings") return settings;
         if (table === "chatDaily") return chat;
+        if (table === "callDaily") return calls.get(key);
         return { calls: 1, chars: site };
       },
     };
@@ -108,6 +110,14 @@ for (const messages of [{ ...copy, all: "   " }, { ...copy, firecrawl: "a".repea
 await signed.save._handler(writer, { revision: 2, limits: defaults, messages: copy });
 assert.equal(await publicMessage._handler(writer, { service: "elevenlabs" }), copy.elevenlabs);
 assert.equal(await publicMessage._handler(writer, { service: "gemini" }), copy.all);
+// Calls: no data before tracking began, then zeros on quiet days.
+assert.ok(result.history.every(d => d.calls === null));
+const totals = { created: 3, connected: 2, failed: 1, reconnects: 4, relayed: 1, seconds: 90 };
+calls.set(result.history[3].day, { _id: "row", day: result.history[3].day, ...totals });
+const tracked = (await signed.overview._handler(writer, {})).history.map(d => d.calls);
+assert.deepEqual(tracked.slice(0, 3), [null, null, null]);
+assert.deepEqual(tracked[3], totals);
+assert.deepEqual(tracked[6], { created: 0, connected: 0, failed: 0, reconnects: 0, relayed: 0, seconds: 0 });
 const { balances, authorizeBalances } = await load("admin");
 await assert.rejects(authorizeBalances._handler(visitor, {}));
 await assert.rejects(balances._handler({runQuery: async () => { throw Error("denied"); }}, {}));

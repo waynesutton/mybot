@@ -76,10 +76,18 @@ export default defineSchema({
     guestIce: v.array(v.string()),
     // Goes up each time the host rebuilds the connection. The answer and candidates belong to this attempt.
     gen: v.optional(v.number()),
+    // What this call has already added to callDaily.
+    tally: v.optional(v.object({ seconds: v.number(), reconnects: v.number(), relayed: v.boolean() })),
+    failed: v.optional(v.boolean()),
     ended: v.boolean(),
   })
     .index("by_roomId", ["roomId"])
     .index("by_expiresAt", ["expiresAt"]),
+  // Call totals per UTC day for /admin. No room codes, looks or addresses.
+  callDaily: defineTable({
+    day: v.string(), created: v.number(), connected: v.number(), failed: v.number(),
+    reconnects: v.number(), relayed: v.number(), seconds: v.number(),
+  }).index("by_day", ["day"]),
   callHits: defineTable({ client: v.string(), ts: v.number() })
     .index("by_client_ts", ["client", "ts"])
     .index("by_ts", ["ts"]),

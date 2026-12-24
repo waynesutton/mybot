@@ -42,7 +42,7 @@
 
 ## Call invites
 
-- [Call relay and reconnecting](prds/call-relay.md) covers Cloudflare TURN in `convex/http.ts`, attempt numbers in `convex/calls.ts` and recovery in `src/call.ts`. `scripts/call-relay-test.mjs` forces the relay. `scripts/call-reconnect-test.mjs` breaks calls on purpose.
+- [Call relay and reconnecting](prds/call-relay.md) covers Cloudflare TURN in `convex/http.ts`, attempt numbers in `convex/calls.ts` and recovery in `src/call.ts`. `scripts/call-relay-test.mjs` forces the relay. `scripts/call-reconnect-test.mjs` breaks calls on purpose. Daily totals live in `callDaily`, checked by `scripts/call-stats-test.mjs`.
 - [Mobile call controls](prds/mobile-call-controls.md) use `src/call.ts` for Call and Duo links, copy feedback and manual selection. `index.html` and `src/studio.css` keep End call visible. `scripts/mobile-call-test.mjs` checks tap targets and hangup with two local peers.
 
 ## Editor placement and Interact

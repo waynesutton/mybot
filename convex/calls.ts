@@ -1,6 +1,7 @@
 import { limitsFor } from "./limits";
 import { v } from "convex/values";
-import { internalMutation, internalQuery } from "./_generated/server";
+import { internalMutation, internalQuery, type MutationCtx } from "./_generated/server";
+import { noCalls, type CallTotals } from "../shared/limits";
 
 // Ephemeral WebRTC room signaling for Avatar calls.
 // Rooms hold only SDP/ICE handshake data and the current serialized avatar look.
@@ -11,6 +12,7 @@ export const CALL_LIMITS = {
   maxIceChars: 2_000,
   maxIceCount: 64,
   maxLookChars: 1_500,
+  maxReconnects: 100,
 } as const;
 
 const ROOM_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
@@ -25,6 +27,16 @@ function randomToken(len: number, alphabet = ROOM_ALPHABET): string {
 
 const HEX = "0123456789abcdef";
 const randomSecret = (): string => randomToken(32, HEX);
+
+// One row per UTC day, added to in the same write as the call it counts.
+async function count(ctx: MutationCtx, now: number, added: Partial<CallTotals>): Promise<void> {
+  const day = new Date(now).toISOString().slice(0, 10);
+  const row = await ctx.db.query("callDaily").withIndex("by_day", (q) => q.eq("day", day)).unique();
+  const next = { ...noCalls };
+  for (const key of Object.keys(noCalls) as (keyof CallTotals)[]) next[key] = (row?.[key] ?? 0) + (added[key] ?? 0);
+  if (row) await ctx.db.patch(row._id, next);
+  else await ctx.db.insert("callDaily", { day, ...next });
+}
 
 export const createRoom = internalMutation({
   args: {
@@ -83,6 +95,7 @@ export const createRoom = internalMutation({
       guestIce: [],
       ended: false,
     });
+    await count(ctx, now, { created: 1 });
 
     return {
       ok: true as const,
@@ -258,6 +271,56 @@ export const postSignal = internalMutation({
     }
 
     await ctx.db.patch(room._id, patch);
+    return { ok: true as const };
+  },
+});
+
+// The host's page sends running totals for its call. Only the increase is added, so a retry or a late copy never counts twice.
+export const report = internalMutation({
+  args: {
+    roomId: v.string(),
+    peerId: v.string(),
+    secret: v.string(),
+    now: v.number(),
+    seconds: v.number(),
+    reconnects: v.number(),
+    relayed: v.boolean(),
+    failed: v.boolean(),
+  },
+  handler: async (ctx, args) => {
+    const room = await ctx.db
+      .query("callRooms")
+      .withIndex("by_roomId", (q) => q.eq("roomId", args.roomId))
+      .unique();
+    // A live call can outlast its room, so an expired room still counts until it is cleaned up.
+    if (!room) return { ok: false as const, error: "not_found" };
+    const isHost = args.peerId === room.hostId && args.secret === room.hostSecret;
+    const isGuest = !!room.guestId && args.peerId === room.guestId && args.secret === room.guestSecret;
+    if (!isHost && !isGuest) return { ok: false as const, error: "unauthorized" };
+
+    if (args.failed) {
+      // Either side can give up. Count the call once, and never one that connected.
+      if (!room.guestId || room.tally || room.failed) return { ok: true as const };
+      await ctx.db.patch(room._id, { failed: true });
+      await count(ctx, args.now, { failed: 1 });
+      return { ok: true as const };
+    }
+    if (!isHost || !room.guestId) return { ok: true as const };
+
+    const before = room.tally ?? { seconds: 0, reconnects: 0, relayed: false };
+    const age = Math.max(0, Math.floor((args.now - room.createdAt) / 1000));
+    const tally = {
+      seconds: Math.max(before.seconds, Math.min(args.seconds, age)),
+      reconnects: Math.max(before.reconnects, Math.min(args.reconnects, CALL_LIMITS.maxReconnects)),
+      relayed: before.relayed || args.relayed,
+    };
+    await ctx.db.patch(room._id, { tally });
+    await count(ctx, args.now, {
+      connected: room.tally ? 0 : 1,
+      seconds: tally.seconds - before.seconds,
+      reconnects: tally.reconnects - before.reconnects,
+      relayed: tally.relayed && !before.relayed ? 1 : 0,
+    });
     return { ok: true as const };
   },
 });

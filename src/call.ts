@@ -77,6 +77,7 @@ interface SignalTransport {
   join(roomId: string, look: string): Promise<{ ok: true; roomId: string; peerId: string; secret: string; role: Role; peerLook: string | null; offer: string | null; peerIce: string[]; gen: number; iceServers?: RTCIceServer[] } | { ok: false; error: string }>;
   signal(payload: { roomId: string; peerId: string; secret: string; gen?: number; offer?: string; answer?: string; ice?: string[]; look?: string; ended?: boolean }): Promise<boolean>;
   poll(roomId: string, peerId: string, secret: string, afterIce: number): Promise<{ ok: true; ended: boolean; peerJoined: boolean; offer: string | null; answer: string | null; peerLook: string | null; ice: string[]; nextIce: number; gen: number } | { ok: false; error: string }>;
+  report?(payload: { roomId: string; peerId: string; secret: string; seconds: number; reconnects: number; relayed: boolean; failed: boolean }, leaving: boolean): Promise<boolean>;
   close(): void;
 }
 
@@ -122,7 +123,7 @@ function sampleFromResult(res: FLResult, w: number, h: number): { sample: Camera
 
 // Same-origin Convex HTTP signaling (/api/call/*).
 function convexTransport(): SignalTransport {
-  async function post<T>(path: string, body: Record<string, unknown>): Promise<{ status: number; data: T | null }> {
+  async function post<T>(path: string, body: Record<string, unknown>, leaving = false): Promise<{ status: number; data: T | null }> {
     const ctl = new AbortController();
     const timer = window.setTimeout(() => ctl.abort(), 10000);
     try {
@@ -132,7 +133,7 @@ function convexTransport(): SignalTransport {
         body: JSON.stringify(body),
         signal: ctl.signal,
         // Hanging up often closes the page too.
-        keepalive: body.ended === true,
+        keepalive: leaving,
       });
       let data: T | null = null;
       try { data = (await res.json()) as T; } catch { /* non-json */ }
@@ -157,7 +158,7 @@ function convexTransport(): SignalTransport {
       return { ok: false, error: data?.error ?? "http_" + status };
     },
     async signal(payload) {
-      const { status } = await post("signal", payload);
+      const { status } = await post("signal", payload, payload.ended === true);
       return status === 200;
     },
     async poll(roomId, peerId, secret, afterIce) {
@@ -166,6 +167,10 @@ function convexTransport(): SignalTransport {
         return { ok: true, ended: !!data.ended, peerJoined: !!data.peerJoined, offer: data.offer ?? null, answer: data.answer ?? null, peerLook: data.peerLook ?? null, ice: data.ice ?? [], nextIce: data.nextIce ?? afterIce, gen: data.gen ?? 0 };
       }
       return { ok: false, error: data?.error ?? "http_" + status };
+    },
+    async report(payload, leaving) {
+      const { status } = await post("report", payload, leaving);
+      return status === 200;
     },
     close() { /* stateless HTTP */ },
   };
@@ -263,6 +268,8 @@ export function initCall(scene: BroskiScene, hub: CamHub, hooks: CallHooks): Cal
   let pollTimer = 0, polling = false, fastUntil = 0;
   let gen = 0, tries = 0, offerAt = 0, repairAt = Infinity, lostAt = 0;
   let everLive = false, peerSeen = false, warned = false;
+  let talkMs = 0, liveAt = 0, reconnects = 0, reportTimer = 0;
+  let counted = false, relayed = false;
   let poseSeq = 0, lastPeerPose = 0;
   let wakeLock: WakeLockSentinel | null = null;
   let afterIce = 0;
@@ -728,7 +735,40 @@ export function initCall(scene: BroskiScene, hub: CamHub, hooks: CallHooks): Cal
     }
   }
 
+  // Daily call totals for /admin: how long, how many reconnects and whether the relay carried it. Nothing said or shown.
+  function report(leaving = false): void {
+    if (!transport?.report || !roomId || !peerId || !secret) return;
+    const failed = !counted && lostAt > 0 && Date.now() - lostAt > 10000;
+    if (failed ? !leaving : !counted || role !== "host") return;
+    const seconds = Math.floor((talkMs + (liveAt ? Date.now() - liveAt : 0)) / 1000);
+    void transport.report({ roomId, peerId, secret, seconds, reconnects, relayed, failed }, leaving);
+  }
+
+  function reportSoon(ms: number): void {
+    clearTimeout(reportTimer);
+    if (role !== "host") return;
+    reportTimer = window.setTimeout(async () => {
+      const conn = pc;
+      try {
+        const stats = await conn?.getStats();
+        let pair: { localCandidateId?: string; remoteCandidateId?: string } | undefined;
+        stats?.forEach((s) => { if (s.type === "candidate-pair" && s.nominated && s.state === "succeeded") pair = s; });
+        for (const id of [pair?.localCandidateId, pair?.remoteCandidateId])
+          if (id && stats?.get(id)?.candidateType === "relay") relayed = true;
+      } catch { /* The connection was replaced. */ }
+      if (pc !== conn || phase !== "live") return;
+      report();
+      reportSoon(60000);
+    }, ms);
+  }
+
   function markLive(): void {
+    if (!liveAt) {
+      liveAt = Date.now();
+      if (counted) reconnects++;
+      counted = true;
+      reportSoon(1500);
+    }
     peerConnected = true;
     phase = "live";
     repairAt = Infinity;
@@ -740,6 +780,7 @@ export function initCall(scene: BroskiScene, hub: CamHub, hooks: CallHooks): Cal
 
   // Keep the last face on screen and give the network a moment. The host then starts a new attempt.
   function markLost(wait: number): void {
+    if (liveAt) { talkMs += Date.now() - liveAt; liveAt = 0; }
     peerConnected = false;
     if (!lostAt) lostAt = Date.now();
     phase = "connecting";
@@ -1024,6 +1065,9 @@ export function initCall(scene: BroskiScene, hub: CamHub, hooks: CallHooks): Cal
     gen = tries = offerAt = lostAt = 0;
     repairAt = Infinity;
     everLive = peerSeen = warned = false;
+    clearTimeout(reportTimer);
+    talkMs = liveAt = reconnects = 0;
+    counted = relayed = false;
     iceServers = undefined;
     afterIce = sentPoses = recvPoses = 0;
   }
@@ -1165,6 +1209,7 @@ export function initCall(scene: BroskiScene, hub: CamHub, hooks: CallHooks): Cal
     if (phase === "idle") return;
     resetCopy();
     callSession++;
+    report(true);
     if (notify) {
       sendData({ t: "bye" });
       if (transport && roomId && peerId && secret) {

@@ -319,7 +319,7 @@ http.route({
   }),
 });
 
-// 1.27.0: ephemeral WebRTC call room signaling (/api/call/create, /join, /signal, /poll).
+// 1.27.0: ephemeral WebRTC call room signaling (/api/call/create, /join, /signal, /poll, /report).
 const ROOM_ID_RE = /^[a-z0-9]{6,16}$/;
 const PEER_ID_RE = /^[hg]_[a-f0-9]{10}$/;
 const SECRET_RE = /^[a-f0-9]{32}$/;
@@ -425,6 +425,30 @@ http.route({
       ice = rec.ice.filter((x): x is string => typeof x === "string" && x.length > 0).slice(0, 16).map((x) => x.slice(0, CALL_LIMITS.maxIceChars));
     }
     const res = await ctx.runMutation(internal.calls.postSignal, { roomId, peerId, secret, now: Date.now(), offer, answer, ice, look, ended, gen });
+    if (!res.ok) return json(res.error === "unauthorized" ? 403 : 404, { error: res.error });
+    return json(200, { ok: true });
+  }),
+});
+
+// Call totals for /admin. The page sends counts only.
+http.route({
+  path: "/api/call/report",
+  method: "POST",
+  handler: httpAction(async (ctx, request) => {
+    const bad = checkCallOrigin(request);
+    if (bad) return bad;
+    let body: unknown;
+    try { body = await request.json(); } catch { return json(400, { error: "bad_json" }); }
+    const rec = body && typeof body === "object" ? body as Record<string, unknown> : {};
+    const roomId = typeof rec.roomId === "string" ? rec.roomId.trim().toLowerCase() : "";
+    const peerId = typeof rec.peerId === "string" ? rec.peerId : "";
+    const secret = typeof rec.secret === "string" ? rec.secret : "";
+    if (!ROOM_ID_RE.test(roomId) || !PEER_ID_RE.test(peerId) || !SECRET_RE.test(secret)) return json(400, { error: "bad_auth" });
+    const whole = (n: unknown): number => typeof n === "number" && Number.isSafeInteger(n) && n > 0 ? n : 0;
+    const res = await ctx.runMutation(internal.calls.report, {
+      roomId, peerId, secret, now: Date.now(),
+      seconds: whole(rec.seconds), reconnects: whole(rec.reconnects), relayed: rec.relayed === true, failed: rec.failed === true,
+    });
     if (!res.ok) return json(res.error === "unauthorized" ? 403 : 404, { error: res.error });
     return json(200, { ok: true });
   }),

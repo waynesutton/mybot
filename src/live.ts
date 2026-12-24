@@ -789,7 +789,7 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
     });
     micStatus = "Starting";
     setSay(false); setPhase("listening"); setEarUi(); setState("listening");
-    caption("Speech clips go to ElevenLabs for transcription.", "info");
+    caption("Hi! Getting ready to listen.", "info");
     const timeout = window.setTimeout(() => {
       if (current === mic) micError("Tap to resume", "Microphone setup timed out. Tap Resume to try again or type here.");
     }, 30000);
