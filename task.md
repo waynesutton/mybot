@@ -5,6 +5,7 @@
 ## In Progress
 
 ## Completed
+- [x] 2026-12-24 Released [ten more moods](prds/ten-moods.md) in static release `027c796d` from `1104641`. The tray lists all 33 alphabetically with equal buttons. Copy face tracking and the People age work stay local.
 - [x] 2026-12-24 23:24 UTC Released [Agent Rooms removal](prds/park-agent-rooms.md) and [Scope removal](prds/park-scope.md) from 1db4322 in static release 11043ddc. Verified 42 file checks across both hosts, the live editor with Aumi and 23 moods, Memory in Settings and 404 responses from both retired POST routes.
 - [x] 2026-12-24 23:23 UTC Released [Aumi](prds/aumi.md) in Pick and third among 14 homepage cards on mybot.wtf. Static release `743a45ad` from `0adeef3` kept all 23 moods. All 194 live checks passed and both domains matched all 20 changed files.
 - [x] 2026-12-24 21:59 UTC Parked [Interview Scope](prds/park-scope.md) at f240d6c and removed the dock, More and Settings entries, reports, download and related tests locally. Updated index.html, src/, scripts/, public/ and DESIGN.md. Verified: GitHub branch, npm run build, seven share cards, desktop and phone-width controls, simulated camera cancellation and generated guide.
