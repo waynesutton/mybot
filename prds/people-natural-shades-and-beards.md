@@ -45,3 +45,7 @@ At 1,400 px on Wayne's Mac, a bearded portrait takes about 5 ms a frame, the sam
 ## Limits
 
 - Not checked on a physical iPhone, or in Copy face with a live camera.
+
+## Release
+
+Live since 2026-12-24 01:15 UTC in static release `30eecbc0`, from commit `212d516` on GitHub main. All 67 files matched the build on the server. On mybot.wtf the home screen icon is still an older cached copy, as before this release. The lips and embed tests pass on the live site.
