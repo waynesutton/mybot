@@ -465,25 +465,23 @@ export function initStudio(scene: BroskiScene, editor: PersonDebug) {
   },true);
   initStatus(scene);
   initTilt(scene);
-  initViewReset(scene, showDock);
+  initPageZoom(scene);
   frameStage(scene);
   return { show, hidePop, pickLook };
 }
 
-// Page zoom and the 3D camera are independent. Keep the escape button in
-// the visible corner even when native pinch zoom has pushed the dock away.
-function initViewReset(scene: BroskiScene, showDock: () => void) {
-  const button = byId("fitview"), viewport = window.visualViewport;
+// Page zoom and the 3D camera are independent. Double-tapping the avatar fits
+// the page again when native pinch zoom has pushed the dock away.
+function initPageZoom(scene: BroskiScene) {
+  const viewport = window.visualViewport;
   const body = document.body;
   let fittedScale = 1;
   function sync() {
     const scale = viewport?.scale ?? 1;
     const zoomed = mobile.matches && scale > 1.02;
     if (!zoomed || Math.abs(fittedScale - scale) > .01) fittedScale = 1;
-    const fitted = fittedScale > 1;
-    button.hidden = !scene.canRecenter && !(zoomed && !fitted);
     body.classList.toggle("page-zoom", zoomed);
-    body.classList.toggle("fit-page", fitted);
+    body.classList.toggle("fit-page", fittedScale > 1);
     if (!zoomed || !viewport) return;
     // Only compensate after an explicit reset. A new pinch returns control
     // to the browser without editing the viewport meta tag or blocking zoom.
@@ -491,16 +489,11 @@ function initViewReset(scene: BroskiScene, showDock: () => void) {
     body.style.setProperty("--zoom-top", viewport.offsetTop + "px");
     body.style.setProperty("--zoom-fit", String(1 / scale));
   }
-  scene.canvas.addEventListener("broski-viewchange", sync);
   scene.canvas.addEventListener("broski-viewreset", () => {
     fittedScale = viewport?.scale ?? 1;
     window.scrollTo(0, 0);
     sync();
   });
-  button.onclick = () => {
-    scene.recenterView();
-    showDock();
-  };
   viewport?.addEventListener("resize", sync);
   viewport?.addEventListener("scroll", sync);
   sync();

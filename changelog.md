@@ -10,6 +10,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 ### Changed
 - Every bot's head now follows its voice in Talk. It dips on louder words, tips a little with each phrase and settles in the pauses, instead of nodding on a timer. See [Shared movement](prds/shared-movement.md).
 - Visi options now sit above Mood in Edit → Look. Moods use one set of buttons, with resting mood, hold and transition folded underneath, and they work from the dock too. Follow pointer, Ball while working and Speech accents moved to Act. Edit colours follows the mood you pick. See [Visi controls](prds/visi-controls.md#look-mood-and-act).
+- Reset view no longer covers the top of the avatar. Double-tap the avatar to recenter it. On People you can also pick **Full** in Edit → Look → Camera view, which now recenters Tilt and Duo view too. See [Close zoom](prds/close-zoom.md#reset-view-removed-2026-12-24).
 - The People picture in Pick shows Robin, the new starting portrait.
 - A People wink now brings a grin, a lowered brow and a raised cheek with it. Other avatars wink as before. See [New expressions](prds/people-expressions.md).
 - Background moved from Edit → Settings to Edit → Look, above Camera view. Turn it on to see the 13 backdrops, options and seed. Customize your bot has the same switch, backdrops and options. See [Editor placement](prds/editor-interact.md).

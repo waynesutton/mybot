@@ -271,7 +271,12 @@ export function initPerson(scene: BroskiScene): PersonDebug {
     view.dataset.view = id;
     view.innerHTML = `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${symbols[id]}"/></svg>`;
     view.append(label);
-    view.onclick = b.onclick = () => { scene.focus(scene.focusId === id ? "full" : id); syncFocus(); };
+    view.onclick = b.onclick = () => {
+      // Full is the reset on screen, so it recenters Tilt and Duo view too.
+      if (id === "full") scene.recenterView();
+      else scene.focus(scene.focusId === id ? "full" : id);
+      syncFocus();
+    };
     views.append(view);
     focusEl.appendChild(b);
     focusBtns.set(id, b);

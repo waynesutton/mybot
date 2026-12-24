@@ -121,18 +121,7 @@ body:not([data-pop],.panel-open) #dock:has(#pick-hint:not([hidden])) #lookbtn:no
   font-size:13px; font-weight:600;
 }
 #hud #dockshow svg {width:18px; height:18px}
-#hud #fitview {
-  position:absolute; z-index:7; pointer-events:auto; touch-action:manipulation;
-  left:calc(14px + var(--safe-l)); top:calc(10px + var(--safe-t));
-  height:44px; padding:0 14px; border-radius:18px; font-size:13px; font-weight:600;
-  background:var(--paper); box-shadow:var(--float); backdrop-filter:blur(16px);
-}
-#hud #fitview svg {width:18px;height:18px}
 body.page-zoom #view {touch-action:pinch-zoom!important}
-body.page-zoom:not(.fit-page) #hud #fitview {
-  position:fixed; left:var(--zoom-left); top:var(--zoom-top);
-  transform-origin:top left; transform:scale(var(--zoom-fit)) translate(12px,12px);
-}
 body.fit-page:not(.typing) {
   height:100dvh; transform-origin:top left;
   transform:translate(var(--zoom-left),var(--zoom-top)) scale(var(--zoom-fit));
@@ -1379,7 +1368,7 @@ body.duo-book:not(.panel-open) #call-pill .cb-end svg {transform:translateY(-3px
   #ring #ring-close:hover {background:#e1e4e8}
   #ring #ring-name:hover {text-decoration:underline; text-decoration-thickness:3px; text-underline-offset:7px}
 }
-body.ring-on :is(#topbar,#fitview,#duobar,#duoguides) {visibility:hidden}
+body.ring-on :is(#topbar,#duobar,#duoguides) {visibility:hidden}
 @media (prefers-reduced-motion:reduce) {
   #ring.leaving,#ring.leaving #ring-world {transition:none; transform:none}
 }

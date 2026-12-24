@@ -213,12 +213,12 @@ const parts = {
     c.setPointerCapture = () => {};
     ptr("pointermove", 600, 300); expect(s().aim.x > .3 && s().aim.y > 0, "Mouse did not move the eye");
     d.center(); ptr("pointerdown", 300, 500); ptr("pointermove", 200, 450); ptr("pointerup", 200, 450);
-    expect(s().aim.x < -.1 && s().aim.y > .02, "Drag did not move the eye"); expect(!q("#fitview").hidden, "Reset view is missing after a drag");
+    expect(s().aim.x < -.1 && s().aim.y > .02, "Drag did not move the eye"); expect(b.canRecenter, "Drag did not mark the view as moved");
     const yaw = b.cameraState().yaw; expect(yaw === 0, "Drag moved the orbit camera too");
     const x = s().aim.x; w.document.body.dispatchEvent(new w.KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }));
     expect(s().aim.x > x, "Arrow key did not move the eye"); expect(b.activeGestures().length >= 0 && b.move[0] === 0, "Arrow key moved the joystick too");
     const big = d.view.size; c.dispatchEvent(new w.WheelEvent("wheel", { deltaY: 200, cancelable: true })); expect(d.view.size < big && s().aim.z === 1, "Wheel did not change the size");
-    q("#fitview").click(); expect(s().aim.x === 0 && s().aim.z === 1, "Reset did not recenter");
+    expect(!q("#fitview"), "Reset view is back on the stage"); q("#views [data-view=full]").click(); expect(s().aim.x === 0 && s().aim.z === 1, "Full did not recenter");
     // Camera: one stream, shared with Copy face.
     t.face = [.5, .5, .1]; q("[data-duo-eye=camera]").click();
     await until(() => s().camera === "on", "Camera did not start"); expect(t.cams === 1, "Expected one camera request");

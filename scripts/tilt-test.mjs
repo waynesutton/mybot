@@ -8,7 +8,7 @@ const bear = (...args) => execFileSync("browserbear", [...args, "--profile", "ag
 
 async function test() {
   const b = window.broski, find = id => document.getElementById(id);
-  const button = find("tiltbtn"), reset = find("fitview");
+  const button = find("tiltbtn"), full = document.querySelector("#person [data-focus=full]");
   const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   const pressed = () => button.getAttribute("aria-pressed") === "true";
   let checks = 0, requests = 0, hidden = false, angle = 0;
@@ -56,12 +56,12 @@ async function test() {
   check("Granted", requests===2 && pressed() && find("moremenu").hidden);
   emit(null,null,null);
   check("No pose from null readings", !b.canRecenter);
-  check("Calibrate upright", centered(emit(359,90,0)) && !reset.hidden && b.canRecenter);
+  check("Calibrate upright", centered(emit(359,90,0)) && b.canRecenter);
   check("Wrap around north", centered(emit(0,90,0)));
   check("Portrait right", emit(20,90,0).yaw > .35);
   check("Portrait up", emit(359,70,0).pitch > .22);
-  reset.click();
-  check("Reset while still enabled", pressed() && centered(emit(359,70,0)));
+  full.click();
+  check("Full recenters while still enabled", pressed() && centered(emit(359,70,0)));
   check("New center", emit(359,90,0).pitch < -.22);
   b.joystick(-1,0);
   check("Manual override", emit(20,70,0).yaw < -.4);

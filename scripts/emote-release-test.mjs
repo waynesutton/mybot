@@ -61,10 +61,20 @@ async function checkEmotes(phone) {
   find("#trayclose").click();
 
   // Reset framing without resetting the current look or any saved slots.
-  const fit = find("#fitview"), dock = find("#dock");
+  // Edit → Camera view → Full and a double tap are the two ways back.
+  check("No Reset view button on the stage", !find("#fitview"));
+  const full = find(".pc-focus [data-focus=full]"), dock = find("#dock");
+  const doubleTap = () => {
+    const c = b.canvas, r = c.getBoundingClientRect();
+    c.setPointerCapture = () => {};
+    try {
+      for (let i = 0; i < 2; i++) for (const type of ["down","up"]) c.dispatchEvent(new PointerEvent("pointer"+type,
+        {pointerType:"touch",pointerId:81,clientX:r.left+r.width/2,clientY:r.top+r.height*.3,bubbles:true}));
+    } finally { delete c.setPointerCapture; }
+  };
   const centered = () => {
     const c = b.cameraState();
-    return c.yaw===0 && c.pitch===.06 && c.dist===5.2 && b.focusId==="full" && !b.canRecenter && fit.hidden;
+    return c.yaw===0 && c.pitch===.06 && c.dist===5.2 && b.focusId==="full" && !b.canRecenter;
   };
   panel();
   find("#personedit").click();
@@ -95,7 +105,7 @@ async function checkEmotes(phone) {
   }
   const mouth = find(".pc-focus [data-focus=mouth]");
   mouth.click();
-  check("Mouth zooms in", focusOn("mouth") && b.canRecenter && !fit.hidden && b.cameraState().dist<5.2);
+  check("Mouth zooms in", focusOn("mouth") && b.canRecenter && b.cameraState().dist<5.2);
   // Exercise the actual projection with the sheet open. The old auto-fit
   // silently undid each pinch even though the camera distance changed.
   {
@@ -119,26 +129,27 @@ async function checkEmotes(phone) {
     c.dispatchEvent(new WheelEvent("wheel",{clientX:x,clientY:y,deltaY:-1800,cancelable:true}));
     await wait(560);
     check("Close inspection with the panel open", Math.abs(5.2/b.cameraNow().dist-16)<.2 &&
-      !fit.hidden && b.realActive() && b.gl.getError()===0);
+      b.realActive() && b.gl.getError()===0);
   }
   mouth.click();
   check("Second tap restores Full", centered() && focusOn("full"));
   mouth.click();
-  fit.click();
-  check("Reset updates the open camera picker", centered() && focusOn("full") && !find("#person").hidden);
+  full.click();
+  check("Full resets with the editor open", centered() && focusOn("full") && !find("#person").hidden);
   find("#panelclose").click();
   await wait(300);
   find("#dockhide").click();
   b.orbit(180,-60);
-  check("Orbit exposes reset while hidden", dock.hidden && fit.offsetHeight>=44 && b.cameraState().yaw!==0);
-  fit.click();
-  check("Reset restores dock and camera", !dock.hidden && find("#dockshow").hidden && centered());
+  check("Orbit works with the dock hidden", dock.hidden && b.canRecenter && b.cameraState().yaw!==0);
+  doubleTap();
+  check("Double tap recenters with the dock hidden", dock.hidden && centered());
+  find("#dockshow").click();
   b.zoom(.5);
-  check("Zoom alone exposes reset", b.canRecenter && !fit.hidden && b.cameraState().dist<5.2);
+  check("Zoom moves the view", b.canRecenter && b.cameraState().dist<5.2);
   b.zoom(.05);
   check("Full view also reaches close-up range", Math.abs(5.2/b.cameraState().dist-16)<.01);
-  fit.click();
-  check("Zoom returns to full", centered());
+  doubleTap();
+  check("Double tap undoes zoom", centered());
 
   if (phone) {
     const vp = window.visualViewport;
@@ -148,18 +159,15 @@ async function checkEmotes(phone) {
       vp.dispatchEvent(new Event("resize"));
     };
     try {
-      find("#dockhide").click();
       resize(2);
-      const rect = fit.getBoundingClientRect();
-      check("Page pinch exposes reset in the visible corner", !fit.hidden && rect.left>=77 && rect.top>=93 &&
-        rect.right<=77+innerWidth/2 && rect.bottom<=93+innerHeight/2);
-      fit.click();
+      check("Page pinch is noticed", document.body.classList.contains("page-zoom"));
+      doubleTap();
       const bar = dock.getBoundingClientRect();
       check("Fitted dock inside the pinched viewport", centered() && !dock.hidden && document.body.classList.contains("fit-page") &&
         bar.left>=77 && bar.right<=77+innerWidth/2 && bar.top>=93 && bar.bottom<=93+innerHeight/2);
       resize(1.5);
-      check("Another pinch restores native zoom", !fit.hidden && !document.body.classList.contains("fit-page"));
-      fit.click();
+      check("Another pinch restores native zoom", !document.body.classList.contains("fit-page"));
+      doubleTap();
     } finally {
       for (const key of ["scale","offsetLeft","offsetTop"]) delete vp[key];
       vp.dispatchEvent(new Event("resize"));
@@ -207,7 +215,7 @@ async function checkEmotes(phone) {
       window.scrollTo(0,117);
       const label = width+"×"+height+" ";
       check(label+"footer stays clear", scrollY===0 && !find("#below") && document.documentElement.scrollHeight===innerHeight && find("#stage").offsetHeight===innerHeight);
-      for (const [menu,trigger,selector,total] of [[act,openAct,"[data-gesture]",b.styleId==="person"?19:17],[tray,openMoods,"[data-feeling]",21]]) {
+      for (const [menu,trigger,selector,total] of [[act,openAct,"[data-gesture]",b.styleId==="person"?22:17],[tray,openMoods,"[data-feeling]",23]]) {
         if (menu.hidden) trigger();
         await wait(480);
         const box = menu.getBoundingClientRect(), dock = find("#dock").getBoundingClientRect();
