@@ -47,3 +47,5 @@ Both `/admin` views show seven UTC days of links created, connected, failed, rec
 Old route cut mid-call, as when Wi-Fi changes to cellular: the site before this change stayed on Connecting… for 40 seconds, when the test stopped. The new code was live again in 12. All of this ran in desktop Chrome. Real phones on cellular are untested.
 
 Reconnecting went live on 2026-12-24 02:00 UTC as `c177442f`. Relay, drop, switch, stale, burst and late mic all passed on mybot.wtf. A cut route was live again in 11 seconds.
+
+Call totals and the new Talk greeting went live on 2026-12-24 02:09 UTC as `78757812`. Three real calls on production gave 3 created, 3 connected, 3 relayed and 2 reconnects. The signed-in live admin was not opened. Both views were checked with sample data under the live security policy at 320 to 1,280 px.
