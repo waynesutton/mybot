@@ -23,7 +23,6 @@ const TABS: { id: string; label: string; ctl: Ctl[] }[] = [
   { id: "skin", label: "Skin", ctl: [
     { t: "swatch", k: "skin", label: "Tone", colors: P.SKIN, names: P.SKIN_NAMES },
     { t: "slider", k: "under", label: "Undertone", ends: ["Cool", "Warm"] },
-    { t: "slider", k: "stubble", label: "Stubble" },
     { t: "slider", k: "complexion", label: "Skin detail" }, { t: "slider", k: "blush", label: "Blush" }, { t: "slider", k: "freckles", label: "Freckles" }] },
   { id: "face", label: "Face", ctl: [
     { t: "slider", k: "age", label: "Age", ends: [String(P.MIN_AGE), "100"] },
@@ -124,6 +123,7 @@ const TABS: { id: string; label: string; ctl: Ctl[] }[] = [
     { t: "slider", k: "hairShine", label: "Shine", ends: ["Matte", "Glossy"] },
     { t: "group", label: "Facial hair" },
     { t: "choice", k: "beard", label: "Shape", names: P.FACIAL_HAIR },
+    { t: "slider", k: "stubble", label: "Stubble" },
     { t: "swatch", k: "beardColor", label: "Facial hair color", colors: ["", ...P.HAIR], names: ["Match hair", ...P.HAIR_NAMES], none: "Match hair" },
     { t: "slider", k: "beardLength", label: "Facial hair length", ends: ["Short", "Long"] },
     { t: "slider", k: "beardCurl", label: "Facial hair curl", ends: ["Straight", "Coily"] },
@@ -398,7 +398,7 @@ export function initPerson(scene: BroskiScene): PersonDebug {
     if (key === "earrings" && cur.hat === 3) return "The flight cap covers them";
     if ((key === "frame" || key === "tint") && !cur.glasses) return "Choose glasses first";
     if ((key === "beardLength" || key === "beardCurl" || key === "beardFullness") && !cur.beard) return "Choose facial hair first";
-    if (key === "beardColor" && !cur.beard && !cur.stubble) return "Choose facial hair first";
+    if (key === "beardColor" && !cur.beard && !cur.stubble) return "Choose facial hair or add stubble";
     if (key === "highlight" && !cur.hair) return "Choose a hairstyle first";
     if (key === "hairColor" && !cur.hair && !cur.beard && !cur.stubble && cur.browColor) return "Choose hair or facial hair";
     return "";
@@ -533,6 +533,10 @@ export function initPerson(scene: BroskiScene): PersonDebug {
           renderSlots();
         });
         inp.addEventListener("dblclick", () => { const d = P.startingPerson()[c.k]; inp.value = String(d); apply({ ...cur, [c.k]: d }, c.k, false); show(); renderSlots(); });
+        // Stubble alone is enough to color, so its color rows unlock while it moves.
+        if (c.k === "stubble") for (const type of ["input", "change", "dblclick"]) inp.addEventListener(type, () => {
+          for (const k of ["beardColor", "hairColor"] as const) syncRow($('[data-key="' + k + '"]'), k);
+        });
         row.appendChild(inp);
         if (c.ends) { const e = document.createElement("div"); e.className = "pc-ends"; e.innerHTML = "<span>" + c.ends[0] + "</span><span>" + c.ends[1] + "</span>"; row.appendChild(e); }
       } else if (c.t === "swatch") {

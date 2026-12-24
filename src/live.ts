@@ -17,6 +17,8 @@ import { ShoulderTracker } from "./shoulders";
 import { CamHub, type Category, type FLResult, type Pt } from "./camhub";
 import { claimMode, registerMode, toast } from "./modes";
 import { ACKS, parseVoiceCommands, type Cmd } from "./voicecmd";
+import { findMove, heardMove, moodChoices, moveNames, type MoveId } from "../shared/moves";
+import { autoOn, chooseMove, playMove } from "./moves";
 
 // ---- minimal shapes for the parts of MediaPipe and Web Speech we use ----
 interface SRAlt { transcript: string }
@@ -571,8 +573,11 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
   let ownedAssist: AssistState | null = null;
   // Talk must not hold Delighted as its resting face while waiting for the user.
   let commandedMood = false;
+  let strongMood: FeelingId | null = null;   // one Auto picked for a single reply, such as Scream
   function clearWaitingDelighted(fallback: FeelingId = "calm"): void {
+    const strong = strongMood; strongMood = null;
     if (commandedMood || scene.feelingMix()) return;
+    if (strong && scene.selectedMood === strong) { scene.setFeeling(fallback); return; }
     if (scene.feeling === "delighted" || scene.selectedMood === "delighted") {
       scene.setFeeling(fallback);
       if (scene.activeGestures(false).includes("smile")) scene.clearPreview(true);
@@ -1072,7 +1077,7 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
 
   const pick = <T,>(a: T[]): T => a[Math.floor(Math.random() * a.length)];
   // Each rule also says how Broski should feel (and which gesture to add) while saying it.
-  let intent: { feeling: FeelingId; gesture: GestureId | null } | null = null;
+  let intent: { feeling: FeelingId; gesture: MoveId | null } | null = null;
   const as = (feeling: FeelingId, gesture: GestureId | null, text: string): string => { intent = { feeling, gesture }; return text; };
   function replyFor(text: string): string {
     intent = null;
@@ -1087,6 +1092,7 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
     if (has(/ (weather|forecast|news|stocks?|scores?|price of|search|google|look up|latest)\b/)) return as("unsure", "tilt", "Web search is unavailable right now. Please try again in a moment.");
     if (has(/ how are (you|u)|how's it going|how is it going|how do you feel|what's up|whats up|sup /)) return as("warm", "nod", pick(["I'm feeling bright and bouncy, thanks for asking! How about you?", "Pretty great, my glow is fully charged. How are you?"]));
     if (has(/ (what's|what is) your name|who are you|what are you /)) return as("warm", "smile", "I'm Avatar, a 3D assistant in your browser.");
+    if (has(/ what (?:moves|actions|tricks|dances)|your moves| can you (?:move|dance)/)) return as("delighted", null, "I can " + moveNames(scene.styleId) + ". Say one and I'll do it.");
     if (has(/ what can you do|what do you do| help | how does this work/)) return as("curious", "nod", "I can mirror your face with the camera, chat about feelings, tell jokes, and follow face commands like \"smile\" or \"look up\". Web search is unavailable right now.");
     if (has(/ joke|make me laugh|something funny/)) return as("delighted", "winkRight", pick(["Why did the robot go on vacation? It needed to recharge its batteries!", "I told my computer a joke about UDP. I'm not sure it got it.", "Why don't skeletons fight each other? They don't have the guts."]));
     if (has(/ thank/)) return as("warm", "nod", pick(["You're welcome!", "Anytime!"]));
@@ -1111,7 +1117,7 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
     for (const c of cmds) {
       labels.push(c.label);
       switch (c.k) {
-        case "gesture": scene.perform(c.g); if (c.feeling) scene.setFeeling(c.feeling); break;
+        case "gesture": playMove(scene, c.g); if (c.feeling) scene.setFeeling(c.feeling); break;
         case "feeling": scene.setFeeling(c.f); if (c.gesture) scene.perform(c.gesture); if (c.f === "angry") scene.holdAngry(); break;
         case "state": heldState = c.s; stateHold = performance.now() + 4500; ownedAssist = c.s; scene.setAssist(c.s); window.setTimeout(() => { if (earOn && performance.now() >= stateHold) setState(phase === "speaking" ? "speaking" : phase === "thinking" ? "thinking" : "listening"); }, 4600); break;
         case "look": if (c.x === 0 && c.y === 0) scene.holdLook(null); else scene.holdLook(c.x, c.y, 6); break;
@@ -1144,8 +1150,7 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
     if (earOn) stopEar();
   });
   let chatCoolUntil = 0, replySource = "none", chatNotice = "";
-  interface Brain { reply: string; feeling: FeelingId | null; gesture: GestureId | null; pad: Pad | null; sources: ReplySource[] }
-  const FEEL_IDS = FEELINGS.filter(f => !f.manualOnly).map((f) => f.id as string);
+  interface Brain { reply: string; feeling: FeelingId | null; gesture: MoveId | null; pad: Pad | null; sources: ReplySource[] }
   async function askBrain(text: string): Promise<Brain | { searchNotice: string } | null> {
     if (performance.now() < chatCoolUntil) return null;
     chatNotice = "";
@@ -1159,7 +1164,9 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
     try {
       // 1.25.13: with Copy face on, a few words about the user's expression ride along (never video, landmarks or numbers from the camera)
       const uf = userFace();
-      const body = JSON.stringify(uf ? { messages, userFace: uf } : { messages }); lastChatBody = body;
+      // The server looks up what this style can do, so the model knows its own moves.
+      const auto = autoOn(), style = scene.styleId;
+      const body = JSON.stringify({ messages, userFace: uf || undefined, style, auto }); lastChatBody = body;
       const res = await fetch("/api/chat", { method: "POST", headers: { "content-type": "application/json" }, body, signal: ctl.signal });
       if (!res.ok) {
         const { retry, error, message } = await serviceError(res);
@@ -1175,18 +1182,14 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
       const j = (await res.json()) as { memoryNotice?: unknown; reply?: unknown; feeling?: unknown; gesture?: unknown; pad?: unknown; sources?: unknown };
       if (!signal.aborted && typeof j.memoryNotice === "string") chatNotice = j.memoryNotice;
       if (typeof j.reply !== "string" || !j.reply.trim()) return null;
-      let feeling = typeof j.feeling === "string" && FEEL_IDS.includes(j.feeling) ? (j.feeling as FeelingId) : null;
+      let feeling: FeelingId | null = moodChoices(auto).find(m => m.id === j.feeling)?.id ?? null;
       // 1.25.13: the model may also give its feeling as a PAD point; with no named feeling, the nearest one is used
       const pv = Array.isArray(j.pad) && j.pad.length === 3 && j.pad.every((x) => typeof x === "number" && Number.isFinite(x)) ? (j.pad as number[]) : null;
       const pad: Pad | null = pv ? { p: Math.max(-1, Math.min(1, pv[0])), a: Math.max(-1, Math.min(1, pv[1])), d: Math.max(-1, Math.min(1, pv[2])) } : null;
       if (!feeling && pad) feeling = nearestFeeling(pad);
-      return { reply: j.reply.trim().slice(0, 300), feeling, gesture: typeof j.gesture === "string" ? (j.gesture as GestureId) : null, pad, sources: replySources(j.sources) };
+      return { reply: j.reply.trim().slice(0, 300), feeling, gesture: findMove(j.gesture, style)?.id ?? null, pad, sources: replySources(j.sources) };
     } catch { if (signal.aborted) return null; logV("model " + (ctl.signal.aborted ? "timed out" : "network error")); return null; }
     finally { signal.removeEventListener("abort", cancel); clearTimeout(timer); }
-  }
-  /** Play a gesture the bot chose. With Still on, only the face reacts. A gesture you ask for always plays. */
-  function react(g: GestureId): void {
-    if (!scene.still || /^(smile|wink|blink|doubleBlink)/.test(g)) scene.perform(g);
   }
   async function respond(text: string): Promise<void> {
     const my = nextTurn();
@@ -1208,7 +1211,8 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
     if (!parsed.cmds.length) {
       // Avoid freezing on Delighted while waiting for the reply to arrive.
       scene.setFeeling(heardMood.feeling === "delighted" ? "warm" : heardMood.feeling);
-      if (heardMood.gesture) react(heardMood.gesture);
+      const move = (autoOn() && heardMove(said, scene.styleId)?.id) || heardMood.gesture;
+      if (move) chooseMove(scene, move);
     }
     if (!ack || !parsed.cmds.some((c) => c.k === "state")) setState("thinking");
     let reply = ack, brain: Brain | null = null;
@@ -1238,13 +1242,14 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
     if (!earOn || my !== turn) { if (my === turn) replyBusy = false; return; }
     let onReplySpeak: (() => void) | undefined;
     if (!ack) {
-      const rm = analyze(reply); const it = intent as { feeling: FeelingId; gesture: GestureId | null } | null;
+      const rm = analyze(reply); const it = intent as { feeling: FeelingId; gesture: MoveId | null } | null;
       const f = it ? it.feeling : rm.axis !== "neutral" ? rm.feeling : heardMood.feeling;
       const g = it ? it.gesture : rm.gesture;
       // Apply the reply expression when speech begins, not while waiting on TTS audio.
       onReplySpeak = () => {
         scene.setFeeling(f);
-        if (g) react(g);
+        strongMood = brain && !moodChoices(false).some(m => m.id === f) ? f : null;
+        if (g) chooseMove(scene, g);
       };
     }
     await speak(reply, my, capText, brain?.sources, ack ? "" : chatNotice, undefined, onReplySpeak);

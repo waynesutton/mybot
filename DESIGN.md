@@ -196,7 +196,7 @@ Use two columns for actions and assistant states. Group Sleep with Head bob, Swa
 
 A second tap clears a manual mood or returns a manual state to Idle. A cleared mood stays clear during automatic blinking. Keep a required choice such as Style selected. Show the current caption under the state choices.
 
-Lead Settings with Mouth and Background. Explain a locked control beside it. Reveal the background picker when enabled. Keep Reset, Demo, About, Record, Clean view and Picture in picture together. Fold camera, voice, reports and background seed controls under their respective headings.
+Keep Mouth in Look, between Mood and Background. Hide it on styles whose mouth is fixed. Lead Settings with Stage tools. Explain other locked controls beside them. Reveal the background picker when enabled. Keep Reset, Demo, About, Record, Clean view and Picture in picture together. Fold camera, voice, reports and background seed controls under their respective headings.
 
 ### Homepage ring
 

@@ -12,7 +12,7 @@ import { initClean } from "./clean";
 import { initPip } from "./pip";
 import { initBackgrounds } from "./backgrounds";
 import { initDemo } from "./demo";
-import { ASSIST_STATES, BAYMAX_ACTIONS, BREATH_ACTIONS, PARTY_ACTIONS, PEOPLE_ACTIONS, BroskiScene, COLOR_KEYS, FEELINGS, STYLES, SWATCHES } from "./engine";
+import { ASSIST_STATES, BAYMAX_ACTIONS, BREATH_ACTIONS, PEOPLE_ACTIONS, BroskiScene, COLOR_KEYS, FEELINGS, STYLES, SWATCHES } from "./engine";
 import type { AssistState, BreathLevel } from "./engine";
 import { initEmote } from "./emote";
 import { readLumi, type LumiOptions } from "./lumi";
@@ -31,6 +31,8 @@ import { initAbout } from "./about";
 import { initDuo } from "./duo";
 import { initCall } from "./call";
 import type { ColorKey, FeelingId, GestureId, StyleId } from "./engine";
+import { MOVES, type Move } from "../shared/moves";
+import { initAuto } from "./moves";
 
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 const canvas = $<HTMLCanvasElement>("view");
@@ -406,18 +408,12 @@ for (const [id, b] of styleBtns) {
 initAbout();
 
 // Quick actions light up only while the gesture plays. The mood row owns lasting selections.
-const ACTIONS: { id: GestureId; label: string; key?: string }[] = [
-  { id: "smile", label: "Smile", key: "1" }, { id: "nod", label: "Nod", key: "2" },
-  { id: "angry", label: "Scowl", key: "3" }, { id: "winkRight", label: "Wink", key: "4" },
-  { id: "blink", label: "Blink" }, { id: "doubleBlink", label: "Double blink" },
-  { id: "tilt", label: "Tilt" }, { id: "shake", label: "Shake" },
-  { id: "lookAround", label: "Look around" }, { id: "surprised", label: "Surprised" },
-  { id: "think", label: "Think" }, { id: "squint", label: "Squint" }, { id: "listen", label: "Listen" },
-  { id: "leanIn", label: "Lean in" },
-  { id: "tongueOut", label: "Tongue out" }, { id: "tonguePlayful", label: "Playful tongue" }, { id: "pucker", label: "Pucker" },
-  { id: "puffCheeks", label: "Puff cheeks" },
-];
-const sustained: { id: GestureId; label: string }[] = [{ id: "sleep", label: "Sleep" }, ...PARTY_ACTIONS];
+const KEYS: Partial<Record<GestureId, string>> = { smile: "1", nod: "2", angry: "3", winkRight: "4" };
+const listed = MOVES as readonly (Move & { id: GestureId })[];
+// Baymax and Lumi add their own buttons.
+const ACTIONS = listed.filter(m => m.kind === "once" && !m.hidden && (!m.only || m.only === "person"))
+  .map(m => ({ id: m.id, label: m.label, key: KEYS[m.id] }));
+const sustained = listed.filter(m => m.kind === "loop");
 const breathLabels = new Map<BreathLevel, string>(BREATH_ACTIONS.map(b => [b.id, b.label + " breath"]));
 const stopButtons = document.querySelectorAll<HTMLButtonElement>(".stop-action");
 // Only offer Stop for a manual action. Speech and automatic blinks can also drive the face.
@@ -588,6 +584,7 @@ for (const id of ["quickacts", "panelacts"]) {
 const actionButtons = document.querySelectorAll<HTMLButtonElement>("#acttray [data-gesture], #pane-act [data-gesture], #pane-look [data-gesture]");
 $("stillbtn").onclick = () => { scene.setStill(!scene.still); dispatchEvent(new Event("broski:still")); };
 const breathButtons = document.querySelectorAll<HTMLButtonElement>("#acttray [data-breath], #pane-act [data-breath]");
+initAuto();
 syncActions();
 setInterval(syncActions, 80); // Also update when a timed gesture finishes on its own.
 for (const f of FEELINGS) {
@@ -809,6 +806,8 @@ const mouthBtn = $("mouthtoggle");
 function syncMouth(): void {
   const fixed = scene.fixedMouth;
   (mouthBtn as HTMLButtonElement).disabled = fixed;
+  // Voice replies still read the note when the row is hidden.
+  $("look-mouth").hidden = fixed;
   $("mouthnote").hidden = !fixed;
   if (fixed) $("mouthnote").textContent = scene.styleId === "baymax" ? "Baymax’s chest lights up when speaking." :
     scene.styleId === "sila" ? "Sila speaks in light, so it has no mouth." :

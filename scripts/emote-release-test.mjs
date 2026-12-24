@@ -35,6 +35,7 @@ async function checkEmotes(phone) {
     find("#gear").click();
     find("#tab-look").click();
   };
+  const trayReady = menu => Promise.all(menu.getAnimations().map(animation => animation.finished));
   const openMoods = () => find("#wheelbtn").click();
   const openAct = () => find("#actbtn").click();
   check("Separate dock labels", find("#wheelbtn").textContent.trim()==="Moods" && find("#actbtn").textContent.trim()==="Act");
@@ -109,7 +110,15 @@ async function checkEmotes(phone) {
   // Exercise the actual projection with the sheet open. The old auto-fit
   // silently undid each pinch even though the camera distance changed.
   {
-    await wait(700);
+    // Measure from a settled frame even when the portrait renders slowly.
+    const settleZoom = async () => {
+      for (let i=0;i<60;i++) {
+        await wait(50);
+        if (Math.abs(b.cameraNow().dist/b.cameraState().dist-1)<.002) return;
+      }
+      throw Error("Camera zoom did not settle");
+    };
+    await settleZoom();
     const c = b.canvas, rect = c.getBoundingClientRect();
     const x = rect.left + b.anchor.x * rect.width / c.width;
     const y = rect.top + (phone ? rect.height*.2 : rect.height*.5);
@@ -122,12 +131,12 @@ async function checkEmotes(phone) {
       touch("move",71,-60); touch("move",72,80);
       touch("up",71,-60); touch("move",72,96); touch("up",72,96);
     } finally { delete c.setPointerCapture; }
-    await wait(600);
+    await settleZoom();
     check("Two-finger pinch doubles visible size", Math.abs(b.anchor.unit/unit-2)<.05);
     check("Pinch follows the midpoint without stray orbit", Math.abs(rect.left+b.anchor.x*rect.width/c.width-x-10)<3 &&
       b.cameraState().yaw===0 && b.cameraState().pitch===-.02);
     c.dispatchEvent(new WheelEvent("wheel",{clientX:x,clientY:y,deltaY:-1800,cancelable:true}));
-    await wait(560);
+    await settleZoom();
     check("Close inspection with the panel open", Math.abs(5.2/b.cameraNow().dist-16)<.2 &&
       b.realActive() && b.gl.getError()===0);
   }
@@ -185,7 +194,10 @@ async function checkEmotes(phone) {
   check("No permanent mood change", b.feeling==="warm" && find("#wheelstrip .sel")?.dataset.feeling==="warm");
   check("Act shows the selected mood", !act.hidden && tray.hidden && find("#act-mood").textContent.includes("Warm"));
   await wait(1600);
-  check("Button and face release", !pressed() && !held() && face()==="warm" && b.faceState().brow < .1);
+  check("Button and face release", !pressed() && !held() && face()==="warm");
+  // The gesture expires on the clock. The brow eases back on rendered frames.
+  for (let i=0;i<20 && b.faceState().brow>=.1;i++) await wait(50);
+  check("The brow returns to Warm", b.faceState().brow < .1);
 
   find("#acttray [data-gesture=sway]").click();
   openMoods();
@@ -218,10 +230,16 @@ async function checkEmotes(phone) {
       for (const [menu,trigger,selector,total] of [[act,openAct,"[data-gesture]",b.styleId==="person"?22:17],[tray,openMoods,"[data-feeling]",23]]) {
         if (menu.hidden) trigger();
         await wait(480);
+        await trayReady(menu);
         const box = menu.getBoundingClientRect(), dock = find("#dock").getBoundingClientRect();
-        const head = b.headBox();
         check(label+menu.id+" safe dock", box.bottom<=dock.top && dock.bottom<=innerHeight-bottom+1);
-        check(label+menu.id+" portrait visible", head.y-head.ry>=top && (width>height ? head.x+head.rx<box.left : head.y+head.ry<box.top));
+        // After rotation the portrait eases into the space above or beside the tray.
+        const visible = () => {
+          const head = b.headBox();
+          return head.y-head.ry>=top && (width>height ? head.x+head.rx<box.left : head.y+head.ry<box.top);
+        };
+        for (let i=0;i<24 && !visible();i++) await wait(50);
+        check(label+menu.id+" portrait visible", visible());
         if (menu===act) {
           b.setFeeling("delighted");
           find("#quickacts [data-gesture=lookAround]").click();
@@ -233,6 +251,7 @@ async function checkEmotes(phone) {
         const tiles = [...menu.querySelectorAll(selector)].filter(b=>b.offsetWidth);
         check(label+menu.id+" complete", tiles.length===total && menu.scrollWidth<=menu.clientWidth+1);
         for (const button of tiles) {
+          if (menu === tray) button.scrollIntoView({block:"nearest"});
           const r = button.getBoundingClientRect();
           check(label+menu.id+" "+button.innerText, r.width>=44 && r.height>=44 &&
             r.left>=box.left && r.right<=box.right && r.top>=box.top && r.bottom<=box.bottom &&
@@ -272,7 +291,7 @@ async function checkEmotes(phone) {
     pointerType: "touch", pointerId: 80, isPrimary: true, ...point,
   }));
   drag("pointerdown");
-  await wait(250);
+  await trayReady(tray);
   const warm = find("#wheelstrip [data-feeling=warm]");
   const rect = warm.getBoundingClientRect();
   drag("pointermove", {clientX: rect.left + rect.width / 2, clientY: rect.top + rect.height / 2});
@@ -284,7 +303,7 @@ async function checkEmotes(phone) {
   wheel = find("#actbtn");
   wheel.setPointerCapture = () => {};
   drag("pointerdown");
-  await wait(250);
+  await trayReady(act);
   const sway = find("#acttray [data-gesture=sway]").getBoundingClientRect();
   const point = {clientX:sway.x+sway.width/2,clientY:sway.y+sway.height/2};
   drag("pointermove",point);

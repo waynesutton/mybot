@@ -75,7 +75,7 @@
     <div id="wheelstrip" role="group" aria-label="Moods"></div>
   </section>
   <section id="acttray" class="pop" aria-label="Act" hidden>
-    <div class="pophead"><h2>Actions</h2><span id="act-mood"></span><button type="button" class="stop-action" hidden></button><button id="actclose" type="button" aria-label="Close actions"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>
+    <div class="pophead"><h2>Actions</h2><button type="button" class="auto-chip" data-auto aria-pressed="true" title="Picks its own moods and moves in Talk and calls">Auto</button><span id="act-mood"></span><button type="button" class="stop-action" hidden></button><button id="actclose" type="button" aria-label="Close actions"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>
     <div class="action-label">Plays once</div>
     <div id="quickacts" class="action-grid" role="group" aria-label="Plays once"></div>
   </section>
@@ -267,6 +267,10 @@
     <div id="feelbtns" role="group" aria-label="Mood"></div>
     <div id="visi-mood" class="visi-set" hidden></div>
   </section>
+  <section id="look-mouth" aria-label="Mouth">
+  <button id="mouthtoggle" type="button" aria-pressed="true" aria-label="Mouth" title="Show or hide the mouth"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 11.5c1.6 2.6 3.4 3.7 5.5 3.7s3.9-1.1 5.5-3.7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span class="mt-l">Mouth</span><span class="mt-sw" aria-hidden="true"><span></span></span></button>
+  <p id="mouthnote" class="note" hidden>People always shows the mouth.</p>
+  </section>
   <section id="look-background" aria-label="Background">
   <div id="bgrow" class="off">
       <div id="bghead"><button id="bgswitch" type="button" aria-pressed="false" title="Turn the background on or off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M3.5 15l4.5-4.5 4 4 3-3 5.5 5.5"/></svg><span class="mt-l">Background</span><span class="mt-sw" aria-hidden="true"><span></span></span></button><button id="bgopt" type="button" aria-controls="bgopts" aria-expanded="false" aria-label="Background options" title="Background options" disabled></button></div>
@@ -393,6 +397,7 @@
       </div>
 </section>
   <section role="tabpanel" id="pane-act" aria-labelledby="tab-act" hidden>
+<button id="autobtn" type="button" data-auto aria-pressed="true" aria-describedby="autonote"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l1.8 5.2L19 11l-5.2 1.8L12 18l-1.8-5.2L5 11l5.2-1.8zM19 16v4m-2-2h4"/></svg><span class="mt-l">Auto<small id="autonote">Picks its own moods and moves in Talk and calls</small></span><span class="mt-sw" aria-hidden="true"><span></span></span></button>
 <button id="stillbtn" type="button" aria-pressed="false" aria-describedby="stillnote"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 9v6m4-6v6"/></svg><span class="mt-l">Still<small id="stillnote">No swaying or glancing around</small></span><span class="mt-sw" aria-hidden="true"><span></span></span></button>
 <section id="visi-act" class="visi-set" aria-label="Visi movement" hidden></section>
 <h2>Actions</h2><div id="panelacts" class="action-grid"></div>
@@ -453,11 +458,8 @@
     <div id="guest-tools"><button type="button" id="open-memory" aria-haspopup="dialog">Memory</button></div>
   </section>
   <section role="tabpanel" id="pane-settings" aria-labelledby="tab-settings" hidden>
-  <h2>Stage</h2>
+  <h2 id="stage-tools">Stage tools</h2>
   <button type="button" id="tiltbtn" aria-pressed="false" title="Turn the avatar by tilting your phone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><g transform="rotate(24 12 12)"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></g><path d="M3 10a9 9 0 0 1 5-7M21 14a9 9 0 0 1-5 7"/></svg>Tilt</button>
-  <button id="mouthtoggle" type="button" aria-pressed="true" aria-label="Mouth" title="Show or hide the mouth"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 11.5c1.6 2.6 3.4 3.7 5.5 3.7s3.9-1.1 5.5-3.7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span class="mt-l">Mouth</span><span class="mt-sw" aria-hidden="true"><span></span></span></button>
-  <p id="mouthnote" class="note" hidden>People always shows the mouth.</p>
-  <h2>Stage tools</h2>
   <div class="utility"><button id="emotebtn" aria-pressed="false" aria-controls="emote" aria-label="Type"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V4h16v3m-8-3v16m-4 0h8"/></svg><span class="tb-l">Type</span></button><button id="resetbtn" aria-label="Reset" title="Reset view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V2L7 6l5 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z" fill="currentColor"/></svg><span class="tb-l">Reset</span></button><button id="demobtn" class="livebtn" aria-pressed="false" aria-controls="demobar" aria-label="Demo"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12 2.8a9.2 9.2 0 1 0 0 18.4 9.2 9.2 0 0 0 0-18.4Zm-2.2 5.6v7.2l6-3.6-6-3.6Z"/></svg><span class="tb-l">Demo</span></button><button id="info" role="link" aria-label="Docs"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="7.6" r="1.4"/><rect x="10.9" y="10.4" width="2.2" height="7" rx="1.1"/></svg><span class="tb-l">Docs</span></button><button id="movebtn" type="button" aria-controls="joywrap" aria-pressed="false" aria-expanded="false">Move</button></div>
   <div class="utility"><button id="recordbtn" aria-label="Record" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="5" fill="currentColor"/></svg><span class="tb-l">Record</span></button><button id="cleanbtn" type="button" aria-pressed="false" aria-label="Clean view: hide all controls" title="Clean view: hide all controls. Everything keeps running."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/></svg>Clean view</button><button id="pipbtn" type="button" aria-pressed="false" aria-label="Picture in picture" title="Picture in picture (P)" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="11.5" y="11" width="7" height="5" rx="1.4" fill="currentColor"/></svg>Picture in picture</button></div>
   <h2>Share</h2>
@@ -529,12 +531,12 @@
       <button id="call-copy" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copy link</span></button>
       <button id="call-copy-duo" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v9H6zM6 12h12l3 8H3z"/></svg><span>Copy Duo link</span></button>
     </div>
-    <div class="cb-row cb-reacts" role="group" aria-label="Send reaction">
-      <button type="button" data-call-gesture="smile">Smile</button>
-      <button type="button" data-call-gesture="nod">Nod</button>
-      <button type="button" data-call-gesture="winkRight">Wink</button>
-      <button type="button" data-call-gesture="wave">Wave</button>
+    <div class="cb-auto">
+      <button id="call-auto" type="button" data-auto aria-pressed="true" aria-describedby="call-auto-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l1.8 5.2L19 11l-5.2 1.8L12 18l-1.8-5.2L5 11l5.2-1.8zM19 16v4m-2-2h4"/></svg><span class="mt-l">Auto</span><span class="mt-sw" aria-hidden="true"><span></span></span></button>
+      <p id="call-auto-note"></p>
+      <button id="call-auto-words" type="button" hidden>React to my words too</button>
     </div>
+    <div id="call-reacts" class="cb-row cb-reacts" role="group" aria-label="Send reaction"></div>
   </div>
   <button id="call-invite-copy" type="button" hidden>
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m-5 5 5-5 5 5M5 11H4a1 1 0 0 0-1 1v7a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7a1 1 0 0 0-1-1h-1"/></svg>

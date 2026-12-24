@@ -2,7 +2,7 @@
 // Voice audio travels over WebRTC MediaStream; avatar look, moods, gestures and 30 calibrated Copy face weights
 // travel over a lightweight RTCDataChannel. Convex (/api/call/*) handles only the initial SDP/ICE handshake.
 import { BroskiScene, STYLES } from "./engine";
-import type { FeelingId, GestureId, StyleId } from "./engine";
+import type { FeelingId, StyleId } from "./engine";
 import type { CamHub, FLResult } from "./camhub";
 import { Mimic, RAW_KEYS, alignFace, lipGap, type CameraSample } from "./mimic";
 import { claimMode, registerMode, toast } from "./modes";
@@ -12,6 +12,9 @@ import { encodePerson } from "./person-params";
 import { silaParams } from "./sila";
 import { twoxParams } from "./twox";
 import { setAudioSession } from "./voice";
+import { findMove, movesFor, type MoveId } from "../shared/moves";
+import { autoOn, playMove } from "./moves";
+import { CallEar, CallReactions } from "./call-auto";
 
 export interface DuoBridge {
   view: { active: boolean };
@@ -60,7 +63,10 @@ export interface CallDebug {
   setUiHidden: (hidden: boolean) => void;
   setDrawerOpen: (open: boolean) => void;
   setMyStyle: (id: StyleId) => void;
-  sendGesture: (g: GestureId) => void;
+  sendGesture: (g: MoveId) => void;
+  /** Test hooks: say a sentence, or feed both voices' loudness. */
+  hear: (text: string) => void;
+  levels: (now: number, mine: number, friend: number) => void;
 }
 
 type CallPhase = "idle" | "creating" | "waiting" | "joining" | "connecting" | "live" | "ended";
@@ -69,7 +75,7 @@ type Role = "host" | "guest";
 type DataMsg =
   | { t: "look"; v: string }
   | { t: "pose"; n?: number; k: number[]; f?: number[]; m?: Record<string, number> }
-  | { t: "gesture"; g: GestureId }
+  | { t: "gesture"; g: MoveId }
   | { t: "mood"; m: FeelingId | null }
   | { t: "mode"; duo: boolean }
   | { t: "bye" };
@@ -359,6 +365,22 @@ export function initCall(scene: BroskiScene, hub: CamHub, hooks: CallHooks): Cal
   const joinBtn = $<HTMLButtonElement>("call-join-btn");
   const settingsNote = $("call-settings-note");
 
+  // The everyday three come first, then the moves only your style has.
+  const reacts = $("call-reacts"), autoNote = $("call-auto-note"), autoWords = $<HTMLButtonElement>("call-auto-words");
+  let reactsFor = "";
+  function showReactions(style: StyleId): void {
+    if (style === reactsFor) return;
+    reactsFor = style;
+    const rank = (m: { id: MoveId; only?: string }): number => ["smile", "nod", "winkRight"].includes(m.id) ? 0 : m.only ? 1 : 2;
+    const moves = movesFor(style).filter((m) => !m.hidden && !m.ask).sort((a, b) => rank(a) - rank(b));
+    reacts.replaceChildren(...moves.map((m) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.dataset.callGesture = m.id; b.textContent = m.label;
+      b.onclick = () => sendGesture(m.id);
+      return b;
+    }));
+  }
+
   // Populate style pickers with every Avatar style.
   for (const sel of [callMyStyle, joinStyleSel]) {
     sel.replaceChildren();
@@ -399,6 +421,7 @@ export function initCall(scene: BroskiScene, hub: CamHub, hooks: CallHooks): Cal
       else remoteLevel = 0;
       if (localAnalyser && localData && !micMuted) localLevel += (measureRms(localAnalyser, localData) - localLevel) * 0.35;
       else localLevel = 0;
+      if (peerConnected && autoOn()) reactions.step(performance.now(), localLevel, peerMuted ? 0 : remoteLevel);
       levelRaf = requestAnimationFrame(tick);
     };
     levelRaf = requestAnimationFrame(tick);
@@ -587,11 +610,31 @@ export function initCall(scene: BroskiScene, hub: CamHub, hooks: CallHooks): Cal
     }
   }
 
-  function sendGesture(g: GestureId): void {
-    if (viewTarget === "me") scene.perform(g);
-    if (selfScene) selfScene.perform(g);
+  function sendGesture(g: MoveId): void {
+    if (viewTarget === "me") playMove(scene, g);
+    if (selfScene) playMove(selfScene, g);
     sendData({ t: "gesture", g });
   }
+
+  // ---- Auto: your avatar reacts to the call ----
+  function myStyleId(): StyleId {
+    const style = new URLSearchParams(myLook.split("#")[0]).get("style");
+    return STYLES.find((s) => (s.id === "person" ? "people" : s.name.toLowerCase()) === style)?.id ?? scene.styleId;
+  }
+  let faceSeenAt = -Infinity;
+  const reactions = new CallReactions({
+    // With Still on, a move your avatar chose only reaches the face, for both of you.
+    play: (id, asked) => { if (asked || !scene.still || findMove(id)?.face) sendGesture(id); },
+    style: myStyleId,
+    camera: () => faceOn && performance.now() - faceSeenAt < 1500,
+  });
+  const hear = (text: string): void => { if (phase !== "idle" && autoOn()) reactions.words(text, performance.now()); };
+  const ear = new CallEar(hear, () => syncUi());
+  function syncEar(): void {
+    const track = micStream?.getAudioTracks()[0] ?? null;
+    ear.listen(phase === "live" && autoOn() && !micMuted ? track : null);
+  }
+  addEventListener("avatar:auto", () => { if (!autoOn()) reactions.reset(); syncUi(); });
 
   // Watch local edits while in "Me" view and stream them live to the friend.
   let lookDebounce = 0;
@@ -623,6 +666,7 @@ export function initCall(scene: BroskiScene, hub: CamHub, hooks: CallHooks): Cal
     const v = hub.video;
     const got = sampleFromResult(res, v.videoWidth || 640, v.videoHeight || 480);
     if (!got) return;
+    faceSeenAt = performance.now();
     const out = mimic.step(got.sample, now, got.raw);
     const dt = lastLocalFaceTs ? Math.min(100, now - lastLocalFaceTs) : 33;
     lastLocalFaceTs = now;
@@ -758,8 +802,9 @@ export function initCall(scene: BroskiScene, hub: CamHub, hooks: CallHooks): Cal
         }
         if (msg.m && typeof msg.m === "object") scene.setFeelingMix(msg.m as Partial<Record<FeelingId, number>>);
       }
-    } else if (msg.t === "gesture" && typeof msg.g === "string") {
-      if (viewTarget === "peer" || viewTarget === "split") scene.perform(msg.g);
+    } else if (msg.t === "gesture") {
+      const move = findMove(msg.g);
+      if (move && (viewTarget === "peer" || viewTarget === "split")) playMove(scene, move.id);
     } else if (msg.t === "mood") {
       if (viewTarget === "peer" || viewTarget === "split") scene.setFeeling(msg.m ?? null);
     } else if (msg.t === "mode") {
@@ -1142,6 +1187,8 @@ export function initCall(scene: BroskiScene, hub: CamHub, hooks: CallHooks): Cal
     peerConnected = false;
     peerDuo = false;
     resetAttempt();
+    reactions.reset();
+    void ear.check();
     phase = "creating";
     if (opts?.duo !== undefined) hooks.duo.setActive(opts.duo);
     syncUi();
@@ -1205,6 +1252,8 @@ export function initCall(scene: BroskiScene, hub: CamHub, hooks: CallHooks): Cal
     peerConnected = false;
     peerDuo = false;
     resetAttempt();
+    reactions.reset();
+    void ear.check();
     phase = "joining";
     if (opts?.duo !== undefined) hooks.duo.setActive(opts.duo);
     syncUi();
@@ -1334,10 +1383,18 @@ export function initCall(scene: BroskiScene, hub: CamHub, hooks: CallHooks): Cal
       callFaceBtn.disabled = !roomId;
       callFaceBtn.setAttribute("aria-pressed", String(faceRequested));
       callFaceBtn.setAttribute("aria-label", faceRequested ? "Turn off face tracking" : "Turn on face tracking");
-      const myStyle = new URLSearchParams(myLook.split("#")[0]).get("style");
-      const match = STYLES.find((s) => (s.id === "person" ? "people" : s.name.toLowerCase()) === myStyle)?.id ?? scene.styleId;
+      const match = myStyleId();
       if (document.activeElement !== callMyStyle) callMyStyle.value = match;
+      showReactions(match);
+      autoNote.textContent = !autoOn() ? "Your avatar only plays the moves you tap."
+        : ear.state === "ready" ? "Your avatar reacts to what you say and when your friend pauses. Your words are read on this device."
+        : "Your avatar reacts when your friend pauses.";
+      autoWords.hidden = !autoOn() || (ear.state !== "setup" && ear.state !== "installing");
+      autoWords.disabled = ear.state === "installing";
+      autoWords.textContent = ear.state === "installing" ? "Setting up…" : "React to my words too";
     }
+
+    syncEar();
 
     settingsNote.textContent = active
       ? `In call room ${roomId}. Copy the link so a friend can join in Call or Duo mode.`
@@ -1457,9 +1514,9 @@ export function initCall(scene: BroskiScene, hub: CamHub, hooks: CallHooks): Cal
   callFaceBtn.onclick = () => void setFaceTracking(!faceRequested);
   callEndBtn.onclick = () => endCall(true);
 
-  for (const btn of callBar.querySelectorAll<HTMLButtonElement>("[data-call-gesture]")) {
-    btn.onclick = () => sendGesture(btn.dataset.callGesture as GestureId);
-  }
+  autoWords.onclick = () => void ear.install().then((ok) => {
+    if (!ok) toast("This browser couldn't set up speech on your device.");
+  });
 
   // Join invite card (when someone opens ?call=<roomId>).
   let inviteRoom = "";
@@ -1571,5 +1628,7 @@ export function initCall(scene: BroskiScene, hub: CamHub, hooks: CallHooks): Cal
     setDrawerOpen,
     setMyStyle,
     sendGesture,
+    hear,
+    levels: (now, mine, friend) => reactions.step(now, mine, friend),
   };
 }

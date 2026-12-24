@@ -5,6 +5,7 @@ import { LUMI_RADIUS, LUMI_Y, LumiMotion, createLumi, type LumiOptions } from ".
 import { SILA_DUO_ROOM, SILA_FIELD, SILA_ROOM, SilaMotion, createSila, type SilaOptions } from "./sila";
 import { TwoxMotion, createTwox, type TwoxOptions } from "./twox";
 import { Spring } from "./spring";
+import { MOODS, MOVES, type BreathMove, type MoodId, type MoveId } from "../shared/moves";
 import { TalkMotion, liveliness } from "./talk-motion";
 import VISOR_FS from "./visor.frag.glsl?raw";
 import VISOR_BODY_FS from "./visor-body.frag.glsl?raw";
@@ -35,9 +36,10 @@ export const PARTY_ACTIONS = [
   { id: "bounce", label: "Bounce", bpm: 124 },
 ] as const;
 type PartyAction = typeof PARTY_ACTIONS[number];
-export type GestureId = "angry" | "blink" | "doubleBlink" | "winkLeft" | "winkRight" | "smile" | "tilt" | "nod" | "shake" | "lookAround" | "surprised" | "squint" | "think" | "listen" | "sleep" | "spin" | "leanIn" | "tongueOut" | "tonguePlayful" | "pucker" | "puffCheeks" | ArmGesture | PartyAction["id"];
+/** Listed in shared/moves.ts. Breaths have their own controls here. */
+export type GestureId = Exclude<MoveId, BreathMove>;
 /** Only People has the tongue, lips and cheeks for these. */
-export const PEOPLE_ACTIONS: GestureId[] = ["tongueOut", "tonguePlayful", "pucker", "puffCheeks"];
+export const PEOPLE_ACTIONS = MOVES.filter(m => "only" in m && m.only === "person").map(m => m.id as GestureId);
 const armGesture = (g: GestureId): g is ArmGesture => BAYMAX_ACTIONS.some(action => action.id === g);
 
 export type StyleId = "broski" | "visi" | "alloy" | "orb" | "clay" | "feelings" | "joystick" | "person" | "visor" | "baymax" | "lumi" | "sila" | "2x";
@@ -57,8 +59,7 @@ export const ASSIST_STATES: { id: AssistState; label: string; caption: string }[
   { id: "waiting", label: "Waiting", caption: "Waiting" },
   { id: "offline", label: "Offline", caption: "Offline" },
 ];
-export type FeelingId = "calm" | "warm" | "listening" | "curious" | "thinking" | "unsure" | "delighted" | "startled" | "angry" | "deflated"
-  | "stern" | "furious" | "scream" | "skeptical" | "afraid" | "bashful" | "flirty" | "smitten" | "cry" | "softSmile" | "smirk" | "amazed" | "indignant";
+export type FeelingId = MoodId;
 type NumKey = "dark" | "shading" | "gloss" | "matte" | "glowAmt" | "elw" | "elh" | "erw" | "erh" | "slant" | "halfMoon" | "lidTop" | "brow" | "spikes" | "dots" | "swirl" | "eyeY" | "gap" | "core" | "dither" | "points";
 type CKey = "s0" | "s1" | "s2" | "s3" | "s4" | "neck" | "throat" | "body" | "haze" | "eye" | "glow" | "bg";
 
@@ -74,47 +75,20 @@ export const COLOR_KEYS: { key: ColorKey; label: string }[] = [
   { key: "bg", label: "Background" },
 ];
 
-export const GESTURES: { id: GestureId; label: string; duration: number }[] = [
-  { id: "blink", label: "Blink", duration: 0.22 },
-  { id: "doubleBlink", label: "Double blink", duration: 0.55 },
-  { id: "winkLeft", label: "Wink left", duration: 0.75 },
-  { id: "winkRight", label: "Wink right", duration: 0.75 },
-  { id: "smile", label: "Smile", duration: 1.8 },
-  { id: "tilt", label: "Tilt", duration: 1.7 },
-  { id: "nod", label: "Nod", duration: 1.2 },
-  { id: "shake", label: "Shake", duration: 1.3 },
-  { id: "lookAround", label: "Look around", duration: 3.0 },
-  { id: "surprised", label: "Surprised", duration: 1.4 },
-  { id: "squint", label: "Squint", duration: 1.6 },
-  { id: "think", label: "Think", duration: 2.6 },
-  { id: "listen", label: "Listen", duration: 3.0 },
-  { id: "leanIn", label: "Lean in", duration: 2.2 },
-  { id: "tongueOut", label: "Tongue out", duration: 2.7 },
-  { id: "tonguePlayful", label: "Playful tongue", duration: 3.2 },
-  { id: "pucker", label: "Pucker", duration: 2.4 },
-  { id: "puffCheeks", label: "Puff cheeks", duration: 2.6 },
-  { id: "sleep", label: "Sleep / wake", duration: Infinity },
-  { id: "spin", label: "Spin", duration: 1.5 },
-  ...BAYMAX_ACTIONS,
-  ...PARTY_ACTIONS.map(action => ({ ...action, duration: Infinity })),
-];
+/** Seconds. A move added to shared/moves.ts needs its length here and its motion in gestureDelta or dance. */
+const LENGTHS: Record<GestureId, number> = {
+  angry: 0, blink: .22, doubleBlink: .55, winkLeft: .75, winkRight: .75, smile: 1.8, tilt: 1.7, nod: 1.2, shake: 1.3,
+  lookAround: 3, surprised: 1.4, squint: 1.6, think: 2.6, listen: 3, leanIn: 2.2,
+  tongueOut: 2.7, tonguePlayful: 3.2, pucker: 2.4, puffCheeks: 2.6, spin: 1.5,
+  ...Object.fromEntries(BAYMAX_ACTIONS.map(a => [a.id, a.duration])) as Record<ArmGesture, number>,
+  sleep: Infinity, headBob: Infinity, sway: Infinity, bounce: Infinity,
+};
 
-export const FEELINGS: { id: FeelingId; label: string; manualOnly?: boolean }[] = [
-  { id: "calm", label: "Calm" }, { id: "warm", label: "Warm" }, { id: "listening", label: "Listening" },
-  { id: "curious", label: "Curious" }, { id: "thinking", label: "Thinking" }, { id: "unsure", label: "Unsure" },
-  { id: "delighted", label: "Delighted" }, { id: "startled", label: "Startled" }, { id: "angry", label: "Angry" },
-  { id: "cry", label: "Cry", manualOnly: true },
-  { id: "deflated", label: "Deflated" }, { id: "stern", label: "Stern" }, { id: "furious", label: "Furious" },
-  { id: "scream", label: "Scream" }, { id: "skeptical", label: "Skeptical" }, { id: "afraid", label: "Afraid" },
-  { id: "bashful", label: "Bashful", manualOnly: true }, { id: "flirty", label: "Flirty", manualOnly: true },
-  { id: "smitten", label: "Smitten", manualOnly: true }, { id: "softSmile", label: "Soft smile", manualOnly: true },
-  { id: "smirk", label: "Smirk", manualOnly: true }, { id: "amazed", label: "Amazed", manualOnly: true },
-  { id: "indignant", label: "Indignant", manualOnly: true },
-];
+export const FEELINGS: readonly { id: FeelingId; label: string; manualOnly?: boolean }[] = MOODS;
 /** A wink on People moves the whole face, so it needs longer to read. */
 const PEOPLE_WINK = 1.4;
 const gestureLength = (g: GestureId, people: boolean): number =>
-  people && (g === "winkLeft" || g === "winkRight") ? PEOPLE_WINK : GESTURES.find(x => x.id === g)?.duration ?? 0;
+  people && (g === "winkLeft" || g === "winkRight") ? PEOPLE_WINK : LENGTHS[g] ?? 0;
 
 export interface StyleDef {
   id: StyleId; name: string; blurb: string; bodyMode: "3d" | "2d";
@@ -1073,7 +1047,7 @@ export class BroskiScene {
   private time = 0;
   /** The clock for drifting colours and swirls. Still stops it. */
   private flowTime = 0;
-  private clips: { g: GestureId; start: number; automatic?: boolean }[] = []; private asleep = false; private sleepStart = 0;
+  private clips: { g: GestureId; start: number; automatic?: boolean; hold?: number }[] = []; private asleep = false; private sleepStart = 0;
   private breathLevel: BreathLevel | null = null; private breathStart = 0; private breathCur: BreathFrame = zeroBreath();
   private target: [number, number] | null = null; private targetSetAt = 0; private attention = "idle";
   private eyeContact = 0;
@@ -1566,8 +1540,10 @@ export class BroskiScene {
   }
   get breath(): BreathLevel | null { return this.breathLevel; }
   breathState(): BreathFrame { return { ...this.breathCur }; }
-  setBreath(level: BreathLevel | null): void {
+  private breathUntil = Infinity;
+  setBreath(level: BreathLevel | null, hold = Infinity): void {
     if (level !== null && this.asleep) this.asleep = false;
+    this.breathUntil = this.time + hold;
     if (level === this.breathLevel) return;
     this.breathLevel = level;
     if (level !== null) this.breathStart = this.time;
@@ -1585,7 +1561,8 @@ export class BroskiScene {
     this.clearPreview(g !== "sleep");
     if (!stop) this.perform(g);
   }
-  perform(g: GestureId, automatic = false): void {
+  /** hold ends a looping action after that many seconds. */
+  perform(g: GestureId, automatic = false, hold?: number): void {
     if (PEOPLE_ACTIONS.includes(g) && this.styleId !== "person") return;
     if (armGesture(g)) {
       if (this.styleId !== "baymax") return;
@@ -1607,7 +1584,7 @@ export class BroskiScene {
     this.releaseAngry();
     if (g === "sleep") { if (this.asleep) this.wake(); else { this.clips = []; this.breathLevel = null; this.asleep = true; this.sleepStart = this.time; } return; }
     if (this.asleep) { this.wake(); return; }
-    this.clips = this.clips.filter((c) => c.g !== g); this.clips.push({ g, start: this.time, automatic });
+    this.clips = this.clips.filter((c) => c.g !== g); this.clips.push({ g, start: this.time, automatic, hold });
   }
   private wake(): void { this.asleep = false; this.clips = [{ g: "surprised", start: this.time }, { g: "doubleBlink", start: this.time + 0.1 }]; }
   isAsleep(): boolean { return this.asleep; }
@@ -2156,7 +2133,8 @@ export class BroskiScene {
       if (this.attention !== "joystick" && !this.phoneLook) look = [look[0] * (1 - this.uiW), look[1] * (1 - this.uiW)];
     }
     if (this.lookHold) { if (time < this.lookHoldUntil) look = [this.lookHold[0], this.lookHold[1]]; else this.lookHold = null; }
-    this.clips = this.clips.filter((c) => time - c.start <= gestureLength(c.g, this.styleId === "person"));
+    this.clips = this.clips.filter((c) => time - c.start <= Math.min(c.hold ?? Infinity, gestureLength(c.g, this.styleId === "person")));
+    if (this.breathLevel && time > this.breathUntil) this.setBreath(null);
     const d = newDelta();
     let dancing = false, shift = 0;
     for (const c of this.clips) {

@@ -27,7 +27,7 @@ A switch at the top of Edit → Act, for every bot.
 
 A 2.2 second action in Act. The shoulders and head come forward, the eyes stay on you and the mouth stays closed. “Lean in” works in Talk.
 
-Bots also lean in by themselves in Talk. The model can pick it when someone shares something personal or when the bot asks to hear more, and the built-in “Tell me more!” replies use it. The list of gestures and the examples are in `convex/http.ts`. With Still on, a bot's own reply only plays smiles, winks and blinks. An action you ask for still plays.
+Bots also lean in by themselves in Talk. The model can pick it when someone shares something personal or when the bot asks to hear more, and the built-in “Tell me more!” replies use it. The list of moves is in `shared/moves.ts` and the examples are in `convex/http.ts`. See [Auto](auto-moves.md). With Still on, a bot's own reply only plays smiles, winks and blinks. An action you ask for still plays.
 
 People now has 18 quick actions in three rows of six. The other bots use rows of four, five and five, and Lumi has three rows of five.
 

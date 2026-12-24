@@ -1,8 +1,10 @@
 // 1.22.8 (Wayne): spoken commands for every face control in Chat. Pure parsing, no DOM: live.ts runs the commands it returns.
 import type { AssistState, FeelingId, GestureId, StyleId } from "./engine";
+// Node runs this file directly in tests, so the import keeps its extension.
+import { namedMove, type MoveId } from "../shared/moves.ts";
 
 export type Cmd =
-  | { k: "gesture"; g: GestureId; label: string; feeling?: FeelingId }
+  | { k: "gesture"; g: MoveId; label: string; feeling?: FeelingId }
   | { k: "feeling"; f: FeelingId; label: string; gesture?: GestureId }
   | { k: "state"; s: AssistState | null; label: string }
   | { k: "look"; x: number; y: number; label: string }
@@ -125,7 +127,7 @@ export function parseVoiceCommands(raw: string, bgs: BgName[] = [], style?: Styl
     if (style === "person" && /^(?:please )?(?:(?:puff|blow)(?: (?:up|out))?(?: (?:your|the))? cheeks(?: (?:up|out))?|(?:(?:do|make|show me|give me) )?(?:a |the )?(?:puffer ?fish|chipmunk)(?: face| cheeks)?)$/.test(s)) {
       cmds.push({ k: "gesture", g: "puffCheeks", label: "Puff cheeks" }); continue;
     }
-    const c = NOT_CMD.test(s + " ") ? null : one(s, bgRe, bgs);
+    const c = NOT_CMD.test(s + " ") ? null : one(s, bgRe, bgs, style);
     if (c?.[0].k === "style") style = c[0].id === "next" ? undefined : c[0].id;
     if (c) cmds.push(...c); else rest.push(seg.trim());
   }
@@ -147,7 +149,7 @@ function bgId(word: string, bgs: BgName[]): { id: string; name: string } | null 
   return bgs.find((b) => b.name.toLowerCase().split(/\s+/).includes(w)) ?? null;
 }
 
-function one(s: string, bgRe: RegExp | null, bgs: BgName[]): Cmd[] | null {
+function one(s: string, bgRe: RegExp | null, bgs: BgName[], style?: StyleId): Cmd[] | null {
   let m: RegExpMatchArray | null;
   // sleep and wake
   if (/^(?:wake(?: up)?|get up|rise and shine|wakey wakey)$/.test(s)) return [{ k: "sleep", on: false, label: "Wake up" }];
@@ -216,5 +218,7 @@ function one(s: string, bgRe: RegExp | null, bgs: BgName[]): Cmd[] | null {
       return [{ k: "feeling", f, label: f === "softSmile" ? "Soft smile" : cap(f) }];
     }
   }
-  return null;
+  // Every other move answers to its name, including ones added later.
+  const move = namedMove(s, style ?? "");
+  return move ? [{ k: "gesture", g: move.id, label: move.label }] : null;
 }

@@ -307,10 +307,10 @@ async function suite(phone){
     await shot(phone?"m5-state":"d5-state");
     await check("13 states","[...el('pane-state').querySelectorAll('button')].filter(b=>{b.click();return (broski.assist??'idle')===b.dataset.state}).length===13");
     await act("el('staterow').firstElementChild.click();click('tab-settings')");
-    await check("Mouth","(()=>{const old=broski.mouthOn;click('mouthtoggle');return old!==broski.mouthOn})()");
-    await act("click('mouthtoggle')");
     await shot(phone?"m6-settings":"d6-settings");
     await act("click('tab-look')");
+    await check("Mouth","(()=>{const old=broski.mouthOn;if(!vis('mouthtoggle')||el('mouthtoggle').closest('[role=tabpanel]').id!=='pane-look')return false;click('mouthtoggle');return old!==broski.mouthOn})()");
+    await act("click('mouthtoggle')");
     await check("Background sits above Camera view with its choices hidden","!vis('bgpick') && !vis('bgseed') && el('look-background').nextElementSibling.id==='look-camera' && !el('pane-settings').querySelector('#bgrow,#bgseed')");
     await act("click('bgswitch');el('look-background').scrollIntoView()");
     await shot(phone?"m6-background":"d6-background");

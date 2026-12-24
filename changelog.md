@@ -10,6 +10,8 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 ### Changed
 - Edit opens by itself only after the first avatar you pick, from the homepage cards or Pick. It used to open once for every bot. Browsers that have already seen it stay quiet. See [Homepage ring](prds/homepage-ring.md).
 - The People editor button now reads "Customize".
+- Mouth moved from Edit → Settings to Edit → Look, between Mood and Background. It only shows on bots whose mouth you can turn off. See [Editor placement](prds/editor-interact.md).
+- Stubble moved from Skin to Hair → Facial hair in People, next to the beard controls. Saved looks and links are unchanged.
 - New visitors start on Iris. Pick and Reset use the same portrait. The homepage cards show Iris, Imani, Andre and Robin by name, with at least two bots between portraits. Saved looks and links still take priority. See [Homepage portraits](prds/homepage-portraits.md).
 - Stop in Act and Moods is now a small button with a stop icon instead of underlined text.
 - Bots can lean in by themselves in Talk when you share something personal or they want to hear more. With Still on, a reply only moves the face. See [Shared movement](prds/shared-movement.md#lean-in).
@@ -21,6 +23,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - Talk and Call mode no longer hold Delighted as a waiting face (Talk starts in calm and relaxes delighted replies to warm once speech ends; Call clears Delighted while waiting and stops live camera smiles from saving into your resting look). People Delighted now uses a softer candid smile with clear lower-lid smiling eyes and smoother cheeks. See [People lips, teeth and smiles](prds/people-lips-and-teeth.md#sixth-pass).
 
 ### Added
+- **Auto** lets avatars pick their own moods and moves in Talk and on calls. It starts on. Turn it off in Act or call settings. Bots can now name their moves when you ask, and every move works by voice, such as “do a head bob”. Call settings show every move your avatar has. See [Auto](prds/auto-moves.md).
 - [John](prds/people-john.md) joins People at 42. His age buttons show him clean-shaven at 26, with light stubble at 42 and with silver temples at 62. His Curtains haircut works on any portrait.
 - Body adds a V-neck, open collar and adjustable zip-up alongside the crew neck. Every portrait can wear a custom shirt color. Saved looks and links keep the style, color and zipper position.
 - Pick has a new bot, 2x: a home robot in a knit suit with camera lenses for eyes and ear rings that light up when it speaks. Choose from eight knit colors, a knit or black glass face and three ear ring lights in Edit → Look. See [2x](prds/2x.md).
