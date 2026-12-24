@@ -16,7 +16,7 @@ import { fitBlink, fitRim, growLashes, LASH_FLOATS, LOWER_RIM, mirrorRim, rimCur
 import { LASH_FS, LASH_VS, PERSON_EYE_FS } from "./person-eye-shader";
 import { NOISE, SKIN_VS, SKIN_FS, HAIR_VS, HAIR_FS, EYE_VS, EYE_FS } from "./person-real-shaders";
 import type { PersonParams } from "./person-params";
-import { SKIN, EYES, HAIR, SHIRT, LIPS, HIGHLIGHT } from "./person-params";
+import { BARE_LIPS, SKIN, EYES, HAIR, SHIRT, LIPS, HIGHLIGHT } from "./person-params";
 import type { PersonFrame } from "./person-gl";
 import { lensFront } from "./person-geo";
 
@@ -247,12 +247,14 @@ async function makeImpl(gl: WebGL2RenderingContext, baseUrl: string) {
     return offset + size;
   }, 0);
   let lines: WebGLBuffer | null = null;
-  // One eight-vertex strip per hair. The roots share the skin's expression inputs.
+  // One strip per hair, short or long. The roots share the skin's expression inputs.
   const rootsVao = gl.createVertexArray();
   gl.bindVertexArray(rootsVao);
   const strip = gl.createBuffer(), rootBuffer = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, strip);
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0,-1,0,1,1/3,-1,1/3,1,2/3,-1,2/3,1,1,-1,1,1]), gl.STATIC_DRAW);
+  // Three segments are plenty in a portrait. A curl seen close needs more.
+  const NEAR = 10, FAR = 3;
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([FAR, NEAR].flatMap(n => Array.from({ length: n + 1 }, (_, i) => [i/n,-1,i/n,1]).flat())), gl.STATIC_DRAW);
   gl.enableVertexAttribArray(3);
   gl.vertexAttribPointer(3, 2, gl.FLOAT, false, 0, 0);
   gl.bindBuffer(gl.ARRAY_BUFFER, rootBuffer);
@@ -265,7 +267,7 @@ async function makeImpl(gl: WebGL2RenderingContext, baseUrl: string) {
   rootAttribute(0,3,0); rootAttribute(1,3,3);
   rootAttribute(2,4,6); rootAttribute(4,4,10);
   exprFine.forEach((_,i) => rootAttribute(5+i,3,ROOT_DATA+i*3));
-  let rootCount = 0;
+  let rootCount = 0, farCount = 0;
   function fitRoots(style: number, width: number) {
     const scalp = new Float32Array(NF);
     const ey = eyes.L[1], lipY = fpos[493*3+1];
@@ -282,8 +284,21 @@ async function makeImpl(gl: WebGL2RenderingContext, baseUrl: string) {
       indices: skinIdx, pos: fpos, normal: fnrm, zones: zFine, shapes: exprFine, scalp,
     }, style, width, lipY, crop, rng);
     rootCount = roots.length/stride;
+    // Hairline first, then facial hair in scattered order. A portrait seen
+    // from further away can then stop early and still cover the whole beard.
+    let face = 0;
+    while (face < rootCount && !roots[face*stride + 8]) face++;
+    const ordered = new Float32Array(roots.length), hairs = rootCount - face;
+    ordered.set(roots.subarray(face*stride));
+    let step = Math.max(1, Math.round(face*.618));
+    for (const gcd = (a: number, b: number): number => b ? gcd(b, a%b) : a; face && gcd(step, face) > 1;) step++;
+    for (let i = 0; i < face; i++) {
+      const from = i*step%face*stride;
+      ordered.set(roots.subarray(from, from + stride), (hairs + i)*stride);
+    }
+    farCount = hairs + Math.ceil(face*.6);
     gl.bindBuffer(gl.ARRAY_BUFFER, rootBuffer);
-    gl.bufferData(gl.ARRAY_BUFFER, roots, gl.DYNAMIC_DRAW);
+    gl.bufferData(gl.ARRAY_BUFFER, ordered, gl.DYNAMIC_DRAW);
   }
   const hvao = gl.createVertexArray()!; gl.bindVertexArray(hvao);
   const hvb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, hvb);
@@ -917,6 +932,9 @@ function buildCards(hat: number) {
     // A Broad smile is wider and shows more of the teeth.
     gl.uniform3f(pSkin.u("uSmileFit"), sgn(p.smileWidth) + (p.smile === 2 ? .45 : 0), sgn(p.smileCurve), (p.smile === 2 ? 1 : 0) + Math.max(0, p.gums - 35) / 65);
     gl.uniform3f(pSkin.u("uLips"), p.lipLines / 100, sgn(p.lipEdge), sgn(p.lipTone));
+    const [bareUpper, bareLower] = BARE_LIPS[p.lipNatural] ?? BARE_LIPS[0];
+    gl.uniform4f(pSkin.u("uLipUpper"), ...(bareUpper ? hexLin(bareUpper) : [0, 0, 0]) as [number, number, number], bareUpper ? 1 : 0);
+    gl.uniform3fv(pSkin.u("uLipLower"), bareLower ? hexLin(bareLower) : [0, 0, 0]);
     gl.uniform4f(pSkin.u("uLipLook"), p.lipTwoTone / 100, sgn(p.lipWarmth), sgn(p.lipPads), p.lipBorder / 100);
     gl.uniform4f(pSkin.u("uLipForm"), sgn(p.lipSides), p.philtrum / 100, p.lipLiner / 100, p.lipFinish);
     // Only a resting gap keeps the sides together. Speech and smiles open them.
@@ -948,6 +966,8 @@ function buildCards(hat: number) {
     // but must never stretch or slide the teeth with them.
     gl.uniform4f(pSkin.u("uMouth"), fpos[493 * 3 + 1], mouthZ - 0.007, expr[0], 1 + .14 * sgn(p.mouthWidth));
     gl.uniform2f(pSkin.u("uFur"), 0, 0);
+    const pixel = 2 / (Math.hypot(F.vp[1], F.vp[5], F.vp[9]) * Math.max(1, gl.drawingBufferHeight));
+    gl.uniform3f(pSkin.u("uBeard"), p.beardCurl / 100, p.beardFullness / 100, pixel);
     // Follow the lip vertices through the main mouth shapes, in millimeters from the seam.
     const lipAt = (v: number): [number, number, number] => [0, 1, 2].map(k => {
       const i = v*3 + k;
@@ -1013,10 +1033,11 @@ function buildCards(hat: number) {
     }
     if (!F.alloy && rootCount) {
       const length = p.beard === 3 ? .010 + .025*p.beardLength/100 : .002 + .008*p.beardLength/100;
-      gl.uniform2f(pSkin.u("uFur"), 1, length);
+      gl.uniform2f(pSkin.u("uFur"), 1 + p.beardLength/100, length);
+      const near = p.beard > 0 && pixel < .0002;
       gl.bindVertexArray(rootsVao);
       gl.depthMask(false);
-      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 8, rootCount);
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, near ? 2*(FAR+1) : 0, 2*((near ? NEAR : FAR)+1), near ? rootCount : farCount);
       gl.depthMask(true);
     }
     const eye = F.alloy ? (pOptic ??= prog(EYE_VS, EYE_FS)) : pEye;

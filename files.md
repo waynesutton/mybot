@@ -1,4 +1,5 @@
 # files.md
+- [Natural shades and beards](prds/people-natural-shades-and-beards.md) covers the bare lip colors in `src/person-params.ts` and `src/person-lip-shader.ts`, where facial hair grows in `src/person-groom.ts`, and how each strand curls in `src/person-real-shaders.ts`.
 - [People lip detail and lipstick](prds/people-lips-detail.md) covers `src/person-lip-shader.ts`, which draws creases, color, liner and finishes. Lip styles and shades live in `src/person-params.ts`. `scripts/people-lips-test.mjs` checks the controls and `scripts/people-lips-closeup.mjs` saves close-ups.
 - [Gloss Ember](prds/gloss-ember.md) covers the dot mesh in `src/engine.ts`, its swatch in `src/main.ts` and `src/studio.css`, and the `dots` link setting in `src/share-look.ts`.
 - [Mobile editor labels](prds/mobile-editor-labels.md) covers the People and Visi styles in `src/studio.css`. `scripts/mobile-editor-test.mjs` checks label visibility, slider spacing and access above the dock.

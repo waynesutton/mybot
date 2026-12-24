@@ -4,6 +4,8 @@
 export const LIP_GLSL = /* glsl */ `
 uniform vec3 uLips;      // lines, 0..1; edge and tone, -1..1
 uniform vec4 uLipLook;   // two-tone, 0..1; warmth and plumpness, -1..1; border light, 0..1
+uniform vec4 uLipUpper;  // a chosen bare shade; w is 0 to follow the skin
+uniform vec3 uLipLower;
 uniform vec4 uLipForm;   // side fullness, -1..1; philtrum and liner, 0..1; lipstick finish
 bool finish(float id){ return uLip.a>0. && abs(uLipForm.w-id)<.5; }   // 1 matte, 2 metallic, 3 vinyl, 4 ombre
 
@@ -69,17 +71,34 @@ float lipPads(vec2 p,float lower){
 vec3 lipBare(vec3 base,float darkS,float along,float lower,float u){
   // Even a pink lip gets darker with the skin around it.
   float shadeOf=mix(.50,1.,smoothstep(.015,.17,dot(base,vec3(.2126,.7152,.0722))));
-  vec3 rosy=mix(base*vec3(.80,.375,.45),mix(base*vec3(1.25,.72,.86),vec3(.33,.108,.100)*shadeOf,.60),darkS);
+  vec3 rosy=mix(base*vec3(.80,.375,.45),mix(base*vec3(1.25,.72,.86),vec3(.27,.112,.098)*shadeOf,.58),darkS);
   vec3 brown=base*mix(vec3(.70,.43,.47),vec3(.86,.72,.84),darkS);
   vec3 blood=mix(base*vec3(.74,.25,.27),vec3(.32,.060,.052),.35+.45*darkS);
   float amount=clamp(uLipLook.x*1.5,0.,1.), extra=max(0.,uLipLook.x-.66)*3.;
   float upperPig=mix(smoothstep(.02,.62,along),1.,.25*extra);
-  float rimPig=max(smoothstep(.50,1.02,along),smoothstep(.45,.98,u));
+  float rimPig=max(smoothstep(mix(.50,.38,darkS),1.02,along),smoothstep(mix(.45,.30,darkS),.98,u));
   float pig=mix(upperPig*mix(.78,1.,darkS),rimPig*mix(.55,.92,darkS),lower)*amount;
   // Two-tone lips are also pinker below.
-  rosy=mix(rosy,mix(base*vec3(1.02,.50,.56),vec3(.47,.165,.160)*shadeOf,.60*darkS+.08),lower*amount*(1.-smoothstep(.62,1.,along)));
+  rosy=mix(rosy,mix(base*vec3(1.02,.50,.56),vec3(.36,.165,.145)*shadeOf,.60*darkS+.08),lower*amount*(1.-smoothstep(.62,1.,along)));
   vec3 c=mix(rosy,brown,pig);
-  c=mix(c,blood,(1.-smoothstep(.0,.36,along))*mix(.72,.50,lower));
+  c=mix(c,blood,(1.-smoothstep(.0,.36,along))*mix(.72,.50,lower)*(1.-.35*darkS));
+  if(uLipUpper.w>.5){
+    // The key light and exposure brighten and saturate a pale lower lip more
+    // than a dark upper one. Undo that so the lips match their swatch.
+    float apart=smoothstep(0.,.40,uLipLook.x), seenUp=dot(uLipUpper.rgb,vec3(.2126,.7152,.0722)), seenLow=dot(uLipLower,vec3(.2126,.7152,.0722));
+    vec3 up=seenUp*pow(uLipUpper.rgb/seenUp,vec3(.98))*mix(1.15,.95,darkS);
+    vec3 low=seenLow*pow(uLipLower/seenLow,vec3(.86))*mix(.80,.43,darkS);
+    vec3 mid=.5*(up+low);
+    up=mix(mid,up,apart)*(1.-.20*extra);
+    low=mix(mid,low,apart)*(1.+.10*extra);
+    // The pink sits in the middle of the lower lip. Its rim and corners go
+    // back to the shade of the upper lip, then to the skin.
+    float rim=max(smoothstep(.36,1.0,along),smoothstep(.22,.90,u));
+    vec3 lowerC=mix(low,mix(up,base,.40),.88*rim);
+    vec3 upperC=mix(up,base,.30*smoothstep(.55,1.05,along));
+    c=mix(upperC,lowerC,lower);
+    c=mix(c,low*vec3(.92,.58,.58),(1.-smoothstep(.0,.30,along))*mix(.42,.34,lower));
+  }
   // Deep lips darken from the border and keep some pink inside.
   float outer=smoothstep(.10,.62,along);
   c*=uLips.z>0. ? mix(vec3(1.),mix(vec3(.94,.82,.85),mix(vec3(.60,.60,.65),vec3(.50,.56,.62),darkS),outer),uLips.z)

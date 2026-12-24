@@ -57,7 +57,8 @@ uniform float uApart;
 uniform vec3 uSmileFit;   // width and curve, -1..1; Broad
 out vec2 vLipUV; out vec3 vNeutral; out vec3 vAction; out vec3 vGrain; out vec3 vRest; out vec3 vP; out vec3 vN; out vec4 vZ0; out vec4 vZ1; out vec4 vZ2;
 uniform highp sampler2DArray uNormals;
-uniform vec2 uFur;
+uniform vec2 uFur;   // 0 on the skin, or 1 plus the length setting; the longest hair in meters
+uniform vec3 uBeard;   // curl and fullness, 0..1; size of a pixel at unit distance
 out vec2 vBeard;
 vec3 tilt(int shape, float weight){
   if(weight<0.001) return vec3(0.);
@@ -257,7 +258,15 @@ vZ0=aZ0;vZ1=aZ1;vZ2=aZ2;
    bool scalp=aZ0.z>0., moustache=aZ0.w>0.;
    vec3 n=normalize(aN);
    float group=sin(aP.x*810.+aP.y*189.+4.*sin(aP.z*381.+aP.x*87.));
+   float loose=fract(r*31.7+aZ2.z*7.3), stray=step(.93,loose);
    float spread=(r-.5)*(.35+.39*step(.94,lengthSeed))+.10*group;
+   // Thin a patchy beard in clumps, so gaps look grown rather than sprayed.
+   float kept=1.;
+   if(!scalp){
+     spread+=(aZ2.z-.5)*(.34+1.10*uBeard.x+.6*stray);
+     float clump=.5+.5*sin(aP.x*390.+3.*sin(aP.y*310.))*sin(aP.y*353.+2.*sin(aP.z*290.));
+     kept=step(mix(loose,clump,.42*(1.-uBeard.y)),.30+.72*uBeard.y);
+   }
    float len;
    vec3 flow, arc=vec3(0.);
    if(moustache){
@@ -267,7 +276,7 @@ vZ0=aZ0;vZ1=aZ1;vZ2=aZ2;
      float sweep=wing*(1.12-.62*row);
      flow=vec3(sweep+spread*.68,-.56-.28*row,.13)+.24*n;
      arc=vec3(-.20*wing,.15,0.);
-     len=(.0022+min(.0059,.38*uFur.y))*(1.-.54*row);
+     len=mix(.0030,.0128,uFur.x-1.)*(1.-.46*row);
    }else if(scalp){
      // Short hairs sweep back around the temples and lift away from
      // the skin before joining the longer sections above the ears.
@@ -291,17 +300,32 @@ vZ0=aZ0;vZ1=aZ1;vZ2=aZ2;
    }
    float trim=.66+.31*lengthSeed+.047*group;
    len*=mix(.24,1.,sqrt(density))*mix(.18+.72*lengthSeed,trim,smoothstep(.06,.32,lengthSeed));
+   len*=kept*(1.+.22*stray*float(!scalp));
    vec3 dir=normalize(flow);
    vec3 across=normalize(cross(dir,n)+vec3(.0001,0.,.0001));
-   float wiggle=.046*(sin(5.*t+phase)-sin(phase));
    vec3 bow=.18*n+arc;
-   vec3 bend=across*(wiggle+.12*group*(t-.5))+bow*(1.-t);
-   p+=len*t*(dir+bend);
-   vec3 tangent=normalize(dir+bend+t*(across*(.23*cos(5.*t+phase)+.12*group)-bow));
+   vec3 root=p, tangent=dir;
+   // Coarse hair coils as it grows. Tilt the coil towards the skin, or it
+   // reads as a flat wave from the front, and unwind it at the root.
+   float curl=scalp ? 0. : uBeard.x*(.50+.75*loose);
+   float turns=min(2.1,len/mix(.018,.0036,min(1.,curl)));
+   float coil=min(.00150,.30*len)*curl*(.55+.8*aZ2.z);
+   vec3 lift=normalize(n*.62+dir*.78);
+   float spin=(loose>.5 ? 6.283 : -6.283)*turns, start=phase+1.4*group;
+   for(int i=0;i<2;i++){
+     // The second step along the hair gives its direction.
+     float s=t+.02*float(i);
+     float wiggle=.046*(sin(5.*s+phase)-sin(phase));
+     vec3 bend=across*(wiggle+.12*group*(s-.5))+bow*(1.-s);
+     vec3 at=root+len*s*(1.-.20*curl)*(dir+bend);
+     at+=coil*smoothstep(0.,.35,s)*(across*(sin(spin*s+start)-sin(start))+lift*(cos(spin*s+start)-cos(start))+.7*n);
+     if(i==0) p=at; else tangent=normalize(at-p+dir*1.e-7);
+   }
    vec3 view=uCam-p;
-   vec3 right=cross(view,dir);
-   float width=mix(.000094,.000185,r)*(scalp?.67:1.);
-   float radius=max(width,.00031*length(view));
+   vec3 right=cross(view,tangent);
+   float width=scalp ? mix(.000063,.000124,r) : mix(.000056,.000112,r);
+   // Never thinner than about half a pixel, at any zoom.
+   float radius=max(width,min(.00031,.5*uBeard.z)*length(view));
    p+=side*radius*(1.-.93*t*t)*right/max(length(right),.0001);
    vAction=tangent;
    vZ1.z=width/radius;
@@ -329,7 +353,7 @@ export const SKIN_FS = /* glsl */ `#version 300 es
 precision highp float;
 uniform float uAlloy; uniform vec4 uMouth;
 uniform sampler2D uPortrait; uniform float uComplexion; in vec2 vLipUV; in vec3 vNeutral; in vec3 vAction; in vec3 vGrain; in vec3 vRest; in vec3 vP; in vec3 vN; in vec4 vZ0; in vec4 vZ1; in vec4 vZ2;
-in vec2 vBeard;
+in vec2 vBeard; uniform vec3 uBeard;
 uniform vec3 uCam; uniform vec3 uSkin; uniform vec3 uBrow; uniform vec3 uShirt; uniform float uAge; uniform vec3 uEye; uniform float uEyeR; uniform float uCry;
 uniform float uSilver; uniform float uWings;
 uniform vec3 uHair; uniform float uHairOn; uniform float uTempleScale; uniform sampler2D uBrowAtlas; uniform sampler2D uDetail; uniform int uDebug; uniform vec4 uLip; uniform vec2 uGroom; uniform vec4 uSkinX; uniform vec4 uBrowS; uniform vec4 uBrowE;   // uBrowE: brow down, inner raise (sad), whole-brow raise L, R (surprise) (1.25.12: the painted brows follow the face)
@@ -374,6 +398,22 @@ float pigment(vec2 uv){
   float px=max(0.03,0.5*length(fwidth(uv)));
   float d=length((fract(uv)-center)*vec2(1.,1.19));
   return (1.-smoothstep(r*0.4-px,r+px,d))*smoothstep(0.36,0.89,h3(seed+1.))*(1.-smoothstep(0.07,0.32,px));
+}
+// Cut hairs and pores under a beard: short strokes in millimeters of the
+// neutral face. Each cell holds one, and distance fades them to their average.
+float follicles(vec3 p,float px){
+  float seen=1.-smoothstep(.15,.48,px);
+  if(seen<=0.) return .22;
+  float sum=0.;
+  for(float k=0.;k<2.;k++){
+    vec3 q=(p+k*vec3(.31,.47,.29))/vec3(.52,.74,.60), id=floor(q)+19.*k;
+    vec3 c=.30+.40*vec3(h3(id+1.),h3(id+4.),h3(id+8.));
+    vec3 d=(fract(q)-c)*vec3(.52,.74,.60);
+    d.x+=(h3(id+11.)-.5)*.9*d.y;
+    float r=length(d*vec3(1.,.34,.62)), wide=mix(.055,.105,h3(id+6.));
+    sum=max(sum,(1.-smoothstep(wide-.6*px,wide+.03+.6*px,r))*(.45+.55*h3(id+9.)));
+  }
+  return mix(.22,sum,seen);
 }
 ${ALLOY_FACE}
 void main(){
@@ -552,9 +592,10 @@ void main(){
   alb=mix(alb,base*vec3(0.85,0.55,0.55),margin*0.45);             // moist lid rim
   alb=mix(alb,base*vec3(0.95,0.55,0.58),inner*0.7);               // caruncle
   float beardArea=beard*(1.0-lipsW)*(1.0-shirt)*uGroom.x;
-  float hairSpot=smoothstep(0.53,0.75,vn(vRest*1450.0));
-  alb=mix(alb,uHair*0.48,beardArea*(0.32+0.64*hairSpot));
-  alb=mix(alb,uHair*.48,vBeard.x*(.69+.24*hairSpot));
+  float hairSpot=max(beardArea,vBeard.x)>.001 ? follicles(vNeutral,length(fwidth(vNeutral))) : 0.;
+  // Hair under the skin reads as a cool shadow, not as paint.
+  alb=mix(alb,uHair*0.48+.05*base,beardArea*(0.27+0.68*hairSpot));
+  alb=mix(alb,uHair*.48+.07*base,vBeard.x*(.45+.55*vBeard.x)*min(.96,mix(.30,1.06,uBeard.y)*(.70+.55*hairSpot)));
   // Carry a little silver through to cropped stubble behind the strands.
   if(uSilver>0. && vBeard.x>0.){
     float roots=mix(.2,hairSpot,detail)*vBeard.x*(.08+.39*uAge);

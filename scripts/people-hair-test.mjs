@@ -253,8 +253,8 @@ assert.deepEqual(roots({zones:lips}),line);
 const crowded=new Uint16Array(350*6);
 for(let i=0;i<crowded.length;i+=6) crowded.set(head.indices,i);
 const dense=roots({indices:crowded});
-assert.equal(dense.length,16000*stride);
-assert.deepEqual(dense.slice(0,13600*stride),roots({indices:crowded,scalp:empty}));
+assert.equal(dense.length,26400*stride);
+assert.deepEqual(dense.slice(0,24000*stride),roots({indices:crowded,scalp:empty}));
 for (const width of [.814,1,1.186]) {
   const edge = fadeEdge(.03*width,.028,width);
   const density = (cut,offset) => hairlineDensity(cut,.03*width,edge+offset,.075,.028,width,offset);

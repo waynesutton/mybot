@@ -9,7 +9,7 @@ import type { PKey, PersonParams } from "./person-params";
 
 type Ctl =
   | { t: "slider"; k: PKey; label: string; ends?: [string, string] }
-  | { t: "swatch"; k: PKey; label: string; colors: string[]; names: string[]; offset?: number; none?: string }
+  | { t: "swatch"; k: PKey; label: string; colors: string[]; names: string[]; lower?: string[]; offset?: number; none?: string }
   | { t: "choice"; k: PKey; label: string; names: string[] }
   | { t: "looks"; label: string; looks: Record<string, Partial<PersonParams>> }
   | { t: "group"; label: string };
@@ -56,6 +56,7 @@ const TABS: { id: string; label: string; ctl: Ctl[] }[] = [
   { id: "mouth", label: "Mouth", ctl: [
     { t: "group", label: "Lips" },
     { t: "looks", label: "Lip style", looks: P.LIP_LOOKS },
+    { t: "swatch", k: "lipNatural", label: "Natural lip shade", colors: P.BARE_LIPS.map(pair => pair[0]), lower: P.BARE_LIPS.map(pair => pair[1]), names: P.BARE_LIP_NAMES, none: "Match skin" },
     { t: "slider", k: "mouthWidth", label: "Mouth width" }, { t: "slider", k: "lips", label: "Lip fullness" },
     { t: "slider", k: "upperLip", label: "Upper lip", ends: ["Thin", "Full"] },
     { t: "slider", k: "lowerLip", label: "Lower lip", ends: ["Thin", "Full"] },
@@ -102,7 +103,9 @@ const TABS: { id: string; label: string; ctl: Ctl[] }[] = [
   { id: "hair", label: "Hair", ctl: [
     { t: "choice", k: "hair", label: "Style", names: P.HAIR_STYLES },
     { t: "choice", k: "beard", label: "Facial hair", names: P.FACIAL_HAIR },
-    { t: "slider", k: "beardLength", label: "Facial hair length" },
+    { t: "slider", k: "beardLength", label: "Facial hair length", ends: ["Short", "Long"] },
+    { t: "slider", k: "beardCurl", label: "Facial hair curl", ends: ["Straight", "Coily"] },
+    { t: "slider", k: "beardFullness", label: "Facial hair fullness", ends: ["Patchy", "Full"] },
     { t: "swatch", k: "hairColor", label: "Color", colors: P.HAIR, names: P.HAIR_NAMES },
     { t: "swatch", k: "highlight", label: "Highlights", colors: P.HIGHLIGHT, names: P.HIGHLIGHT_NAMES, none: "None" }] },
   { id: "glasses", label: "Glasses", ctl: [
@@ -322,7 +325,7 @@ export function initPerson(scene: BroskiScene): PersonDebug {
     if (key === "hatTurn" && cur.hat !== 1) return "Baseball cap only";
     if (key === "hatColor" && !cur.hat) return "Choose a hat first";
     if ((key === "frame" || key === "tint") && !cur.glasses) return "Choose glasses first";
-    if (key === "beardLength" && !cur.beard) return "Choose facial hair first";
+    if ((key === "beardLength" || key === "beardCurl" || key === "beardFullness") && !cur.beard) return "Choose facial hair first";
     if (key === "highlight" && !cur.hair) return "Choose a hairstyle first";
     if (key === "hairColor" && !cur.hair && !cur.beard && !cur.stubble && cur.browColor) return "Choose hair or facial hair";
     return "";
@@ -417,7 +420,9 @@ export function initPerson(scene: BroskiScene): PersonDebug {
           const b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "radio"); b.dataset.v = String(i);
           b.setAttribute("aria-label", c.names[i]); b.title = c.names[i];
           if (col) b.style.setProperty("--c", col); else b.classList.add("none");
-          b.innerHTML = col ? CHECK : '<span class="pc-x">' + (c.none === "Match hair" ? "Hair" : c.none === "Natural" ? "Bare" : "Off") + "</span>" + CHECK;
+          b.innerHTML = col ? CHECK : '<span class="pc-x">' + (c.none === "Match hair" ? "Hair" : c.none === "Natural" ? "Bare" : c.none === "Match skin" ? "Skin" : "Off") + "</span>" + CHECK;
+          // Bare lips are two shades, so the swatch shows the upper over the lower.
+          if (col && c.lower) { const half = document.createElement("i"); half.style.background = c.lower[i]; b.prepend(half); }
           if (col && lum(col) > 0.72) b.classList.add("light");
           b.addEventListener("click", () => {
             apply({ ...cur, [c.k]: i }, c.k, false);
@@ -487,10 +492,10 @@ export function initPerson(scene: BroskiScene): PersonDebug {
   }
   function syncRow(row: HTMLElement, k: PKey): void {
     const reason = unavailable(k);
-    if (k === "lipColor") {
+    if (k === "lipColor" || k === "lipNatural") {
       const lab = row.querySelector(".pc-lab")!;
       const shade = lab.querySelector("output") ?? document.createElement("output");
-      shade.textContent = P.LIP_NAMES[cur.lipColor];
+      shade.textContent = k === "lipColor" ? P.LIP_NAMES[cur.lipColor] : P.BARE_LIP_NAMES[cur.lipNatural];
       lab.append(shade);
     }
     row.classList.toggle("pc-inactive", !!reason);

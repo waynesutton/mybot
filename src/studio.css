@@ -737,7 +737,7 @@ body.emote-on #hud,body.kb-open :is(#dock,#dockshow) {display:none}
 #person .pc-gallery[aria-expanded=true]::after {transform:rotate(225deg)}
 #person .pc-portraits:not([hidden]) {gap:8px;grid-template-columns:repeat(4,minmax(0,1fr));padding:3px}
 #person #portraits button,.portrait-image {
-  background-image:url(/person-real/portraits.webp?v=28);background-size:400% calc(100% * var(--portrait-rows));
+  background-image:url(/person-real/portraits.webp?v=29);background-size:400% calc(100% * var(--portrait-rows));
 }
 #person #portraits button {
   display:flex;align-items:flex-end;justify-content:center;aspect-ratio:1;height:auto;
@@ -752,8 +752,10 @@ body.emote-on #hud,body.kb-open :is(#dock,#dockshow) {display:none}
 
 }
 #person .pc-sw button {min-width:44px;min-height:44px}
-#person [data-key=lipColor] .pc-sw {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px 3px;justify-items:center}
-#person [data-key=lipColor] .pc-sw button {width:min(100%,44px);height:auto;aspect-ratio:1;min-width:0;padding:0;border-radius:50%}
+#person :is([data-key=lipColor],[data-key=lipNatural]) .pc-sw {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px 3px;justify-items:center}
+#person :is([data-key=lipColor],[data-key=lipNatural]) .pc-sw button {width:min(100%,44px);height:auto;aspect-ratio:1;min-width:0;padding:0;border-radius:50%}
+#person .pc-sw button i {position:absolute;inset:50% 0 0;border-radius:0 0 50vmax 50vmax;pointer-events:none}
+#person .pc-sw button svg {position:relative}
 #person .pc-inactive small {font-weight:400;font-size:12px;color:var(--copy);margin-left:auto}
 #person .pc-inactive :is(.pc-ends,output) {display:none}
 #person .pc-inactive input,#pickers input:disabled {opacity:.38;cursor:default}

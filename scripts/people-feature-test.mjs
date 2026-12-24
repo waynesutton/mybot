@@ -45,7 +45,7 @@ async function test(look, ranges) {
   }
   // Some controls need an accessory or a visible row of teeth.
   const context = {lipCoverage:{lipColor:11},lipFinish:{lipColor:11},frame:{glasses:2}, tint:{glasses:2}, hatColor:{hat:1}, hatTurn:{hat:1},
-    beardLength:{beard:3}, hairColor:{hair:2}, highlight:{hair:2}};
+    beardLength:{beard:3}, beardCurl:{beard:3}, beardFullness:{beard:3}, hairColor:{hair:2}, highlight:{hair:2}};
   const tongue = ["tongueLength","tongueWidth","tongueTip","tongueColor","mouthShine"];
   const smiling = ["smileWidth","smileCurve","teethSize","teethShape","teethEven","teeth","teethLength","teethGap","gums","lowerTeeth"];
   // These read best on lips at rest.

@@ -30,6 +30,7 @@ export const P_DEFS = [
   ["teeth", 3, 0], ["teethLength", 100, 50], ["teethGap", 100, 0], ["gums", 100, 35], ["lowerTeeth", 100, 50],
   ["lipTwoTone", 100, 40], ["lipWarmth", 100, 50], ["lipPads", 100, 50], ["lipBorder", 100, 35], ["lipSides", 100, 50],
   ["philtrum", 100, 45], ["lipsApart", 100, 0], ["lipLiner", 100, 0], ["lipFinish", 4, 0],
+  ["lipNatural", 11, 0], ["beardCurl", 100, 45], ["beardFullness", 100, 60],
 ] as const;
 export type PKey = (typeof P_DEFS)[number][0];
 export type PersonParams = Record<PKey, number>;
@@ -75,9 +76,11 @@ export function randomPerson(rnd: () => number = Math.random): PersonParams {
   for (const k of ["cupidBow", "lipDepth", "lipWarmth", "lipPads", "lipBorder", "lipSides", "philtrum"] as PKey[]) r(k, 20, 82);
   // Two-tone lips are most common on deeper skin.
   r("lipTwoTone", 10 + 3 * o.skin, 48 + 4 * o.skin);
+  // Brown and Black skin usually has browner lips than a pink tint of the skin.
+  if (o.skin >= 6 && rnd() < 0.75) r("lipNatural", o.skin >= 9 ? 1 : 4, o.skin >= 9 ? 8 : 11);
   o.lipsApart = rnd() < 0.3 ? Math.round(25 + rnd() * 45) : 0;
   if (o.lipColor) { r("lipFinish"); o.lipLiner = rnd() < 0.25 ? Math.round(25 + rnd() * 45) : 0; }
-  if (rnd() < 0.24) { r("beard", 1); r("beardLength", 20, 85); }
+  if (rnd() < 0.24) { r("beard", 1); r("beardLength", 20, 85); r("beardCurl", 10 + 4 * o.skin, 50 + 4 * o.skin); r("beardFullness", 35, 95); }
   r("ridge", 24, 76); r("bridge", 20, 80); r("jawAngle", 18, 82);
   o.glasses = rnd() < 0.4 ? 1 + Math.floor(rnd() * 5) : 0; r("frame"); o.tint = o.glasses === 4 ? 1 + Math.floor(rnd() * 5) : 0;
   o.hat = rnd() < 0.3 ? 1 + Math.floor(rnd() * 4) : 0; r("hatColor");
@@ -99,6 +102,11 @@ export const LIPS = ["", "#c4566a", "#8e2f4a", "#e46a5a", "#b98270", "#c0282f", 
   "#c4151f", "#b01642", "#ec8078", "#c97468", "#8a1238", "#ab0f1c", "#e2543f", "#b3233c", "#4a0a0e", "#d8685a", "#96493a", "#b57a6c"];
 export const LIP_NAMES = ["Natural", "Rose", "Berry", "Coral", "Nude", "Red", "Plum", "Peach", "Cinnamon", "Ruby", "Rosewood", "Petal",
   "Scarlet", "Raspberry", "Blush", "Dusty rose", "Wine", "Crimson", "Papaya", "Garnet", "Oxblood", "Guava", "Terracotta", "Mauve nude"];
+/** Bare lips as [upper, lower]. The upper lip carries more pigment and the pink sits inside the lower one. */
+export const BARE_LIPS: [string, string][] = [["", ""],
+  ["#3d2721", "#5f3c34"], ["#4a2f29", "#7b4c43"], ["#4a2e35", "#80505a"], ["#5b382a", "#9c6250"], ["#5c4037", "#b07a6c"], ["#644a42", "#cb9088"],
+  ["#644543", "#a87271"], ["#6d4a3d", "#ad6d5e"], ["#7d5340", "#ad7860"], ["#94644e", "#c58d78"], ["#a5786a", "#d3a096"]];
+export const BARE_LIP_NAMES = ["Match skin", "Espresso", "Mahogany", "Fig", "Chestnut", "Cocoa", "Cocoa and pink", "Mauve brown", "Clay", "Caramel", "Toffee", "Almond"];
 export const LIP_FINISHES = ["Satin", "Matte", "Metallic", "Vinyl", "Ombré"];
 /** Starting points for the lip sliders. They leave the lipstick, the mouth width and the resting gap alone. */
 export const LIP_LOOKS: Record<string, Partial<PersonParams>> = {
@@ -129,6 +137,7 @@ export const HATS = ["None", "Baseball cap", "Beanie", "Flight cap", "Sun hat"];
 // Keep preset values independent of saved slots, and create a fresh editable copy on selection.
 export const portraits: Record<string, Partial<PersonParams>> = {
   Zuri: {
+    lipNatural: 5,
     upperLip: 88, lowerLip: 64, cupidBow: 54, lipDepth: 60, lipSides: 72, lipPads: 66, lipTwoTone: 82, lipWarmth: 48, lipBorder: 44, philtrum: 48, lipsApart: 30,
     smileWidth: 64, smileCurve: 44, teethSize: 55, teethShape: 56, teethEven: 58, lipLines: 54, lipEdge: 62, lipTone: 62, teethLength: 53, gums: 48, lowerTeeth: 56, teethGap: 34,
     noseWidth: 74, noseSize: 40, bridgeWidth: 66, bridge: 34, noseProfile: 36, tipSize: 66, tipAngle: 56, tipDepth: 34, nostrils: 74, noseWings: 60,
@@ -198,6 +207,7 @@ export const portraits: Record<string, Partial<PersonParams>> = {
     eyeShape: 1, eyeColor: 8, lips: 32, mouthWidth: 54, lipColor: 10, lipCoverage: 50, lipGloss: 61, shirt: 2,
   },
   Darius: {
+    lipNatural: 6, beardCurl: 62, beardFullness: 72,
     upperLip: 74, lowerLip: 58, cupidBow: 46, lipDepth: 54, lipSides: 68, lipPads: 46, lipTwoTone: 76, lipWarmth: 46, lipBorder: 30, philtrum: 54,
     smileWidth: 60, smileCurve: 40, teethSize: 54, teethShape: 66, teethEven: 56, lipLines: 64, lipEdge: 48, lipTone: 66, teethLength: 51, gums: 28, lowerTeeth: 58, enamel: 47,
     noseWidth: 72, noseSize: 58, bridgeWidth: 78, bridge: 46, noseProfile: 58, tipSize: 70, tipAngle: 42, tipDepth: 50, nostrils: 70, noseWings: 72,
@@ -208,6 +218,7 @@ export const portraits: Record<string, Partial<PersonParams>> = {
     lips: 52, lipGloss: 24, mouthWidth: 69, shoulders: 81, shirt: 2,
   },
   Leon: {
+    lipNatural: 9, beardCurl: 55, beardFullness: 58,
     upperLip: 82, lowerLip: 66, cupidBow: 40, lipDepth: 58, lipSides: 74, lipPads: 58, lipTwoTone: 70, lipWarmth: 54, lipBorder: 34, philtrum: 50,
     smileWidth: 56, smileCurve: 50, teethSize: 57, teethShape: 58, teethEven: 44, lipLines: 56, lipEdge: 40, lipTone: 56, teethLength: 55, gums: 36, lowerTeeth: 48, teethGap: 26,
     noseWidth: 86, noseSize: 50, bridgeWidth: 82, bridge: 28, noseProfile: 42, tipSize: 84, tipAngle: 46, tipDepth: 38, nostrils: 80, noseWings: 62,
@@ -218,6 +229,7 @@ export const portraits: Record<string, Partial<PersonParams>> = {
     mouthWidth: 74, lipGloss: 33, lips: 64, enamel: 64, shoulders: 76, shirt: 3,
   },
   Ezra: {
+    lipNatural: 2, beardCurl: 58, beardFullness: 66,
     upperLip: 80, lowerLip: 64, cupidBow: 44, lipDepth: 56, lipSides: 62, lipPads: 54, lipTwoTone: 90, lipWarmth: 44, lipBorder: 32, philtrum: 44,
     smileWidth: 44, smileCurve: 36, teethSize: 46, teethShape: 68, teethEven: 30, lipLines: 62, lipEdge: 34, lipTone: 44, teethLength: 44, gums: 24, lowerTeeth: 70, teeth: 2, enamel: 40,
     noseWidth: 76, noseSize: 46, bridgeWidth: 60, bridge: 44, noseProfile: 48, tipSize: 62, tipAngle: 50, tipDepth: 54, nostrils: 72, noseWings: 80,
@@ -228,6 +240,7 @@ export const portraits: Record<string, Partial<PersonParams>> = {
     mouthWidth: 58, lipGloss: 21, lips: 66, shoulders: 88, shirt: 0,
   },
   Andre: {
+    lipNatural: 4, beardCurl: 78, beardFullness: 80,
     upperLip: 72, lowerLip: 60, cupidBow: 56, lipDepth: 52, lipSides: 64, lipPads: 56, lipTwoTone: 62, lipWarmth: 52, lipBorder: 36, philtrum: 48,
     smileWidth: 62, smileCurve: 46, teethSize: 51, teethShape: 52, teethEven: 60, lipLines: 50, lipEdge: 52, lipTone: 58, teethLength: 50, gums: 38, lowerTeeth: 40, teeth: 1, enamel: 52,
     noseWidth: 70, noseSize: 54, bridgeWidth: 72, bridge: 50, noseProfile: 72, tipSize: 58, tipAngle: 38, tipDepth: 62, nostrils: 60, noseWings: 64,
@@ -237,6 +250,7 @@ export const portraits: Record<string, Partial<PersonParams>> = {
     browThick: 74, browHeight: 39, cheeks: 44, lips: 58, lipGloss: 29, mouthWidth: 64, shoulders: 78, shirt: 0,
   },
   Malik: {
+    lipNatural: 5, beardCurl: 74, beardFullness: 64,
     upperLip: 86, lowerLip: 70, cupidBow: 58, lipDepth: 62, lipSides: 70, lipPads: 72, lipTwoTone: 84, lipWarmth: 50, lipBorder: 42, philtrum: 52,
     smileWidth: 52, smileCurve: 42, teethSize: 58, teethShape: 62, teethEven: 38, lipLines: 60, lipEdge: 44, lipTone: 64, teethLength: 54, gums: 30, lowerTeeth: 54, enamel: 45,
     noseWidth: 82, noseSize: 54, bridgeWidth: 68, bridge: 32, noseProfile: 34, tipSize: 76, tipAngle: 54, tipDepth: 40, nostrils: 84, noseWings: 56,
@@ -275,7 +289,7 @@ export const portraits: Record<string, Partial<PersonParams>> = {
   Mina: { upperLip: 54, lowerLip: 60, cupidBow: 70, lipDepth: 50, lipSides: 30, lipPads: 68, lipTwoTone: 20, lipWarmth: 52, lipBorder: 44, philtrum: 46, smileWidth: 36, smileCurve: 52, teethSize: 43, teethShape: 44, teethEven: 58, lipLines: 36, lipEdge: 50, lipTone: 36, teethLength: 41, gums: 56, lowerTeeth: 38, enamel: 60, noseWidth: 34, noseSize: 38, bridgeWidth: 42, bridge: 46, noseProfile: 34, tipSize: 44, tipAngle: 66, tipDepth: 42, nostrils: 38, noseWings: 46, age: 31, skin: 2, under: 39, blush: 48, complexion: 63, hair: 3, hairColor: 1, width: 56, length: 42, jaw: 27, cheeks: 64, lips: 30, lipColor: 7, lipCoverage: 58, lipGloss: 72, brow: 2, browThick: 60, eyeSize: 54, iris: 41, eyeShape: 2, eyeColor: 1, liner: 56, mascara: 35, shirt: 0 },
   Mara: { upperLip: 66, lowerLip: 54, cupidBow: 52, lipDepth: 52, lipSides: 60, lipPads: 54, lipTwoTone: 48, lipWarmth: 58, lipBorder: 40, philtrum: 48, smileWidth: 56, smileCurve: 40, teethSize: 48, teethShape: 60, teethEven: 48, lipLines: 68, lipEdge: 54, lipTone: 56, teethLength: 47, gums: 26, lowerTeeth: 58, enamel: 42, noseWidth: 54, noseSize: 50, bridgeWidth: 58, bridge: 56, noseProfile: 68, tipSize: 54, tipAngle: 38, tipDepth: 56, nostrils: 52, noseWings: 66, complexion: 100, age: 42, skin: 6, under: 46, hair: 6, hairColor: 1, width: 59, length: 42, jaw: 45, cheeks: 57, lips: 46, lipGloss: 49, eyeSize: 42, iris: 37, eyeShape: 2, brow: 2, browColor: 2, browThick: 62, liner: 30, shirt: 3 },
   Jade: { upperLip: 70, lowerLip: 64, cupidBow: 60, lipDepth: 56, lipSides: 50, lipPads: 74, lipTwoTone: 40, lipWarmth: 54, lipBorder: 50, philtrum: 44, smileWidth: 48, smileCurve: 58, teethSize: 46, teethShape: 42, teethEven: 64, lipLines: 42, lipEdge: 58, lipTone: 52, teethLength: 44, gums: 52, lowerTeeth: 46, teeth: 1, enamel: 57, noseWidth: 48, noseSize: 42, bridgeWidth: 56, bridge: 40, noseProfile: 38, tipSize: 62, tipAngle: 56, tipDepth: 38, nostrils: 54, noseWings: 42, skin: 6, hair: 8, hairColor: 1, eyeShape: 1, jaw: 31, cheeks: 62, lipColor: 1, lipCoverage: 57, lipGloss: 73, liner: 48, mascara: 30, shirt: 6, age: 32 },
-  Ellis: { upperLip: 76, lowerLip: 62, cupidBow: 46, lipDepth: 54, lipSides: 66, lipPads: 52, lipTwoTone: 72, lipWarmth: 50, lipBorder: 32, philtrum: 50, smileWidth: 54, smileCurve: 46, teethSize: 53, teethShape: 64, teethEven: 36, lipLines: 58, lipEdge: 42, lipTone: 60, teethLength: 53, gums: 32, lowerTeeth: 60, enamel: 48, noseWidth: 66, noseSize: 44, bridgeWidth: 48, bridge: 60, noseProfile: 34, tipSize: 56, tipAngle: 62, tipDepth: 60, nostrils: 58, noseWings: 54, skin: 8, hair: 7, hairColor: 0, eyeColor: 1, browThick: 63, width: 56, jaw: 68, stubble: 64, lipGloss: 25, shirt: 0, age: 43 },
+  Ellis: { lipNatural: 8, upperLip: 76, lowerLip: 62, cupidBow: 46, lipDepth: 54, lipSides: 66, lipPads: 52, lipTwoTone: 72, lipWarmth: 50, lipBorder: 32, philtrum: 50, smileWidth: 54, smileCurve: 46, teethSize: 53, teethShape: 64, teethEven: 36, lipLines: 58, lipEdge: 42, lipTone: 60, teethLength: 53, gums: 32, lowerTeeth: 60, enamel: 48, noseWidth: 66, noseSize: 44, bridgeWidth: 48, bridge: 60, noseProfile: 34, tipSize: 56, tipAngle: 62, tipDepth: 60, nostrils: 58, noseWings: 54, skin: 8, hair: 7, hairColor: 0, eyeColor: 1, browThick: 63, width: 56, jaw: 68, stubble: 64, lipGloss: 25, shirt: 0, age: 43 },
   Robin: { upperLip: 56, lowerLip: 66, cupidBow: 74, lipDepth: 54, lipSides: 34, lipPads: 76, lipTwoTone: 16, lipWarmth: 56, lipBorder: 40, philtrum: 60, lipsApart: 34, smileWidth: 44, smileCurve: 64, teethSize: 55, teethShape: 36, teethEven: 26, lipLines: 48, lipEdge: 32, lipTone: 38, teethLength: 57, gums: 46, lowerTeeth: 48, teethGap: 40, enamel: 50, noseWidth: 40, noseSize: 34, bridgeWidth: 48, bridge: 48, noseProfile: 22, tipSize: 64, tipAngle: 78, tipDepth: 46, nostrils: 48, noseWings: 34, skin: 2, hair: 3, hairColor: 4, freckles: 64, eyeColor: 4, cheeks: 57, lipGloss: 59, shirt: 3, age: 27 },
   Sam: { upperLip: 44, lowerLip: 46, cupidBow: 38, lipDepth: 42, lipSides: 52, lipPads: 28, lipTwoTone: 38, lipWarmth: 58, lipBorder: 22, philtrum: 40, smileWidth: 52, smileCurve: 38, teethSize: 47, teethShape: 70, teethEven: 32, lipLines: 70, lipEdge: 30, lipTone: 48, teethLength: 46, gums: 20, lowerTeeth: 72, teeth: 2, enamel: 38, noseWidth: 56, noseSize: 64, bridgeWidth: 64, bridge: 62, noseProfile: 78, tipSize: 66, tipAngle: 32, tipDepth: 64, nostrils: 56, noseWings: 62, skin: 5, hair: 2, hairColor: 9, eyeColor: 2, glasses: 1, tint: 0, stubble: 46, length: 56, lipGloss: 22, shirt: 2, age: 64 },
   Hana: {

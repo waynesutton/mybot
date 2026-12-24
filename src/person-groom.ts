@@ -65,22 +65,24 @@ export function beardCoverage(x: number, y: number, z: number, lip: number, widt
   if (y > .031 || y < -.11 || z < .005 || lip > .36) return 0;
   const side = Math.abs(x) / width, h = y - mouthY;
   const row = lipHeight(side,h);
-  const upper = smooth(.008, .011, row) * (1-smooth(.017, .022, row));
+  const upper = smooth(.0070, .0105, row) * (1-smooth(.0165, .0225, row));
   const moustache = upper * (1-smooth(.019,.026,side)) * smooth(.081,.091,z) * (1-smooth(.17,.36,lip));
   if (moustache > .01) return -moustache * (.74+.26*smooth(0,.003,side));
   // The cheek line slopes up toward the ear. Taper the sideburn into
   // the temple instead of drawing a vertical block in front of the ear.
   const border = .012 + .023*smooth(.026,.073,side) + .025*smooth(.057,.019,z);
-  const cheek = 1-smooth(border-.004,border+.005,h);
+  const cheek = 1-smooth(border-.009,border+.007,h);
   const nape = smooth(.014,.026,z+.008*smooth(-.013,-.06,y)-.015*smooth(-.055,-.082,y));
   // Leave room for the mouth corner to pull sideways in a smile.
   const corner = .005 * smooth(-.018,-.004,h) * (1-smooth(.003,.013,h));
   const jaw = smooth(.020+corner,.030+corner,side) * cheek;
   const taper = 1-.75*smooth(-.008,.023,y);
-  const chin = smooth(-.012,-.021,h-.004*smooth(.014,.023,side));
+  const chin = smooth(-.014,-.024,h-.004*smooth(.014,.023,side));
   const lower = smooth(.026,.049,z) * chin;
   const outline = Math.max(jaw,lower)*nape*taper*smooth(-.108,-.094,y);
-  return outline * (1-smooth(.02,.10,lip));
+  // A small patch grows under the middle of the lower lip, with bare skin beside it.
+  const patch = .85 * (1-smooth(.004,.0105,side)) * smooth(-.0115,-.0145,h) * smooth(.06,.08,z);
+  return Math.max(outline * (1-smooth(.02,.10,lip)), patch * (1-smooth(.14,.28,lip)));
 }
 
 // Pack the upper-lip row (1 to 2) or negative beard length fraction
@@ -127,7 +129,7 @@ export function strandRoots(
   const stride = ROOT_DATA + 3*shapes.length;
   // Separate reservoir samples let a haircut change without reseeding the beard.
   // Both are bounded, even on the widest head and the longest beard.
-  const faceLimit = [0,3200,11200,13600][style] ?? 0;
+  const faceLimit = [0,6400,19000,24000][style] ?? 0;
   const hairLimit = scalp.some(value => value>0) ? 2400 : 0;
   const data = new Float32Array((faceLimit+hairLimit)*stride);
   if (!data.length) return data;
@@ -147,7 +149,7 @@ export function strandRoots(
     // A separate seed per triangle keeps the beard stable across haircuts.
     const random = randomFor(7719+i);
     const upperLip = Math.abs(ax)<.029*width && ay>mouthY && az>.078;
-    const samples = Math.floor(area*(hair ? 1650000 : upperLip ? 4700000 : 1180000)+random());
+    const samples = Math.floor(area*(hair ? 1650000 : upperLip ? 9200000 : 2500000)+random());
     for (let j=0; j<samples; j++) {
       let u=random(), v=random();
       if (u+v>1) { u=1-u; v=1-v; }
@@ -155,7 +157,7 @@ export function strandRoots(
       const lip=w*zones[a*12]+u*zones[b*12]+v*zones[c*12];
       const x=ax+bx*u+cx*v, y=ay+by*u+cy*v, z=az+bz*u+cz*v;
       const field = hair ? w*scalp[a]+u*scalp[b]+v*scalp[c] : beardCoverage(x,y,z,lip,width,mouthY);
-      if (!hair && (lip>.15 || (style===1 && field>=0))) continue;
+      if (!hair && (lip>(y<mouthY ? .28 : .15) || (style===1 && field>=0))) continue;
       if (upperLip && field>0 && random()>.25) continue;
       const density = Math.abs(field);
       if (random() >= density) continue;

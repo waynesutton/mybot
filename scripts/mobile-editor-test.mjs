@@ -72,7 +72,7 @@ async function verify(width, height) {
     scroll.scrollTop = scroll.scrollHeight;
     check(box(get(".pc-slot:last-child")).bottom <= box(scroll).bottom + 1, "Saved looks clipped");
   }
-  check(sliders === 77, "Expected 77 People sliders, found " + sliders);
+  check(sliders === 79, "Expected 79 People sliders, found " + sliders);
   get(".pc-done").click();
   for (const tab of all("#tabs button")) {
     tab.click();
