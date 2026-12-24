@@ -19,3 +19,5 @@ Add Duo view to Edit → Look as a switch. Turning it on opens the controls. Adj
 Move Background from Settings to Look, folded above Camera view. Include its switch, backdrops, options and seed, which was a separate row in Settings. The folded row names the current background. It starts folded on every visit. On styles without Camera view it sits above Duo view.
 
 Wayne tried the folded row and asked for one switch instead. Turning Background on shows the backdrops, options and seed. Turning it off hides them. A line and more space separate it from Mood.
+
+Customize your bot shows the same control above its own Camera view while it is open. It has the switch, backdrops and options in a compact grid. Seed stays in Look.

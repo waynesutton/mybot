@@ -669,16 +669,21 @@ export function initPerson(scene: BroskiScene): PersonDebug {
   }
 
   // ----- open, close, framing -----
+  // One Background control serves both screens: it sits above Camera view in whichever one is showing.
+  const background = document.getElementById("look-background")!;
+  function placeBackground(here: boolean): void {
+    (here ? focusEl.previousElementSibling! : document.getElementById("look-camera")!).before(background);
+  }
   function open(): void {
     if (scene.styleId !== "person") return;
-    el.hidden = false; edit.hidden = true; document.body.classList.add("person-edit"); renderPane(); renderSlots(); syncFocus();
+    el.hidden = false; edit.hidden = true; document.body.classList.add("person-edit"); placeBackground(true); renderPane(); renderSlots(); syncFocus();
     el.dispatchEvent(new Event("editoropen"));
   }
   function close(): void {
     scene.stopSpeechPreview();
     clearTimeout(previewTimer);
     toggleGallery(false);
-    el.hidden = true; document.body.classList.remove("person-edit"); linkEl.hidden = true;
+    el.hidden = true; document.body.classList.remove("person-edit"); placeBackground(false); linkEl.hidden = true;
     edit.hidden = scene.styleId !== "person";
     if (scene.focusId !== "full") scene.focus("full");
     syncFocus();

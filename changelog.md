@@ -10,7 +10,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 ### Changed
 - The People picture in Pick shows Robin, the new starting portrait.
 - A People wink now brings a grin, a lowered brow and a raised cheek with it. Other avatars wink as before. See [New expressions](prds/people-expressions.md).
-- Background moved from Edit → Settings to Edit → Look, above Camera view. Turn it on to see the 13 backdrops, options and seed. See [Editor placement](prds/editor-interact.md).
+- Background moved from Edit → Settings to Edit → Look, above Camera view. Turn it on to see the 13 backdrops, options and seed. Customize your bot has the same switch, backdrops and options. See [Editor placement](prds/editor-interact.md).
 - People now opens on Robin instead of Mei. Saved looks and links stay as they are. See [Starting portrait](prds/people-mei.md).
 - Talk and Call mode no longer hold Delighted as a waiting face (Talk starts in calm and relaxes delighted replies to warm once speech ends; Call clears Delighted while waiting and stops live camera smiles from saving into your resting look). People Delighted now uses a softer candid smile with clear lower-lid smiling eyes and smoother cheeks. See [People lips, teeth and smiles](prds/people-lips-and-teeth.md#sixth-pass).
 
