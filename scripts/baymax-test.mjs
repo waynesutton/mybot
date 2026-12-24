@@ -112,11 +112,12 @@ async function verify(width, height) {
     await wait(500);
     check(!b.showingBody && get(row + " button:last-child").ariaPressed === "false", "reset returns to portrait");
     const moods = new Set();
-    for (const button of w.document.querySelectorAll("#feelbtns [data-feeling]")) {
+    const moodButtons = [...w.document.querySelectorAll("#feelbtns [data-feeling]")];
+    for (const button of moodButtons) {
       b.setFeeling(button.dataset.feeling);
       moods.add(render().hash);
     }
-    check(moods.size === 19, "19 rendered moods");
+    check(moodButtons.length >= 23 && moods.size === moodButtons.length, "every mood renders differently: " + moods.size + " of " + moodButtons.length);
     b.setFeeling(null);
     const quiet = render();
     b.setVoiceLevel(.93);
@@ -135,7 +136,9 @@ async function verify(width, height) {
     b.perform("wave");
     check(!b.activeGestures().includes("wave"), "other looks ignore arm actions");
     b.reducedMotion = { matches:true };
-    get("#styles").dispatchEvent(new w.KeyboardEvent("keydown",{ key:"End", bubbles:true }));
+    const keys = [...get("#styles").children].map(tile => tile.dataset.style);
+    b.setStyle(keys[keys.indexOf("baymax") - 1]);
+    get("#styles").dispatchEvent(new w.KeyboardEvent("keydown",{ key:"ArrowRight", bubbles:true }));
     check(b.styleId === "baymax" && !b.activeGestures().includes("wave"), "keyboard selection without auto motion");
     b = await open("");
     check(b.styleId === "baymax" && !b.showingBody, "saved selection");

@@ -35,7 +35,7 @@ async function verify(width, height) {
   try {
     // The README links use public names while the saved values keep their original IDs.
     const links = { gloss: "broski", visi: "visi", clay: "clay", people: "person",
-      feelings: "feelings", flat: "broski", lumi: "lumi", alloy: "alloy", visor: "visor", baymax: "baymax" };
+      feelings: "feelings", flat: "broski", lumi: "lumi", alloy: "alloy", sila: "sila", visor: "visor", baymax: "baymax" };
     for (const [name, id] of Object.entries(links)) {
       const scene = await open("?style=" + name);
       check(scene.styleId === id && !scene.orbOn && scene.flatOn === (name === "flat"), name + " style link");
@@ -77,7 +77,7 @@ async function verify(width, height) {
     b = await open("?style=alloy");
     for (let i = 0; i < 200 && !b.realActive(); i++) await wait(65);
     check(b.styleId === "alloy" && b.realActive(), "Alloy ready");
-    check(!get("#breakdown").hidden && !get("#portrait-light").hidden && get("#feelings-colour").hidden && get("#mouthtoggle").disabled &&
+    check(!get("#breakdown") && !get("#portrait-light").hidden && get("#feelings-colour").hidden && get("#mouthtoggle").disabled &&
       !get("#portrait-light > label") && !get("#materials").hidden, "Alloy controls");
     b.setMouth(false);
     check(b.mouthOn, "permanent faceplate");
@@ -99,11 +99,12 @@ async function verify(width, height) {
       return hash;
     };
     const poses = new Set();
-    for (const button of w.document.querySelectorAll("#feelbtns [data-feeling]")) {
+    const moodButtons = [...w.document.querySelectorAll("#feelbtns [data-feeling]")];
+    for (const button of moodButtons) {
       b.setFeeling(button.dataset.feeling);
       poses.add(render());
     }
-    check(poses.size === 19, "distinct rendered moods");
+    check(moodButtons.length >= 23 && poses.size === moodButtons.length, "every mood renders differently: " + poses.size + " of " + moodButtons.length);
     b.setFeeling(null);
     const turns = new Set();
     for (const [yaw,pitch] of [[0,0],[.52,.08],[-1.55,0],[2.85,.03],[.18,-.6],[-.15,.58]]) {
@@ -120,7 +121,7 @@ async function verify(width, height) {
     b.setStyle("person");
     render();
     await wait(60);
-    check(!get("#breakdown").hidden && !get("#portrait-light").hidden && !get("#portrait-light > label"), "People controls restored");
+    check(!get("#materials").hidden && !get("#portrait-light").hidden && !get("#portrait-light > label"), "People controls restored");
     b.setStyle("alloy");
     render();
     check(w.__personReal.hairTris === 0, "no People hair");

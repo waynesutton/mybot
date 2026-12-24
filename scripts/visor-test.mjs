@@ -68,6 +68,9 @@ async function sampleVisor() {
   const blink = changed(rest, await frame());
   scene.setEyesClosed(false);
   const open = await frame();
+  // The head moves with a voice too. Hold it so these three samples only see the meter.
+  const still = scene.still;
+  scene.still = true;
   scene.setVoiceSource(() => .95);
   const voice = changed(open, await frame());
   const mouth = document.getElementById("mouthtoggle");
@@ -76,6 +79,12 @@ async function sampleVisor() {
   mouth.click();
   scene.setVoiceSource(null);
   const quiet = await frame(1);
+  scene.still = false;
+  scene.setVoiceSource(() => .95);
+  const nods = changed(quiet, await frame(1));
+  scene.setVoiceSource(null);
+  const settled = changed(quiet, await frame(3));
+  scene.still = still;
   document.querySelector("#feelbtns [data-feeling=angry]").click();
   const angry = await frame(1);
   scene.joystick(.95, .1);
@@ -100,7 +109,7 @@ async function sampleVisor() {
   };
   const gloss = changed(await polish(slider.min), await polish(slider.max));
   const gl = canvas.getContext("webgl2");
-  return { dark, bright, blink, voice, muted, quiet:changed(open, quiet), mood:changed(quiet, angry),
+  return { dark, bright, blink, voice, muted, quiet:changed(open, quiet), nods, settled, mood:changed(quiet, angry),
     turn, light, gloss, colors:colors.size, gl:gl.getError(), lost:gl.isContextLost() };
 }
 
@@ -132,12 +141,14 @@ async function suite(name, width, height) {
     await load("?fresh", "feelings");
     await click("#lookbtn");
     await shot("picker");
-    const clipped = await app(`[...document.querySelectorAll('#looktray button')].filter(b=>{
+    const clipped = await app(`[...document.querySelectorAll('#looktray button:not([data-style=alloy])')].filter(b=>{
       const r=b.getBoundingClientRect();
       return r.width<44 || r.height<44 || r.left<0 || r.right>innerWidth || r.top<0 || r.bottom>innerHeight ||
         !b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
     }).map(b=>[b.textContent,b.getBoundingClientRect().toJSON()])`);
     assert.deepEqual(JSON.parse(clipped), [], name+" quick picker fits");
+    // Alloy is offered in the editor only.
+    await check("Alloy stays out of the quick picker", "!document.querySelector('#looktray [data-style=alloy]').offsetWidth");
     await click("#looktray [data-style=visor]");
     await check("select and save", "looktray.hidden && broski.styleId==='visor' && localStorage.getItem('broski-style')==='visor'");
     await load("?returning", "visor");
@@ -149,6 +160,8 @@ async function suite(name, width, height) {
       document.getElementById('visor-options').offsetWidth && !mouthtoggle.disabled && !materials.hidden && document.getElementById("portrait-light").hidden &&
       document.getElementById('surface-controls').hidden && document.body.scrollWidth<=innerWidth`);
     await shot("panel");
+    await check("styles start folded", "document.getElementById('style-list').hidden");
+    await click("#style-toggle");
     await check("active Visor fits inside the style rail", `(()=>{
       const rail = document.querySelector('#pane-look #styles');
       const bounds = rail.getBoundingClientRect();
@@ -157,8 +170,11 @@ async function suite(name, width, height) {
     })()`);
     await click("#pane-look [data-style=broski]");
     await check("switch away", "broski.styleId==='broski' && document.getElementById('visor-options').hidden && !document.getElementById('surface-controls').hidden");
+    // A pick folds the styles away again.
+    await click("#style-toggle");
     await click("#pane-look [data-style=visor]");
     await check("panel selection", "broski.styleId==='visor' && !document.getElementById('visor-options').hidden");
+    await click("#style-toggle");
     await click("#pane-look [data-style=clay]");
     await load("?style=visor", "visor");
     await sleep(700);
@@ -172,6 +188,8 @@ async function suite(name, width, height) {
       assert.ok(result[part] > 15, name + " no visible change for " + part);
     assert.ok(result.muted < result.voice / 2, name + " mouth toggle did not hide the meter");
     assert.ok(result.quiet < result.voice / 2, name + " display did not settle after speech");
+    assert.ok(result.nods > result.voice * 3, name + " head did not move with the voice");
+    assert.ok(result.settled < 15, name + " head did not return to rest after speech");
   } finally { await bear("close", id); }
 }
 await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
