@@ -8,6 +8,8 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - Your friend now sees the avatar you set up when you start or join a call, including People portraits, custom colors and Visi characters. Your own look comes back when the call ends. People embeds also show the right portrait again. See [Your avatar in a call](prds/call-relay.md#your-avatar-in-a-call-2026-12-24).
 
 ### Changed
+- Edit opens by itself only after the first avatar you pick, from the homepage cards or Pick. It used to open once for every bot. Browsers that have already seen it stay quiet. See [Homepage ring](prds/homepage-ring.md).
+- The People editor button now reads "Customize".
 - New visitors start on Iris. Pick and Reset use the same portrait. The homepage cards show Iris, Imani, Andre and Robin by name, with at least two bots between portraits. Saved looks and links still take priority. See [Homepage portraits](prds/homepage-portraits.md).
 - Stop in Act and Moods is now a small button with a stop icon instead of underlined text.
 - Bots can lean in by themselves in Talk when you share something personal or they want to hear more. With Still on, a reply only moves the face. See [Shared movement](prds/shared-movement.md#lean-in).

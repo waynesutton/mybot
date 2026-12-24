@@ -47,7 +47,8 @@ interface Hooks {
   cover(on: boolean): void;
   /** Put this bot on stage and remember it. */
   choose(card: Card): void;
-  edit(keyboard: boolean): void;
+  /** Open Edit after the first pick in this browser, or whenever edit is true. */
+  picked(keyboard: boolean, edit: boolean): void;
   /** True if this card shows exactly what is on stage. */
   worn(card: Card): boolean;
   /** Resolves once the new bot can be drawn. */
@@ -99,7 +100,7 @@ function build() {
   root.setAttribute("aria-label", "Pick your bot");
   root.innerHTML =
     '<span class="brand-stamp" aria-hidden="true">mybot.wtf</span>' +
-    '<div id="ring-track" tabindex="0" role="group" aria-roledescription="carousel" aria-label="Bots. Use the arrow keys to browse and Enter to edit"><div id="ring-world"></div></div>' +
+    '<div id="ring-track" tabindex="0" role="group" aria-roledescription="carousel" aria-label="Bots. Use the arrow keys to browse and Enter to choose"><div id="ring-world"></div></div>' +
     '<button id="ring-name" type="button"></button><span id="ring-said" class="sr-only" role="status"></span>' +
     '<button id="ring-close" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>';
   byId("hud").before(root);
@@ -232,7 +233,7 @@ function build() {
     if (at !== marked) {
       marked = current = at;
       name.textContent = CARDS[at].name;
-      name.setAttribute("aria-label", "Edit " + CARDS[at].name);
+      name.setAttribute("aria-label", "Choose " + CARDS[at].name);
       if (active) {
         const inTray = tray.contains(document.activeElement);
         hooks!.mark();
@@ -378,13 +379,13 @@ function build() {
   }, { passive: false });
 
   // ---- Leaving
-  function pick(edit: boolean, keyboard: boolean) {
+  function pick(chosen: boolean, keyboard: boolean, edit = false) {
     if (!active) return;
     if (raf) { pos = goal; draw(); }
     const card = CARDS[current];
     leave(true);
     hooks!.choose(card);
-    if (edit) hooks!.edit(keyboard);
+    if (chosen) hooks!.picked(keyboard, edit);
     // Hold the card until the live bot is on stage behind it.
     void hooks!.ready(card.style).then(fade);
   }
@@ -431,7 +432,7 @@ function build() {
     } else if (target.closest("#lookedit")) {
       e.preventDefault();
       e.stopImmediatePropagation();
-      pick(true, !e.detail);
+      pick(true, !e.detail, true);
     } else if (dockTool(target)) pick(false, false);
   }, true);
 

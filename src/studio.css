@@ -437,7 +437,7 @@ body.fit-page:not(.typing) {
 #look-background {margin-top:20px;padding-top:20px;border-top:1px solid var(--hairline-strong)}
 #look-background .seedrow {margin-top:16px}
 #look-background .picker-title {margin:16px 0 12px}
-/* Customize your bot keeps this short, so the features stay within reach. The seed stays in Look. */
+/* Customize keeps this short, so the features stay within reach. The seed stays in Look. */
 #person #look-background {margin:12px 0 0;padding:12px 0;border-bottom:1px solid var(--hairline-strong)}
 #person #look-background :is(.picker-title,.seedrow,.seedstat) {display:none}
 #panel #person #bgswitch.on {background:none;box-shadow:none;font-weight:inherit}

@@ -20,4 +20,4 @@ Move Background from Settings to Look, folded above Camera view. Include its swi
 
 Wayne tried the folded row and asked for one switch instead. Turning Background on shows the backdrops, options and seed. Turning it off hides them. A line and more space separate it from Mood.
 
-Customize your bot shows the same control above its own Camera view while it is open. It has the switch, backdrops and options in a compact grid. Seed stays in Look.
+Customize shows the same control above its own Camera view while it is open. It has the switch, backdrops and options in a compact grid. Seed stays in Look.

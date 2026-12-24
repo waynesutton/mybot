@@ -8,7 +8,7 @@ New visitors landed on one bot and had to find Pick to see the rest. After the h
 
 - Open on Iris, deal out the cards and turn once past everyone. Any key, tap, swipe or scroll takes over.
 - Browse with a swipe, a trackpad, a mouse drag, a mouse wheel or the arrow keys. Home and End work too. A fast swipe passes several cards.
-- Show only the bot's name. Tap the front card or its name, or press Enter, to open Edit for that bot.
+- Show only the bot's name. Tap the front card or its name, or press Enter, to choose that bot. Edit opens by itself after the first choice in a browser, from the cards or Pick, and never again (Wayne, 2026-12-24). Iris on stage by default is not a choice; picking her card is. Edit in Pick always opens. `avatar-pick-editors` in local storage remembers it.
 - Keep the dock. Pick turns the ring to a bot. Moods, Act, Talk, Call, Edit and the other tools switch to the front bot first, then do their usual job.
 - X or Escape leaves the homepage as it was before the ring, with the Start here arrow on a first visit.
 - The [four portraits](homepage-portraits.md) are Iris, Imani, Andre in a black top and Robin. At least two bots separate each pair, including across the end of the ring.

@@ -281,18 +281,15 @@ export function initStudio(scene: BroskiScene, editor: PersonDebug) {
   look.addEventListener("click", e => {
     if (pop === "looktray" && !e.detail) styles.querySelector<HTMLElement>('[tabindex="0"]')?.focus({preventScroll:true});
   });
-  // Capture eligibility before a choice or arrow preview saves the first style.
+  // Edit opens by itself once per browser, after the first avatar someone chooses. The default on stage is not a choice.
+  // Read this before a choice saves a style. Older visits stored a list of styles under the same key.
   const pickKey = "avatar-pick-editors";
-  const visited = new Set<string>();
-  let guidePicks = true;
+  let guidePick = true;
   try {
     const saved = localStorage.getItem(pickKey);
-    if (saved === null && localStorage.getItem("broski-style")) guidePicks = false;
-    else {
-      for (const id of saved?.split(",") ?? []) if (id) visited.add(id);
-      if (saved === null) localStorage.setItem(pickKey, "");
-    }
-  } catch { /* Keep first picks in memory when storage is blocked. */ }
+    guidePick = saved === null ? !localStorage.getItem("broski-style") : !saved;
+    if (saved === null && guidePick) localStorage.setItem(pickKey, "");
+  } catch { /* Keep the first pick in memory when storage is blocked. */ }
   styles.addEventListener("click", e => {
     // Arrow keys preview via a programmatic click. Only a direct choice dismisses the tray.
     if (!e.isTrusted || !(e.target as Element).closest("button")) return;
@@ -301,19 +298,17 @@ export function initStudio(scene: BroskiScene, editor: PersonDebug) {
       styleToggle.focus({preventScroll:true});
       return;
     }
-    if (guidePicks && !visited.has(scene.styleId)) {
-      pickLook(e);
+    pickLook(e);
+  });
+  // Pick and the homepage ring share the one automatic opening. Edit in Pick always opens.
+  function pickLook(e: { detail: number }, always = false) {
+    if (!guidePick && !always) {
+      hidePop();
+      look.focus({preventScroll:true});
       return;
     }
-    hidePop();
-    look.focus({preventScroll:true});
-  });
-  // The homepage ring opens the editor too, so its picks count as the first one.
-  function pickLook(e: { detail: number }) {
-    if (guidePicks) {
-      visited.add(scene.styleId);
-      try { localStorage.setItem(pickKey, [...visited].join(",")); } catch { /* Tab only. */ }
-    }
+    guidePick = false;
+    try { localStorage.setItem(pickKey, "done"); } catch { /* Tab only. */ }
     openLook(e);
   }
   byId("lookedit").onclick = openLook;

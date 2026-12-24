@@ -181,7 +181,7 @@ export function initPerson(scene: BroskiScene): PersonDebug {
   hud.appendChild(el);
   // focus rings only for the keyboard: a pointer press marks the panel, a key press clears the mark
   el.addEventListener('pointerdown', () => { el.dataset.ptr = '1'; }, true); el.addEventListener('keydown', () => { delete el.dataset.ptr; }, true);
-  const edit = document.createElement("button"); edit.id = "personedit"; edit.type = "button"; edit.hidden = true; edit.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m4 16 12-12a2.8 2.8 0 0 1 4 4L8 20l-5 1zM14 6l4 4"/></svg>Customize your bot';
+  const edit = document.createElement("button"); edit.id = "personedit"; edit.type = "button"; edit.hidden = true; edit.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="m4 16 12-12a2.8 2.8 0 0 1 4 4L8 20l-5 1zM14 6l4 4"/></svg>Customize';
   hud.appendChild(edit);
   const $ = <T extends Element>(s: string): T => el.querySelector(s) as T;
   const tabsEl = $<HTMLElement>(".pc-tabs"), pane = $<HTMLElement>(".pc-pane"), focusEl = $<HTMLElement>(".pc-focus"), slotsEl = $<HTMLElement>(".pc-slots");

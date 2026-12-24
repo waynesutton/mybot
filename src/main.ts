@@ -882,7 +882,7 @@ initRing({
     if (portrait && !(portrait === STARTING_PORTRAIT && ownLook())) personEditor.wear(portrait, changes);
   },
   worn: ({ style, portrait, changes }) => style === scene.styleId && (!portrait || portrait === STARTING_PORTRAIT && ownLook() || personEditor.wears(portrait, changes)),
-  edit: keyboard => studio.pickLook({ detail: keyboard ? 0 : 1 }),
+  picked: (keyboard, edit) => studio.pickLook({ detail: keyboard ? 0 : 1 }, edit),
   ready: async style => {
     const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
     const late = performance.now() + 2500;

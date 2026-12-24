@@ -138,14 +138,30 @@ async function suite(w, h) {
   $("#looktray .on").focus(); key("ArrowRight"); await rested(); ok("arrows in the tray", name() === "Baymax" && doc.activeElement.dataset.style === "baymax", [name(), doc.activeElement.id]);
   key("Escape", $("#looktray .on")); await wait(60); ok("Escape closes the tray first", $("#looktray").hidden && doc.body.classList.contains("ring-on"));
   track().focus(); key("Enter");
-  ok("Enter opens Edit for the front bot", await until(() => win.broski.styleId === "baymax" && !$("#panel").inert && $("#ring").hidden) && !win.broski.covered && localStorage.getItem("broski-style") === "baymax");
+  ok("the first pick opens Edit for the front bot", await until(() => win.broski.styleId === "baymax" && !$("#panel").inert && $("#ring").hidden) && !win.broski.covered && localStorage.getItem("broski-style") === "baymax");
   ok("pictures are freed after the ring leaves", await until(() => [...doc.querySelectorAll(".ring-card canvas")].every(c => c.width === 0)));
   ok("no arrow after a pick", $("#pick-hint").hidden);
   ok("tray mark returns to the stage", $("#styles .on").dataset.style === "baymax");
   $("#panelclose").click();
 
+  const quiet = () => $("#panel").inert && !doc.body.classList.contains("panel-open") && doc.activeElement.id === "lookbtn";
+  const again = async target => { $("#lookbtn").click(); await wait(100); $("#lookcards").click(); await until(() => doc.body.classList.contains("ring-on")); await goTo(target); };
+  await again("Imani"); key("Enter"); await until(() => $("#ring").hidden, 9000);
+  ok("the next pick switches without Edit", quiet() && win.broskiPerson.wears("Imani"), [doc.activeElement.id]);
+
   await visit("/", { keep: true });
   await wait(300); ok("closed on the next visit", !$("#intro").open && !doc.body.classList.contains("ring-on"));
+  await again("Visor"); $("#ring-name").click(); await until(() => $("#ring").hidden, 9000);
+  ok("a pick after a reload stays quiet", quiet() && win.broski.styleId === "visor", [doc.activeElement.id]);
+  await again("Clay"); $("#lookbtn").click(); await wait(100); $("#lookedit").click(); await until(() => $("#ring").hidden, 9000);
+  ok("Edit in Pick still opens over the cards", !$("#panel").inert && win.broski.styleId === "clay");
+
+  await visit(); await skip(); await goTo("Iris"); key("Enter"); await until(() => $("#ring").hidden, 9000);
+  ok("choosing the default Iris counts as the first pick", !$("#panel").inert && win.broskiPerson.isOpen());
+  await visit(); await skip(); await wait(300); $("#ring-close").click(); await until(() => $("#ring").hidden);
+  ok("closing the cards is not a pick", $("#panel").inert && !localStorage.getItem("avatar-pick-editors"));
+  await visit("/", { keep: true }); await again("Lumi"); key("Enter"); await until(() => $("#ring").hidden, 9000);
+  ok("the first pick can come on a later visit", !$("#panel").inert && win.broski.styleId === "lumi", localStorage.getItem("avatar-pick-editors"));
   for (const path of ["/?style=clay", "/#memory", "/?call=invite"]) { await visit(path); await wait(150); ok("closed for " + path, !doc.body.classList.contains("ring-on")); }
 
   await visit(); await skip(); await wait(700);
@@ -188,7 +204,7 @@ async function suite(w, h) {
   await until(() => $(".ring-card canvas").width === 0);
   await cards2(); await rested(); ok("opens a second time, drawn", name() === "Clay" && await until(drawn, 9000), name());
   key("ArrowRight"); key("ArrowRight"); await rested(); key("Enter");
-  ok("a pick from the second visit lands in Edit", await until(() => win.broski.styleId === "feelings" && !$("#panel").inert && $("#ring").hidden), win.broski.styleId);
+  ok("Cards picks the front bot", await until(() => win.broski.styleId === "feelings" && $("#ring").hidden), win.broski.styleId);
   $("#panelclose").click(); await until(() => $(".ring-card canvas").width === 0);
   for (let i = 0; i < 4; i++) { await cards2(); await wait(40); key("Escape"); await wait(i % 2 ? 320 : 20); }
   await cards2(); await rested(); ok("quick open and close still ends with cards", name() === "Feelings" && await until(drawn, 9000) && !$("#ring").hidden, name());
