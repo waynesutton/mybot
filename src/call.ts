@@ -10,6 +10,7 @@ import { applyLookSnapshot, serializeLook } from "./share-look";
 import { createCallVisi } from "./call-visi";
 import { encodePerson } from "./person-params";
 import { silaParams } from "./sila";
+import { twoxParams } from "./twox";
 import { setAudioSession } from "./voice";
 
 export interface DuoBridge {
@@ -293,7 +294,7 @@ export function initCall(scene: BroskiScene, hub: CamHub, hooks: CallHooks): Cal
   const stageVisi = createCallVisi(scene);
   let selfVisi: ReturnType<typeof createCallVisi> | null = null;
   // The stage borrows these settings to draw a friend. Keep ours to send and to put back.
-  const settings = () => ({ person: scene.getPerson(), lumi: scene.lumiOptions, sila: scene.silaOptions });
+  const settings = () => ({ person: scene.getPerson(), lumi: scene.lumiOptions, sila: scene.silaOptions, twox: scene.twoxOptions });
   let mine = settings();
   let borrowed = false;
 
@@ -505,7 +506,7 @@ export function initCall(scene: BroskiScene, hub: CamHub, hooks: CallHooks): Cal
       if (friend) borrowed = true;
       else if (borrowed) {
         borrowed = false;
-        scene.setPerson(mine.person); scene.setLumi(mine.lumi); scene.setSila(mine.sila);
+        scene.setPerson(mine.person); scene.setLumi(mine.lumi); scene.setSila(mine.sila); scene.setTwox(mine.twox);
       }
       stageVisi(friend ? look : null);
       applyLookSnapshot(scene, look);
@@ -571,6 +572,7 @@ export function initCall(scene: BroskiScene, hub: CamHub, hooks: CallHooks): Cal
       if (id === "visi") hooks.shareVisi()?.(params);
       if (id === "lumi") { const { shape, colour, glow } = mine.lumi; params.set("shape", shape); params.set("colour", colour); params.set("edge", glow ? "on" : "off"); }
       if (id === "sila") silaParams(params, mine.sila);
+      if (id === "2x") twoxParams(params, mine.twox);
       myLook = params.toString() + (id === "person" ? "#p=" + encodePerson(mine.person) : "");
       if (selfScene) { applyLookSnapshot(selfScene, myLook); selfVisi?.(myLook); }
     }

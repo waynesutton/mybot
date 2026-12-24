@@ -126,7 +126,7 @@ const base = {...P.defaultPerson(),skin:9,age:30,shirt:0};
 const looks = [
   ...P.HAIR_STYLES.map((n,hair)=>["style "+n,{...base,hair}]),
   ...P.FACIAL_HAIR.slice(1).map((n,i)=>["facial hair "+n,{...base,hair:0,beard:i+1}]),
-  ...["","cap","beanie","helmet","hat"].flatMap((n,hat)=>n ? [22,28,32,36].map(hair=>[n+" on "+P.HAIR_STYLES[hair],{...base,hair,hat}]) : []),
+  ...["","cap","beanie","helmet","hat"].flatMap((n,hat)=>n ? [22,28,32,36,P.portraits.Sienna.hair].map(hair=>[n+" on "+P.HAIR_STYLES[hair],{...base,hair,hat}]) : []),
   ...["fade","buzz"].flatMap(id=>[["plain",0],["gray",P.SILVER_HIGHLIGHT],["honey",1]].map(([n,highlight])=>[id+" "+n,{...base,hair:P.HAIR_KEYS.indexOf(id),hairColor:0,highlight,age:60}])),
   ...[21,8,P.CUSTOM_HAIR].map(hairColor=>["color "+hairColor,{...base,hair:22,hairColor}]),
 ];

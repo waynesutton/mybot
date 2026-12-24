@@ -3,7 +3,7 @@ import { v } from "convex/values";
 import { cue } from "./roomCue";
 
 export const face = v.union(v.literal("auto"), v.literal("feelings"), v.literal("alloy"), v.literal("person"),
-  v.literal("visor"), v.literal("broski"), v.literal("clay"), v.literal("lumi"), v.literal("visi"), v.literal("sila"));
+  v.literal("visor"), v.literal("broski"), v.literal("clay"), v.literal("lumi"), v.literal("visi"), v.literal("sila"), v.literal("2x"));
 export const personal = {
   revision: v.number(), expires: v.number(), active: v.string(), enabled: v.boolean(), semantic: v.boolean(),
   profiles: v.array(v.object({ id: v.string(), name: v.string(), face })),

@@ -5,7 +5,7 @@ import { defaultVoice, type VoiceId } from "../shared/voices";
 const men = new Set(["Darius", "Theo", "Kofi", "Miles", "Leon", "Ezra", "Andre", "Malik", "Dev", "Ellis", "Sam"]);
 const others: Record<string, VoiceId> = {
   Mei: "jessica", Mina: "jessica", Hana: "jessica", Imani: "jessica", Nola: "jessica",
-  Iris: "laura", Amara: "laura", Jade: "laura", Robin: "laura",
+  Iris: "laura", Amara: "laura", Jade: "laura", Robin: "laura", Sienna: "laura",
   Zuri: "sarah", Nia: "sarah", Zola: "sarah", Mara: "sarah", Romy: "sarah",
   Tess: "matilda", Cora: "matilda", Inez: "matilda", June: "matilda", Simone: "matilda",
   Vera: "alice", Sylvie: "alice",

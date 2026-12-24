@@ -26,7 +26,6 @@ async function render(looks) {
   scene.debugPose = {yaw:0, pitch:0, roll:0};
   scene.bgOn = true;
   scene.setCamera(0,.03,5.6);
-  scene.setFeeling("warm");
 
   const size = 192;
   const sheet = document.createElement("canvas");
@@ -37,6 +36,8 @@ async function render(looks) {
   ctx.fillStyle = "#efeee7";
   ctx.fillRect(0,0,sheet.width,sheet.height);
   for (const [i,{name,params}] of looks.entries()) {
+    // Show Sienna's closed resting lips even in the small picker.
+    scene.setFeeling(name === "Sienna" ? "calm" : "warm");
     // The real mesh and hair rebuild together after the editor debounce.
     const builds = scene.personStats().builds;
     const changed = JSON.stringify(scene.getPerson())!==JSON.stringify(params);
@@ -66,7 +67,11 @@ async function render(looks) {
 const id = bear("open", new URL("/visi-license.txt",origin).href, "--id");
 try {
   const run = expr => bear("eval",id,expr);
-  const length = Number(run("("+render+")("+JSON.stringify(looks)+")"));
+  // The whole sheet can take longer than BrowserBear's 20-second command limit.
+  run("window.sheetReady=("+render+")("+JSON.stringify(looks)+"); true");
+  let length = 0;
+  for (let i=0; i<18 && !length; i++)
+    length = Number(run("Promise.race([sheetReady,new Promise(resolve=>setTimeout(()=>resolve(0),5000))])"));
   assert.ok(length>0, "Missing portrait data");
   let data = "";
   for (let pos=0; pos<length; pos+=70000)

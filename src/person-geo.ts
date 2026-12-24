@@ -507,6 +507,8 @@ function lensOutline(kind: number, n: number, sc: number): [number, number][] {
       case 1: x = 0.1 * ca; y = 0.1 * sa; break;
       case 2: { const p = 5; x = 0.118 * Math.sign(ca) * Math.abs(ca) ** (2 / p); y = 0.066 * Math.sign(sa) * Math.abs(sa) ** (2 / p); break; }
       case 3: { const p = 2.6; x = 0.112 * Math.sign(ca) * Math.abs(ca) ** (2 / p); y = 0.088 * Math.sign(sa) * Math.abs(sa) ** (2 / p); if (sa < 0) { y *= 1.18; x -= 0.03 * (-sa) * (ca < 0 ? 1 : 0.2); } y += 0.008; break; }
+      // A low oval with a slightly flatter brow and lifted outer hinges.
+      case 6: x = .154 * ca; y = .071 * sa * (1 + .23 * ca * ca) + .007 * ca; break;
     }
     out.push([x * sc, y * sc]);
   }
@@ -516,18 +518,18 @@ export interface GlassesMeshes { frame: PMesh; lens: PMesh }
 // Shared by the lens mesh and the realistic portrait's bridge fit.
 export const lensFront = (s: Pick<Shape, "ez" | "R">) => s.ez + s.R + 0.065;
 export function glassesMesh(s: Shape, kind: number): GlassesMeshes | null {
-  if (kind < 1 || kind > 5) return null;
+  if (kind < 1 || kind > 6) return null;
   const sc = Math.max(0.85, Math.min(1.25, s.R / 0.088)) * (kind === 4 ? 1.03 : 1), N = 72;
-  const acetate = kind === 4 || kind === 5;
-  const rf = kind === 2 ? 0.0075 : kind === 4 ? 0.015 : 0.011;
-  const zL = lensFront(s), y0 = s.ey + 0.005;
+  const acetate = kind === 4 || kind === 5 || kind === 6;
+  const rf = kind === 2 ? 0.0075 : kind === 4 ? 0.015 : kind === 6 ? .0095 : 0.011;
+  const zL = lensFront(s), y0 = s.ey + (kind === 6 ? -.003 : .005);
   const frames: PMesh[] = [], lenses: PMesh[] = [];
   const ol = lensOutline(kind, N, sc);
   // Leave room for a nose even when the eye size and spacing sliders
   // disagree. Keep the outer hinges in place and narrow the lenses evenly.
   const inner = Math.max(...ol.map(([x]) => -x));
   const shift = Math.max(0, inner + 0.034 + rf - s.ex) / 2;
-  const by = y0 + (kind === 3 ? 0.035 : acetate ? 0.04 : 0.025);
+  const by = y0 + (kind === 6 ? .015 : kind === 3 ? 0.035 : acetate ? 0.04 : 0.025);
   let bx = 0, bz = 0, outerPt: V3 = [0, 0, 0];
   for (const side of [-1, 1]) {
     const cx = side * (s.ex + shift);
@@ -566,6 +568,7 @@ export function glassesMesh(s: Shape, kind: number): GlassesMeshes | null {
       lg.nor[i * 3] = 2 * curvature * (x - cx * .4) + .05 * side + .6 * dx;
       lg.nor[i * 3 + 1] = dy * 1.2; lg.nor[i * 3 + 2] = 1;
       lg.aux[i * 4] = 1; lg.aux[i * 4 + 1] = t; lg.aux[i * 4 + 2] = dy;
+      lg.aux[i * 4 + 3] = kind === 6 ? 1 : 0;
     }
     lenses.push(gridMesh(lg, side < 0));
   }

@@ -20,6 +20,8 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - Talk and Call mode no longer hold Delighted as a waiting face (Talk starts in calm and relaxes delighted replies to warm once speech ends; Call clears Delighted while waiting and stops live camera smiles from saving into your resting look). People Delighted now uses a softer candid smile with clear lower-lid smiling eyes and smoother cheeks. See [People lips, teeth and smiles](prds/people-lips-and-teeth.md#sixth-pass).
 
 ### Added
+- Pick has a new bot, 2x: a home robot in a knit suit with camera lenses for eyes and ear rings that light up when it speaks. Choose from eight knit colors, a knit or black glass face and three ear ring lights in Edit → Look. See [2x](prds/2x.md).
+- [Sienna](prds/people-sienna.md) joins People with copper curls, black oval glasses and a calm, closed mouth. You can use **Layered curls** and **Oval** glasses on any portrait.
 - Act has **Still** for every bot. It stops swaying, breathing and glancing around, and starts on if your device asks for reduced motion. **Lean in** brings the bot closer for a moment. Say “lean in” in Talk or tap it in Act. See [Shared movement](prds/shared-movement.md).
 - Pick has **Cards**, which opens the homepage ring again on the bot you have on, without the film. An edited People look is safe when you pick the People card. See [Homepage ring](prds/homepage-ring.md#open-the-cards-again).
 - Moods has **Amazed** and **Indignant**. People can also puff out their cheeks: pick **Puff cheeks** in Act or say “puff out your cheeks” in Talk. See [New expressions](prds/people-expressions.md).

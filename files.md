@@ -1,4 +1,6 @@
 # files.md
+- [2x](prds/2x.md) covers the knit robot. `src/twox.ts` holds its options, colors, motion and meshes, and the `src/twox-*.glsl` shaders draw the knit, glass, lenses and ear rings. `scripts/twox-test.mjs` checks it on desktop and phone sizes.
+- [Sienna](prds/people-sienna.md) covers the portrait in `src/person-params.ts`, layered curls in `src/person-coils.ts` and oval frames and reflections in `src/person-geo.ts` and `src/person-gl.ts`. `scripts/people-portrait-test.mjs` checks her resting mouth before and after speech.
 - [Homepage ring](prds/homepage-ring.md) covers the bot cards after the film and in Pick → Cards, in `src/ring.ts`. `scripts/ring-cards.mjs` renders the pictures in `public/ring` and `scripts/ring-test.mjs` checks the ring at five screen sizes.
 - [Breathing in Act](prds/breathing.md) covers the Light, Mid and Heavy breathing model in `src/breath.ts`, engine layering in `src/engine.ts`, chest/shoulder/nostril deformation in `src/person-real-shaders.ts` and `src/person-real.ts`, and the Act controls in `src/main.ts` and `src/studio.css`. Checks live in `scripts/breath-test.mjs`.
 - [Quiff, earrings and Romy](prds/people-quiff-and-earrings.md) covers the swept-up cut in `src/person-hair.ts` and `src/person-real.ts`, and the earrings in `src/person-earrings.ts`. `scripts/people-quiff-test.mjs` checks both.

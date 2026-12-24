@@ -646,7 +646,7 @@ function makeUnder(style: string, R: () => number) {
 }
 type Under = ReturnType<typeof makeUnder>;
 // The tie and bun stay pinned. Only the loose temple curls can move.
-const SWAY_AMT: Record<string, number> = { bald: 0, buzz: 0, short: .085, curly: .12, bob: .85, long: .96, waves: 1, ponytail: 1, bun: .26, fade: 0, coils: .075, shag: .59, swept: .66, cascade: 1, pixie: .24, quiff: .2, tucked: .79, lowpony: .87, lowbun: .33, shortfro: .05, afro: .17, roundfro: .15, pickfro: .24, sidefro: .20, cornfro: .16, puff: .22, hightop: .05, tapered: .12, crop: 0, waves360: 0, twistout: .62, blowout: .52, cornrows: .6, boxbraids: .8, locs: .72, fringe: .94, blunt: .84, sleek: .9, silk: .94 };
+const SWAY_AMT: Record<string, number> = { bald: 0, buzz: 0, short: .085, curly: .12, bob: .85, long: .96, waves: 1, ponytail: 1, bun: .26, fade: 0, coils: .075, shag: .59, swept: .66, cascade: 1, pixie: .24, quiff: .2, tucked: .79, lowpony: .87, lowbun: .33, shortfro: .05, afro: .17, roundfro: .15, pickfro: .24, sidefro: .20, cornfro: .16, puff: .22, hightop: .05, tapered: .12, crop: 0, waves360: 0, twistout: .62, blowout: .52, layered: .36, cornrows: .6, boxbraids: .8, locs: .72, fringe: .94, blunt: .84, sleek: .9, silk: .94 };
 // How the skin under each cut is painted: bare, full, stubble, faded, faded under coils, or parted for braids.
 const SCALP_PAINT: Record<string, number> = { bald: 0, buzz: 2, fade: 3, coils: 4, hightop: 3, tapered: 3, waves360: 3, shortfro: 2, crop: 2, quiff: 2, cornrows: 5, cornfro: 5, boxbraids: 5, locs: 5 };
 const motion = hairMotion();

@@ -3,6 +3,7 @@ import { neckBase, neckPose, skullBase } from "./neck";
 import { createBaymax } from "./baymax";
 import { LUMI_RADIUS, LUMI_Y, LumiMotion, createLumi, type LumiOptions } from "./lumi";
 import { SILA_DUO_ROOM, SILA_FIELD, SILA_ROOM, SilaMotion, createSila, type SilaOptions } from "./sila";
+import { TwoxMotion, createTwox, type TwoxOptions } from "./twox";
 import { Spring } from "./spring";
 import { TalkMotion, liveliness } from "./talk-motion";
 import VISOR_FS from "./visor.frag.glsl?raw";
@@ -39,7 +40,7 @@ export type GestureId = "angry" | "blink" | "doubleBlink" | "winkLeft" | "winkRi
 export const PEOPLE_ACTIONS: GestureId[] = ["tongueOut", "tonguePlayful", "pucker", "puffCheeks"];
 const armGesture = (g: GestureId): g is ArmGesture => BAYMAX_ACTIONS.some(action => action.id === g);
 
-export type StyleId = "broski" | "visi" | "alloy" | "orb" | "clay" | "feelings" | "joystick" | "person" | "visor" | "baymax" | "lumi" | "sila";
+export type StyleId = "broski" | "visi" | "alloy" | "orb" | "clay" | "feelings" | "joystick" | "person" | "visor" | "baymax" | "lumi" | "sila" | "2x";
 /** 1.12.0: assistant / web / chat states (sticky, looping, combine with feelings). */
 export type AssistState = "loading" | "searching" | "thinking" | "enter" | "listening" | "speaking" | "typing" | "reading" | "done" | "error" | "offline" | "waiting";
 export const ASSIST_STATES: { id: AssistState; label: string; caption: string }[] = [
@@ -187,6 +188,11 @@ STYLES.push({ id: "sila", name: "Sila", bodyMode: "3d",
   blurb: "A voice made of light. Spikes rise from a mirror floor with every word and fall back when it stops.",
   colors: { ...STYLES[0].colors, eye: "#d9faff", glow: "#1a99ff", bg: "#05080f" },
   nums: { dark: 1, glowAmt: 0.75 } });
+
+STYLES.push({ id: "2x", name: "2x", bodyMode: "3d",
+  blurb: "A home robot in a knit suit. Two camera eyes, no mouth, and ear rings that light up as it talks.",
+  colors: { ...STYLES[0].colors, eye: "#ffffff", bg: "#e9e8e4" },
+  nums: { glowAmt: 0 } });
 
 // Feeling looks: read off Josh Kim's "ten feelings" still; colours and eye shapes are approximations.
 const FEEL: Record<FeelingId, { stops: string[]; nums: Partial<Record<NumKey, number>> }> = {
@@ -1050,6 +1056,8 @@ export class BroskiScene {
   private lumiMotion = new LumiMotion();
   private sila?: ReturnType<typeof createSila>;
   private silaMotion = new SilaMotion();
+  private twox?: ReturnType<typeof createTwox>;
+  private twoxMotion = new TwoxMotion();
   private arms = armSprings();
   private fullFigure = false;
   private figureMix = 0;
@@ -1100,7 +1108,7 @@ export class BroskiScene {
   get mouthOn(): boolean { return !this.faceless && (this.isPortrait || this.mouthPreference); }
   get fixedMouth(): boolean { return this.isPortrait || this.faceless; }
   /** Styles that show speech as light instead of a mouth. */
-  private get faceless(): boolean { return this.styleId === "baymax" || this.styleId === "sila"; }
+  private get faceless(): boolean { return this.styleId === "baymax" || this.styleId === "sila" || this.styleId === "2x"; }
   material = { layer: 0, previous: 0, start: 0, parts: 0, meshReveal: 1 };
   portraitLight?: import("./portrait-light").PortraitLight;
   setMaterial(layer: number, sweep = false, parts = 0): void {
@@ -1265,6 +1273,12 @@ export class BroskiScene {
     this.onChange?.();
   }
   silaState() { return this.silaMotion.state(); }
+  get twoxOptions(): TwoxOptions { return { ...this.twoxMotion.options }; }
+  setTwox(options: Partial<TwoxOptions>): void {
+    this.twoxMotion.options = { ...this.twoxMotion.options, ...options };
+    this.onChange?.();
+  }
+  twoxState() { return this.twoxMotion.state(); }
   /** 0..1 loudness of the person speaking, from the open microphone. */
   private micLevel = 0;
   setMicLevel(level: number): void { this.micLevel = Math.max(0, Math.min(1, level)); }
@@ -1320,6 +1334,7 @@ export class BroskiScene {
         this.syncView();
       }
       if (id === "lumi") this.lumiMotion.entrance(this.reducedMotion.matches || this.debugStill);
+      if (id === "2x") this.twoxMotion.entrance();
     }
     if (id === "sila" && (this.styleId !== id || this.debugStill)) this.silaMotion.entrance(this.reducedMotion.matches || this.debugStill);
     if (this.styleId === "baymax" && id !== this.styleId) {
@@ -2298,6 +2313,10 @@ export class BroskiScene {
       this.lumiMotion.step(dt, { mood: this.moodTone(), lift: p.lift, eyeScale: p.eyeScale * (1 + (fc.eyeScale - 1) * fw), squint: p.squint,
         droop: fc.droop * fw, mouth: this.fx.mouthOpen, state: this.assist, asleep: this.asleep, still, reduced: this.reducedMotion.matches });
     }
+    if (this.styleId === "2x") {
+      this.twoxMotion.step(dt, { tone: this.moodTone(), voice: this.voiceLevel ?? (this.isTalking() ? this.fx.mouthOpen : this.track?.jaw ?? 0),
+        mic: this.assist === "listening" ? this.micLevel : 0, state: this.assist, asleep: this.asleep, still: still || this.reducedMotion.matches });
+    }
     if (this.styleId === "sila") {
       const dancing = this.clips.find(c => time >= c.start && PARTY_ACTIONS.some(a => a.id === c.g));
       const bpm = PARTY_ACTIONS.find(a => a.id === dancing?.g)?.bpm ?? 0;
@@ -2588,6 +2607,16 @@ export class BroskiScene {
       const draw = this.sila ??= createSila(gl, (vs, fs) => new Prog(gl, vs, fs));
       draw({ vp, eye: eyePos, look: this.silaMotion.frame(), room: duo?.layout === "laptop" ? SILA_DUO_ROOM : SILA_ROOM,
         open: this.bgOn, parts: this.material.parts, mask: this.debugMask });
+    } else if (this.styleId === "2x") {
+      const draw = this.twox ??= createTwox(gl, (vs, fs) => new Prog(gl, vs, fs));
+      const face = this.faceCur, FX = this.fx, w = this.fw;
+      const mix = (base: number, f: number): number => base + (f - base) * face.w;
+      const size = p.eyeScale * mix(1, face.eyeScale), wide = (x: number, y: number): number => size * (mix(1, x) + mix(1, y)) / 2;
+      draw({ vp, model, body: bodyM, eye: eyePos, pivot, look: this.twoxMotion.frame(), pose: p,
+        blink: [p.blinkL, p.blinkR], size: [wide(face.elw, face.elh), wide(face.erw, face.erh)],
+        smile: Math.max(p.smile, ((w.mouthSmileLeft ?? 0) + (w.mouthSmileRight ?? 0)) / 2), squint: p.squint,
+        halfMoon: mix(0, face.halfMoon), lidTop: mix(0, face.lidTop), brow: mix(0, face.brow), droop: face.droop * face.w, slant: mix(0, face.slant),
+        gaze: p.eye, tint: FX.tint, angle: FX.ringA, dim: FX.dim, parts: this.material.parts, mask: this.debugMask });
     } else if (this.styleId === "visi") {
       gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
       (this.guestVisi ?? this.visi)?.(useFbo ? rw : W, useFbo ? rh : H, this.voiceLevel, this.fx, p, F);

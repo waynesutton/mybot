@@ -100,7 +100,7 @@ async function measure(look, tones) {
   return results;
 }
 
-function controls(names) {
+async function controls(names) {
   const ui = window.broskiPerson;
   ui.open();
   ui.tab("skin");
@@ -108,6 +108,24 @@ function controls(names) {
   click(".pc-gallery");
   const gallery = document.querySelector("#portraits");
   if (!gallery.offsetHeight || gallery.children.length !== names.length) throw Error("Portrait gallery");
+  // Switching from parted lips should leave Sienna closed at rest, but free to speak.
+  const scene = window.broski;
+  const jaw = seconds => {
+    scene.debugAdvance(seconds);
+    scene.pump();
+    return scene.faceWeights().jawOpen;
+  };
+  scene.setFeeling("calm");
+  click('[data-portrait="Robin"]');
+  if (jaw(2) < .01) throw Error("Expected parted lips on Robin");
+  click('[data-portrait="Sienna"]');
+  const builds = scene.personStats().builds;
+  scene.pump();
+  for (let i=0; i<80 && scene.personStats().builds===builds; i++) await new Promise(r=>setTimeout(r,35));
+  if (scene.personStats().builds===builds || ui.get().lipsApart || jaw(2) > .01) throw Error("Sienna at rest");
+  if (!scene.previewSpeech()) throw Error("Speech preview unavailable");
+  const peak = Math.max(...Array.from({length:12}, () => jaw(.15)));
+  if (!(peak > .1 && jaw(5) < .01)) throw Error("Sienna after speech");
   const links = names.map(name => {
     click('[data-portrait="'+name+'"]');
     if (gallery.querySelector('[aria-pressed=true]')?.dataset.portrait !== name) throw Error("Portrait selection");
@@ -116,7 +134,6 @@ function controls(names) {
   ui.tab("mouth");
   if (!gallery.hidden) throw Error("Gallery should close on feature selection");
   // Changing the smile must leave live tracking and speech alone.
-  const scene = window.broski;
   scene.setTracking({yaw:0, pitch:0, roll:0, blinkL:0, blinkR:0, jaw:.3});
   click('[data-key=smile] [data-v="2"]');
   if (scene.activeGestures().includes("smile")) throw Error("Smile interrupted Copy face");

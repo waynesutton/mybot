@@ -50,7 +50,7 @@ async function check() {
   return JSON.stringify({ id, ...out });
 }
 
-const styles = ["broski", "visi", "clay", "feelings", "alloy", "joystick", "person", "visor", "baymax", "lumi", "sila"];
+const styles = ["broski", "visi", "clay", "feelings", "alloy", "joystick", "person", "visor", "baymax", "lumi", "sila", "2x"];
 const failed = [];
 async function one(style) {
   const id = await bear("open", origin + "/?style=" + style, "--id");

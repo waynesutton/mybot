@@ -404,6 +404,12 @@ void main(){
     vec3 tint = lin(uTintL.rgb) * mix(.28,.37-.24*shade,dark);
     col = tint + SKY * (.009 + .014*r.y + .25*fresnel + mix(.76,.058,dark)*box);
     alpha = sat(uTintL.a + dark*(shade-.5)*.10 + .6*fresnel + .145*box);
+    // The clear oval lenses catch a cool window reflection above the pupils.
+    if (vAux.w > .5 && uTintL.a < .1) {
+      float pane = (1.-smoothstep(.025,.135,abs(r.y-.10+.052*r.x))) * smoothstep(.54,.96,r.z);
+      col = mix(col,vec3(.025,.38,1.35) + box*.6,pane);
+      alpha = sat(alpha + .32*pane);
+    }
   } else if (uMat == 8) {
     vec3 tint = vec3(0.85, 0.55, 0.18);
     float tA = 0.45;

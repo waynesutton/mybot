@@ -27,6 +27,9 @@ const hairline = (hair, edges=0) => look("Miles", { hair, hairColor:10, beard:0,
 // at is the point to centre, in the unmagnified frame: -1 to 1 from the
 // left and bottom edges.
 export const views = {
+  "sienna-portrait": { person: look("Sienna"), yaw: 0, zoom: 1.55, at: [0, .17] },
+  "sienna-curls": { person: look("Sienna"), yaw: -.22, zoom: 5, at: [.276, .18] },
+  "sienna-glasses": { person: look("Sienna"), yaw: 0, zoom: 3.65, at: [0, .043] },
   "curly-ear": { person: hairline(7), yaw: -1.49, zoom: 7.45, at: [-.043, .059] },
   "picked-out-forehead": { person: hairline(24,77), yaw: -.73, zoom: 5.35, at: [-.025, .20] },
   "cropped-coils-nape": { person: hairline(30), yaw: 1.75, zoom: 5.15, at: [.119, -.071] },

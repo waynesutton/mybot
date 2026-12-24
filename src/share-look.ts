@@ -1,6 +1,7 @@
 import { COLOR_KEYS, FEELINGS, STYLES, SWATCHES, type AvatarScene, type StyleId } from "./engine";
 import { readLumi } from "./lumi";
 import { readSila, silaParams } from "./sila";
+import { readTwox, twoxParams } from "./twox";
 import { decodePerson, encodePerson } from "./person-params";
 import type { BgLayer } from "./backgrounds";
 
@@ -44,6 +45,7 @@ export function applyLook(scene: AvatarScene, params: URLSearchParams): void {
     scene.setLumi(readLumi({ shape: params.get("shape"), colour: params.get("colour"), glow: glow === "on" ? true : glow === "off" ? false : undefined }));
   }
   if (scene.styleId === "sila") scene.setSila(readSila(Object.fromEntries(params)));
+  if (scene.styleId === "2x") scene.setTwox(readTwox(Object.fromEntries(params)));
   if (params.get("view") === "full") scene.showBody(true);
   const mouth = params.get("mouth");
   if (!scene.fixedMouth && (mouth === "on" || mouth === "off")) scene.setMouth(mouth === "on");
@@ -98,6 +100,7 @@ function lookUrl(scene: AvatarScene, bg: BgLayer, embed: boolean, shareVisi: Sha
     params.set("shape", shape); params.set("colour", colour); params.set("edge", glow ? "on" : "off");
   }
   if (scene.styleId === "sila") silaParams(params, scene.silaOptions);
+  if (scene.styleId === "2x") twoxParams(params, scene.twoxOptions);
 
   finishParams(scene, params);
   return url;
@@ -127,6 +130,7 @@ export function serializeLook(scene: AvatarScene, shareVisi?: ShareVisi): string
     params.set("shape", shape); params.set("colour", colour); params.set("edge", glow ? "on" : "off");
   }
   if (scene.styleId === "sila") silaParams(params, scene.silaOptions);
+  if (scene.styleId === "2x") twoxParams(params, scene.twoxOptions);
   finishParams(scene, params);
   const person = scene.styleId === "person" ? encodePerson(scene.getPerson()) : "";
   return person ? params.toString() + "#p=" + person : params.toString();

@@ -212,6 +212,21 @@ export const COIL_STYLES: Record<string, CoilStyle> = {
     paint: [...many(4, { pattern: "ringlet", width: 11.8, height: 34, curl: 3.5, hairs: 190 }), ...many(2, { pattern: "ringlet", width: 9.8, height: 28, curl: 2.8, hairs: 130 }), ...many(2, { pattern: "wisp", width: 16, height: 16, curl: 2.6, hairs: 80 })],
     lumps: [{ cell: .026, depth: .007 }], stray: { count: 1100, length: .018, curl: .0030 }, core: .024, under: true,
     shape: fall([0,.176,-.018], a => { const k = ease(.42,1.0,a), b = ease(1.7,2.9,a); return [mix(.105*sin(a), .130*Math.cos(b*PI/2)+.02*b*sin(a), k), mix(.060, -.092-.018*b, k), mix(.112*Math.cos(a*.8), .026-.160*sin(b*PI/2), k)]; }, .94) },
+  // Short ringlets break through the finer coils. The fringe parts just
+  // above the brows, then drops past the temples towards the jaw.
+  layered: { kind: "volume", tufts: { count: 5900, size: .023, layers: TUFTS, wisps: WISPS },
+    flow: [{ count: 1250, length: .060, width: .008, layers: [8,11], lift: .007, rope: true }],
+    paint: [...tufts(23, 2.55, 155), ...many(3, { pattern: "ringlet", width: 8, height: 30, curl: 2.7, hairs: 30 })],
+    lumps: [{ cell: .041, depth: .015 }, { cell: .013, depth: .006 }],
+    stray: { count: 2150, length: .022, curl: .0031 }, core: .015, under: true,
+    shape: spot => {
+      const a = abs(spot.az), temple = ease(.34,.91,a);
+      const fringe = 1.20 + .15*ease(.04,.35,a) + .04*sin(spot.az*9);
+      const p = ball([0,.031,-.012], [.163,.146,.134], [mix(fringe,2.31,temple),2.31,2.53])(spot);
+      // Give the sides more weight below eye level and soften the lower edge.
+      p[0] *= 1 + .10*ease(.065,-.060,p[1]);
+      return p;
+    } },
   // Curls kept on top, faded below.
   tapered: { kind: "volume", tufts: { count: 3300, size: .0170, layers: TUFTS, wisps: WISPS }, flow: [{ count: 420, length: .034, width: .0085, layers: [8,10], lift: .012, rope: true }],
     paint: [...tufts(17, 2.9, 150), ...many(2, { pattern: "ringlet", width: 9.2, height: 30, curl: 2.5, hairs: 170 })], lumps: [{ cell: .021, depth: .0075 }],

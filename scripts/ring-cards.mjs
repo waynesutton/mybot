@@ -22,6 +22,7 @@ const cards = {
   // Sila paints her own room, so she keeps one opaque view. Catch her mid-sentence, when she is tallest.
   sila: { crop: [1, 0, 0], wait: 3600, room: true },
   visor: { crop: [1.24, 32, 0] }, baymax: { crop: [1.2, 98, 20], wait: 1500 },
+  "2x": { crop: [1.24, 32, 0] },
 };
 // Where each angle sits in the sheet, in its own frame size. Keep this in step with SHEET in src/ring.ts.
 const places = { 4: [0, 0], 5: [1, 0], 7: [2, 0], 8: [3, 0], 1: [0, 1], 11: [1, 1],
@@ -82,10 +83,10 @@ async function render(list, places) {
 }
 
 const server = await preview({
-  configFile: false, build: { outDir: "dist" }, preview: { host: "127.0.0.1", port: 0 },
+  configFile: false, build: { outDir: process.env.DIST ?? "dist" }, preview: { host: "127.0.0.1", port: 0 },
   plugins: [{ name: "ring-out", configurePreviewServer(app) {
     app.middlewares.use((req, res, next) => {
-      const name = req.url.match(/^\/ring-out\/([a-z]+(?:-turn)?\.webp)$/)?.[1];
+      const name = req.url.match(/^\/ring-out\/([a-z0-9]+(?:-turn)?\.webp)$/)?.[1];
       if (!name || req.method !== "PUT") return next();
       const parts = [];
       req.on("data", part => parts.push(part)).on("end", () => {

@@ -17,6 +17,7 @@ import type { AssistState, BreathLevel } from "./engine";
 import { initEmote } from "./emote";
 import { readLumi, type LumiOptions } from "./lumi";
 import { readSila, type SilaOptions } from "./sila";
+import { readTwox, type TwoxOptions } from "./twox";
 import { initLive } from "./live";
 import { initScope } from "./scope";
 import { initToast, toast } from "./modes";
@@ -78,6 +79,8 @@ const LUMI_KEY = "broski-lumi";
 try { scene.setLumi(readLumi(JSON.parse(localStorage.getItem(LUMI_KEY) ?? "{}") ?? {})); } catch { /* storage blocked or damaged */ }
 const SILA_KEY = "broski-sila";
 try { scene.setSila(readSila(JSON.parse(localStorage.getItem(SILA_KEY) ?? "{}") ?? {})); } catch { /* storage blocked or damaged */ }
+const TWOX_KEY = "broski-2x";
+try { scene.setTwox(readTwox(JSON.parse(localStorage.getItem(TWOX_KEY) ?? "{}") ?? {})); } catch { /* storage blocked or damaged */ }
 const initial = initialStyle();
 if (scene.savedStyle !== initial) scene.setStyle(initial);
 const moodColour = $("mood-colour"), orbColour = $("orb-colour");
@@ -106,7 +109,7 @@ for (const s of SWATCHES) {
   $("swatches").appendChild(b);
 }
 const styleBtns = new Map<StyleId, HTMLButtonElement>();
-const railOrder: StyleId[] = ["broski", "visi", "lumi", "person", "clay", "feelings", "sila", "visor", "baymax"];
+const railOrder: StyleId[] = ["broski", "visi", "lumi", "person", "clay", "feelings", "sila", "visor", "baymax", "2x"];
 // Still a full style for links, saved looks, voice, Duo and calls. The quick tray leaves it to the editor.
 const editorOnly: StyleId[] = ["alloy"];
 const allStyles = [...railOrder, ...editorOnly];
@@ -135,6 +138,11 @@ function chooseSila(options: Partial<SilaOptions>): void {
   try { localStorage.setItem(SILA_KEY, JSON.stringify(scene.silaOptions)); } catch { /* storage blocked */ }
 }
 for (const b of silaChoices) b.onclick = () => chooseSila(readSila(b.dataset));
+const twoxChoices = document.querySelectorAll<HTMLButtonElement>("#twox-options button");
+for (const b of twoxChoices) b.onclick = () => {
+  scene.setTwox(readTwox(b.dataset));
+  try { localStorage.setItem(TWOX_KEY, JSON.stringify(scene.twoxOptions)); } catch { /* storage blocked */ }
+};
 $("lumi-spin").onclick = () => fire("spin");
 for (const s of RAIL) {
   const b = document.createElement("button"); b.textContent = s.id === "person" ? "People" : s.name; b.dataset.style = s.id;
@@ -238,7 +246,8 @@ function syncControls(): void {
   const baymax = scene.styleId === "baymax";
   const lumi = scene.styleId === "lumi";
   const sila = scene.styleId === "sila";
-  $("surface-controls").hidden = !panel.hidden || scene.isPortrait || visor || baymax || lumi || sila;
+  const twox = scene.styleId === "2x";
+  $("surface-controls").hidden = !panel.hidden || scene.isPortrait || visor || baymax || lumi || sila || twox;
   $("gloss-finish").hidden = scene.styleId !== "broski";
   for (const b of finishes) b.setAttribute("aria-pressed", String((b.dataset.finish === "flat") === scene.flatOn));
   $("lumi-options").hidden = !lumi;
@@ -258,6 +267,14 @@ function syncControls(): void {
       b.setAttribute("aria-pressed", String(choice[key] === picked[key]));
       // The waves are light on the walls, so they need a chamber to land on.
       if (key === "waves") b.disabled = picked.chamber === "off";
+    }
+  }
+  $("twox-options").hidden = !twox;
+  if (twox) {
+    const picked = scene.twoxOptions;
+    for (const b of twoxChoices) {
+      const choice = readTwox(b.dataset), key = Object.keys(choice)[0] as keyof TwoxOptions;
+      b.setAttribute("aria-pressed", String(choice[key] === picked[key]));
     }
   }
   for (const {row, body} of baymaxRows) {
@@ -792,6 +809,7 @@ function syncMouth(): void {
   $("mouthnote").hidden = !fixed;
   if (fixed) $("mouthnote").textContent = scene.styleId === "baymax" ? "Baymax’s chest lights up when speaking." :
     scene.styleId === "sila" ? "Sila speaks in light, so it has no mouth." :
+    scene.styleId === "2x" ? "2x has no mouth. Its ear rings light up when speaking." :
     scene.styleId === "alloy" ? "Alloy always shows the mouth." : "People always shows the mouth.";
   mouthBtn.title = fixed ? $("mouthnote").textContent! : "Show or hide the mouth";
   mouthBtn.setAttribute("aria-pressed", String(scene.mouthOn)); mouthBtn.classList.toggle("on", scene.mouthOn); }

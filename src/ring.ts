@@ -27,6 +27,7 @@ export const CARDS: Card[] = [
   { id: "sila", style: "sila", name: "Sila", color: "#060a13", still: true, inside: true },
   { id: "visor", style: "visor", name: "Visor", color: "#d3d8df" },
   { id: "baymax", style: "baymax", name: "Baymax", color: "#ad1024" },
+  { id: "2x", style: "2x", name: "2x", color: "#9db0c4" },
 ];
 // Column, row and half size of each head angle in <id>-turn.webp. Written by scripts/ring-cards.mjs.
 const SHEET: Record<number, [number, number, boolean?]> = {

@@ -206,7 +206,7 @@ Show one bot per card with only its name below. Use the pale stage `#eef0f2`, a 
 
 Keep Pick, Move, Moods, Act, Talk, Call, Scope, Copy face, Edit and Hide in that order on desktop. On phones keep Pick, Moods, Act, Talk, Call, More and Hide. Put Edit, Move, Tilt, Scope, Copy face, Demo, Reset and About in More where supported. Keep Show controls and Fit view reachable when needed.
 
-Keep all nine avatar names visible in Pick. Put Cards first, on a dark tile, and Edit look or Edit People last. Use one row on desktop and rows of six at 710 px and below. Frame the selected portrait and bold its name. When the keyboard focus ring surrounds that button, omit the inner frame.
+Keep all ten avatar names visible in Pick. Put Cards first, on a dark tile, and Edit look or Edit People last. Use one row on desktop and rows of six at 710 px and below. Frame the selected portrait and bold its name. When the keyboard focus ring surrounds that button, omit the inner frame.
 
 Show all 23 moods on open. Keep Angry in Moods and the temporary Scowl in Act. Give the chosen mood a neutral outline and use a dark fill for a playing action. Keep Stop within reach in both trays.
 

@@ -7,8 +7,8 @@ export const P_DEFS = [
   ["eyeColor", 10, 0], ["eyeSize", 100, 50], ["eyeSpacing", 100, 50], ["iris", 100, 50], ["eyeShape", 2, 0],
   ["brow", 5, 1], ["browColor", 32, 0], ["browThick", 100, 50], ["browHeight", 100, 50],
   ["noseSize", 100, 45], ["noseWidth", 100, 50], ["mouthWidth", 100, 50], ["lips", 100, 50], ["lipColor", 23, 0],
-  ["hair", 38, 2], ["hairColor", 32, 2], ["highlight", 10, 0],
-  ["glasses", 5, 0], ["frame", 7, 0], ["tint", 5, 0],
+  ["hair", 39, 2], ["hairColor", 32, 2], ["highlight", 10, 0],
+  ["glasses", 6, 0], ["frame", 7, 0], ["tint", 5, 0],
   ["hat", 4, 0], ["hatColor", 7, 0],
   ["age", 100, 35],
   ["shoulders", 100, 50], ["shirt", 9, 7],
@@ -98,7 +98,7 @@ export function randomPerson(rnd: () => number = Math.random): PersonParams {
   if (o.lipColor) { r("lipFinish"); o.lipLiner = rnd() < 0.25 ? Math.round(25 + rnd() * 45) : 0; }
   if (rnd() < 0.24) { r("beard", 1); r("beardLength", 20, 85); r("beardCurl", 10 + 4 * o.skin, 50 + 4 * o.skin); r("beardFullness", 35, 95); }
   r("ridge", 24, 76); r("bridge", 20, 80); r("jawAngle", 18, 82);
-  o.glasses = rnd() < 0.4 ? 1 + Math.floor(rnd() * 5) : 0; r("frame"); o.tint = o.glasses === 4 ? 1 + Math.floor(rnd() * 5) : 0;
+  o.glasses = rnd() < 0.4 ? 1 + Math.floor(rnd() * MAX.glasses) : 0; r("frame"); o.tint = o.glasses === 4 ? 1 + Math.floor(rnd() * 5) : 0;
   o.hat = rnd() < 0.3 ? 1 + Math.floor(rnd() * 4) : 0; r("hatColor");
   r("age", MIN_AGE, 95); r("shirt");
   if (o.age > 75 && rnd() < 0.6) o.hairColor = 9;
@@ -181,12 +181,12 @@ export const SHIRT = ["#f1efe9", "#9a9ca1", "#2a2a2d", "#26324f", "#c43d34", "#d
 export const SHIRT_NAMES = ["White", "Grey", "Black", "Navy", "Red", "Mustard", "Forest", "Sky", "Lavender", "Coral"];
 export const HAIR_STYLES = ["Bald", "Buzz", "Short", "Bob", "Long", "Ponytail", "Bun", "Curly", "Waves", "Low fade", "Coil fade", "Shag", "Side part", "Cascade", "Pixie", "Tucked", "Low pony", "Low bun", "Long fringe", "Blunt fringe", "Sleek fringe",
   "Short afro", "Afro", "Round afro", "Picked-out afro", "Side-part afro", "Cornrows and afro", "Afro puff", "High-top fade", "Tapered curls", "Cropped coils", "360 waves",
-  "Twist-out", "Blowout", "Silk press", "Cornrows", "Box braids", "Locs", "Quiff"];
+  "Twist-out", "Blowout", "Silk press", "Cornrows", "Box braids", "Locs", "Quiff", "Layered curls"];
 /** The renderer's name for each style, in the same order. */
 export const HAIR_KEYS = ["bald", "buzz", "short", "bob", "long", "ponytail", "bun", "curly", "waves", "fade", "coils", "shag", "swept", "cascade", "pixie", "tucked", "lowpony", "lowbun", "fringe", "blunt", "sleek",
-  "shortfro", "afro", "roundfro", "pickfro", "sidefro", "cornfro", "puff", "hightop", "tapered", "crop", "waves360", "twistout", "blowout", "silk", "cornrows", "boxbraids", "locs", "quiff"];
+  "shortfro", "afro", "roundfro", "pickfro", "sidefro", "cornfro", "puff", "hightop", "tapered", "crop", "waves360", "twistout", "blowout", "silk", "cornrows", "boxbraids", "locs", "quiff", "layered"];
 const group = (...keys: string[]) => keys.map(key => HAIR_KEYS.indexOf(key));
-const curls = { label: "Afros and curls", styles: group("shortfro", "afro", "roundfro", "pickfro", "sidefro", "cornfro", "puff", "curly", "coils", "tapered", "twistout", "blowout") };
+const curls = { label: "Afros and curls", styles: group("shortfro", "afro", "roundfro", "pickfro", "sidefro", "cornfro", "puff", "curly", "coils", "tapered", "twistout", "blowout", "layered") };
 const closeCuts = { label: "Close cuts", styles: group("bald", "buzz", "fade", "waves360", "crop", "hightop") };
 const braids = { label: "Braids and locs", styles: group("cornrows", "boxbraids", "locs") };
 const straight = { label: "Straight and wavy", styles: group("silk", "short", "swept", "pixie", "quiff", "bob", "long", "waves", "shag", "cascade", "tucked", "fringe", "blunt", "sleek") };
@@ -198,7 +198,7 @@ const OTHER_CUTS = [...straight.styles, ...tied.styles];
 /** Cuts with faded sides, and cuts a barber finishes with a line-up. */
 export const FADED = ["fade", "coils", "tapered", "hightop", "waves360"];
 export const LINED = [...FADED, "buzz", "crop", "shortfro"];
-const COILY = ["shortfro", "afro", "roundfro", "pickfro", "sidefro", "cornfro", "puff", "hightop", "tapered", "crop", "curly", "coils", "twistout", "blowout"];
+const COILY = ["shortfro", "afro", "roundfro", "pickfro", "sidefro", "cornfro", "puff", "hightop", "tapered", "crop", "curly", "coils", "twistout", "blowout", "layered"];
 /** Which cuts each control changes. */
 export const HAIR_USES: Partial<Record<PKey, (cut: string) => boolean>> = {
   hairVolume: cut => COILY.includes(cut) || ["quiff", "buzz", "fade", "waves360", "boxbraids", "locs"].includes(cut),
@@ -207,7 +207,7 @@ export const HAIR_USES: Partial<Record<PKey, (cut: string) => boolean>> = {
   fade: cut => FADED.includes(cut),
   hairPart: cut => ["buzz", "fade", "waves360", "boxbraids", "locs"].includes(cut) || (COILY.includes(cut) && !["cornfro", "puff"].includes(cut)),
   // Baby hairs need a hairline that shows.
-  edges: cut => ["afro", "roundfro", "pickfro", "sidefro", "cornfro", "puff", "curly", "twistout", "blowout", "silk", "cornrows", "boxbraids", "locs", "ponytail", "lowpony", "bun", "lowbun"].includes(cut),
+  edges: cut => ["afro", "roundfro", "pickfro", "sidefro", "cornfro", "puff", "curly", "twistout", "blowout", "layered", "silk", "cornrows", "boxbraids", "locs", "ponytail", "lowpony", "bun", "lowbun"].includes(cut),
   hairShine: cut => cut !== "bald",
   hairRoots: cut => cut !== "bald" && !["buzz", "fade", "waves360"].includes(cut),
 };
@@ -215,12 +215,23 @@ export const PARTS = ["None", "Left", "Right", "Middle"];
 export const FACIAL_HAIR = ["None", "Mustache", "Trimmed", "Full beard", "Goatee", "Chin patch", "Boxed beard", "Chin strap", "Light scruff"];
 export const BROW_STYLES = ["Straight", "Arched", "Soft", "Bold", "Angled", "Thin"];
 export const EYE_SHAPES = ["Round", "Almond", "Soft"];
-export const GLASSES = ["None", "Round", "Rectangle", "Aviator", "Sunglasses", "Cat-eye"];
+export const GLASSES = ["None", "Round", "Rectangle", "Aviator", "Sunglasses", "Cat-eye", "Oval"];
 export const EARRINGS = ["None", "Pearl studs", "Gold hoops", "Drops", "Jeweled"];
 export const HATS = ["None", "Baseball cap", "Beanie", "Flight cap", "Sun hat"];
 
 // Keep preset values independent of saved slots, and create a fresh editable copy on selection.
 export const portraits: Record<string, Partial<PersonParams>> = {
+  Sienna: {
+    age: 30, skin: 5, under: 68, blush: 32, complexion: 70, stylize: 25,
+    width: 46, length: 58, jaw: 32, jawAngle: 38, chin: 40, cheeks: 68, ridge: 38,
+    hair: 39, hairColor: CUSTOM_HAIR, hairRed: 116, hairGreen: 48, hairBlue: 23, highlight: 2, hairRoots: 72, hairVolume: 52, curlSize: 54, hairShine: 44,
+    brow: 1, browColor: 12, browThick: 74, browHeight: 67, eyeColor: 1, eyeShape: 1, eyeSize: 58, iris: 52,
+    liner: 48, mascara: 56, lashLength: 58, lashCurl: 64, glasses: 6, frame: 0, tint: 0,
+    noseWidth: 66, noseSize: 48, bridgeWidth: 52, bridge: 42, noseProfile: 42, tipSize: 58, tipAngle: 56, tipDepth: 48, nostrils: 62, noseWings: 68,
+    lipsApart: 0, lips: 71, upperLip: 68, lowerLip: 76, cupidBow: 64, lipDepth: 56, lipSides: 58, lipPads: 72, philtrum: 50,
+    lipNatural: 21, lipTwoTone: 78, lipWarmth: 51, lipGloss: 42, lipLines: 56, lipEdge: 52, lipBorder: 36, mouthWidth: 64, mouthCorners: 46,
+    smileWidth: 54, smileCurve: 50, teethShape: 54, teethEven: 62, shoulders: 42, shirt: 2,
+  },
   Romy: {
     upperLip: 62, lowerLip: 56, cupidBow: 66, lipDepth: 54, lipSides: 46, lipPads: 60, lipTwoTone: 18, lipWarmth: 50, lipBorder: 42, philtrum: 54,
     smileWidth: 50, smileCurve: 54, teethSize: 50, teethShape: 46, teethEven: 74, lipLines: 38, lipEdge: 72, lipTone: 46, teethLength: 50, gums: 34, lowerTeeth: 44, enamel: 62,

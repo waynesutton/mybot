@@ -74,7 +74,7 @@ async function suite(w, h) {
     pointer("pointerup", from + by);
   }
   const box = el => el.getBoundingClientRect();
-  const N = 10;
+  const N = 11;
 
   await visit();
   ok("film first, ring closed", $("#intro").open && !doc.body.classList.contains("ring-on"));
@@ -87,10 +87,10 @@ async function suite(w, h) {
   await until(() => seen.length > 9 && name() === "People" && card() === 0, 12000);
   await rested();
   const names = seen.filter((n, i) => n && n !== seen[i - 1]);
-  ok("opening runs past everyone and lands on People", names.join() === "People,Gloss,Visi,Lumi,Clay,People,Feelings,Sila,Visor,Baymax,People", names);
+  ok("opening runs past everyone and lands on People", names.join() === "People,Gloss,Visi,Lumi,Clay,People,Feelings,Sila,Visor,Baymax,2x,People", names);
   const files = () => win.performance.getEntriesByType("resource").filter(e => e.name.includes("/ring/")).length;
   const drawn = () => [...doc.querySelectorAll(".ring-card canvas")].every(c => c.getContext("2d").getImageData(324, 600, 1, 1).data[3] > 200);
-  ok("all 19 pictures loaded and every card drawn", await until(() => files() === 19 && drawn(), 9000), [files(), drawn()]);
+  ok("all 21 pictures loaded and every card drawn", await until(() => files() === 21 && drawn(), 9000), [files(), drawn()]);
   const cards = shown(), front = box(cards.find(c => c.dataset.card === "0")), dock = box($("#dock"));
   ok("front card, head and name fit above the dock", front.top - front.height * .2 >= 0 && front.bottom <= box($("#ring-name")).top + 4 && box($("#ring-name")).bottom <= dock.top + 1, [front.top, front.bottom, box($("#ring-name")).top, box($("#ring-name")).bottom, dock.top]);
   ok("no sideways page scroll", doc.scrollingElement.scrollWidth <= w, doc.scrollingElement.scrollWidth);
@@ -98,12 +98,15 @@ async function suite(w, h) {
   ok("neighbours show", cards.length >= 3, cards.length);
 
   key("ArrowRight"); await rested(); ok("right arrow", name() === "Gloss", name());
-  key("ArrowLeft"); key("ArrowLeft"); await rested(); ok("two quick left arrows", name() === "Baymax", name());
+  key("ArrowLeft"); key("ArrowLeft"); await rested(); ok("two quick left arrows", name() === "2x", name());
   key("Home"); await rested(); ok("Home", card() === 0, card());
-  key("End"); await rested(); ok("End", name() === "Baymax", name());
+  key("End"); await rested(); ok("End", name() === "2x", name());
   key("Home"); await rested();
-  await swipe(-w * .3, 60); await rested();
-  const threw = card(); ok("fast swipe passes several cards", threw >= 2 && threw <= 8, threw);
+  // Count the cards that go by. On a short screen a hard throw can go once around and stop near where it began.
+  let threw = 0, before = card();
+  const count = win.setInterval(() => { const now = card(); threw += (now - before + N) % N; before = now; }, 4);
+  await swipe(-w * .3, 60); await rested(); win.clearInterval(count);
+  ok("fast swipe passes several cards", threw >= 2 && threw <= N * 1.5 + 2, threw);
   key("Home"); await rested(); await swipe(-34, 40); await rested(); ok("short flick moves on", card() >= 1 && card() <= 2, card());
   key("Home"); await rested(); await swipe(w * .3, 160); await rested(); ok("swipe back wraps round", card() >= 4, card());
   key("Home"); await rested(); pointer("pointerdown", 200); pointer("pointermove", 180); pointer("pointercancel", 180); await rested(); ok("cancelled drag settles", card() === 0, card());
@@ -164,14 +167,14 @@ async function suite(w, h) {
   await visit("/?style=clay");
   $("#lookbtn").click(); await wait(400);
   const picks = [...doc.querySelectorAll("#looktray button")].filter(b => b.offsetWidth), last = box($("#lookedit")), trayBox = box($("#looktray"));
-  ok("Cards is first in Pick and every bot follows", picks[0].id === "lookcards" && picks.length === 11 && picks.at(-1).id === "lookedit", picks.map(b => b.id || b.dataset.style));
+  ok("Cards is first in Pick and every bot follows", picks[0].id === "lookcards" && picks.length === 12 && picks.at(-1).id === "lookedit", picks.map(b => b.id || b.dataset.style));
   ok("Pick has two even rows on phones and one above", new Set(picks.map(b => Math.round(box(b).top))).size === (w <= 710 ? 2 : 1), picks.map(b => Math.round(box(b).top)));
   ok("Pick labels fit", picks.every(b => box(b).width >= 44 && box(b).height >= 44 && b.scrollWidth <= b.clientWidth + 1), picks.map(b => [b.textContent, Math.round(box(b).width), b.scrollWidth]));
   ok("Pick stays on screen above the dock", trayBox.left >= 0 && trayBox.right <= w && trayBox.top >= 0 && trayBox.bottom <= box($("#dock")).top && last.right <= trayBox.right, [trayBox.left, trayBox.right, trayBox.top]);
   $("#lookbtn").click();
   await cards2(); const first = [name()]; await rested(); first.push(name());
   ok("Cards opens on the bot you have on, with no tour", first.join() === "Clay,Clay" && $("#looktray").hidden && !$("#intro").open && win.broski.covered, first);
-  ok("reopened cards are drawn", await until(() => files() === 19 && drawn(), 9000), [files(), drawn()]);
+  ok("reopened cards are drawn", await until(() => files() === 21 && drawn(), 9000), [files(), drawn()]);
   key("ArrowRight"); await rested(); key("Escape");
   ok("closing keeps your bot and returns to Pick", await until(() => $("#ring").hidden) && win.broski.styleId === "clay" && doc.activeElement.id === "lookbtn" && $("#pick-hint").hidden && !win.broski.covered, [win.broski.styleId, doc.activeElement?.id]);
   await until(() => $(".ring-card canvas").width === 0);
@@ -204,7 +207,7 @@ async function suite(w, h) {
 
   document.cookie = "ring=broken;path=/";
   await visit(); await skip(); await wait(1500); key("End"); await rested(); key("Enter");
-  ok("works without its pictures", await until(() => win.broski.styleId === "baymax" && $("#ring").hidden));
+  ok("works without its pictures", await until(() => win.broski.styleId === "2x" && $("#ring").hidden));
   document.cookie = "ring=;path=/;max-age=0";
   return { passed: passed.length, failed };
 }

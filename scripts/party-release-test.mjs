@@ -23,7 +23,7 @@ async function check(width, height) {
     const el = s => frame.contentDocument.querySelector(s);
     const all = s => [...frame.contentDocument.querySelectorAll(s)];
     const moves = [["headBob", "pitch", .1], ["sway", "roll", .1], ["bounce", "lift", .022]];
-    const picker = ["broski", "visi", "lumi", "person", "clay", "feelings", "sila", "visor", "baymax"];
+    const picker = ["broski", "visi", "lumi", "person", "clay", "feelings", "sila", "visor", "baymax", "2x"];
     const styles = [...picker, "alloy"];
     const action = (menu, move) => el("#" + menu + " ~ .party-actions [data-gesture=" + move + "]");
     function fits(button) {
@@ -125,7 +125,7 @@ for (const [width,height] of [[390,844],[1280,800]]) {
   try {
     const result = JSON.parse(bear("eval",tab,"(" + check + ")(" + width + "," + height + ").then(JSON.stringify,e=>JSON.stringify({error:String(e),stack:e.stack}))"));
     assert.ifError(result.error);
-    assert.equal(result.loops,30);
+    assert.equal(result.loops,33);
     console.log(result);
   } finally { bear("close",tab); }
 }
