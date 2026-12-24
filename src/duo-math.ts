@@ -8,13 +8,14 @@ export type V3 = [number, number, number];
 export type M4 = Float32Array;
 export interface Frustum { l: number; r: number; b: number; t: number; n: number }
 export interface Pane {
-  id: "wall" | "floor" | "window";
+  id: "wall" | "floor" | "window" | "left" | "right";
   /** Where this piece sits on the canvas, in CSS px from its top left. */
   x: number; y: number; w: number; h: number;
   /** Bottom left, bottom right and top left corners in avatar units. */
   pa: V3; pb: V3; pc: V3;
 }
-export type Layout = "laptop" | "window";
+/** Laptop folds across the page, book folds down it, and window is one flat piece. */
+export type Layout = "laptop" | "window" | "book";
 export interface Stand { base: number; height: number; width: number }
 /** The viewer's eye as shares of the resting distance: right, up and how far back (1 = resting distance). */
 export interface Eye { x: number; y: number; z: number }
@@ -60,8 +61,10 @@ const REST_PX = 2300;
 
 export interface SceneIn {
   layout: Layout; stand: Stand; width: number; height: number;
-  /** Where the fold crosses the canvas, in CSS px from the top. */
+  /** Where the fold crosses the canvas, in CSS px from the top, or from the left for a book. */
   fold: number;
+  /** Book only: how far the avatar stands from the middle of its page, in CSS px. */
+  along?: number;
   /** Degrees between the two halves: 180 is flat. */
   angle: number;
   /** Free space for a Window view: clear of the top bar, the dock and an open panel. */
@@ -69,14 +72,15 @@ export interface SceneIn {
   eye: Eye;
   scale?: number;
 }
-export interface SceneOut { panes: Pane[]; eye: V3; spot: V3; unitPerPx: number; distance: number; wall: V3 }
+/** `home` is the pane the avatar stands in. */
+export interface SceneOut { panes: Pane[]; eye: V3; spot: V3; unitPerPx: number; distance: number; wall: V3; home: number }
 
 /** How far above the desk the viewer's resting eye sits, in radians. */
 export const restTilt = (angle: number): number => (32 + (angle - 90) * .35) * Math.PI / 180;
 
 /** Moves measured by a camera in the upright half, turned into moves of the resting eye. */
 export function cameraMove(move: { x: number; y: number; z: number }, layout: Layout, angle: number): Eye {
-  if (layout === "window") return { x: move.x, y: move.y, z: 1 + move.z };
+  if (layout !== "laptop") return { x: move.x, y: move.y, z: 1 + move.z };
   const d = restTilt(angle) - (angle - 90) * Math.PI / 180, c = Math.cos(d), s = Math.sin(d);
   return { x: move.x, y: move.y * c - move.z * s, z: 1 + move.y * s + move.z * c };
 }
@@ -100,8 +104,9 @@ export function stage(s: SceneIn): SceneOut {
     eye[1] = Math.max(base + least, eye[1]);
     const normal: V3 = [0, -Math.cos(a), Math.sin(a)], front = (eye[1] - base) * normal[1] + eye[2] * normal[2];
     if (front < least) { eye[1] += normal[1] * (least - front); eye[2] += normal[2] * (least - front); }
-    return { panes, eye, spot: [0, base, FOLD_GAP], unitPerPx: u, distance: D, wall: up };
+    return { panes, eye, spot: [0, base, FOLD_GAP], unitPerPx: u, distance: D, wall: up, home: 0 };
   }
+  if (s.layout === "book") return book(s);
   const open = Math.max(80, s.region.bottom - s.region.top), wide = Math.max(80, w - Math.abs(s.region.right));
   // Things behind the glass look smaller, so size the avatar for where it stands.
   let u = Math.max(stand.height / (.84 * open), stand.width / (.84 * wide)) / (s.scale ?? 1);
@@ -113,7 +118,31 @@ export function stage(s: SceneIn): SceneOut {
   const cx = s.region.right / 2 * u, top = cross + (s.region.top + s.region.bottom) / 2 * u, bottom = top - s.height * u;
   const pane: Pane = { id: "window", x: 0, y: 0, w, h: s.height, pa: [cx - w * u / 2, bottom, 0], pb: [cx + w * u / 2, bottom, 0], pc: [cx - w * u / 2, top, 0] };
   const eye: V3 = [s.eye.x * D, middle + (s.eye.y + .07) * D, Math.max(.3, s.eye.z) * D];
-  return { panes: [pane], eye, spot: [0, base, -GLASS_GAP], unitPerPx: u, distance: D, wall: [0, 1, 0] };
+  return { panes: [pane], eye, spot: [0, base, -GLASS_GAP], unitPerPx: u, distance: D, wall: [0, 1, 0], home: 0 };
+}
+
+/** Two pages meeting at an upright fold, their outer edges nearer the viewer. The avatar stands behind one page, so the
+ *  crease never crosses its face, and the other page is free for controls. An editor docked on the left swaps them. */
+function book(s: SceneIn): SceneOut {
+  const { stand, width: w, height } = s, base = stand.base, split = clamp(s.fold, 1, w - 1), home = s.region.right < 0 ? 1 : 0;
+  const page = home ? w - split : split, open = Math.max(80, s.region.bottom - s.region.top);
+  let u = Math.max(stand.height / (.84 * open), stand.width / (.84 * Math.max(80, page))) / (s.scale ?? 1);
+  u = Math.max(u * .5, u - GLASS_GAP / REST_PX);
+  const D = REST_PX * u, middle = base + stand.height / 2, half = s.angle * Math.PI / 360, sin = Math.sin(half), cos = Math.cos(half);
+  const top = middle + .07 * D * GLASS_GAP / (D + GLASS_GAP) + (s.region.top + s.region.bottom) / 2 * u, bottom = top - height * u;
+  // A point `px` to the right of the fold, on whichever page that is.
+  const at = (px: number, y: number): V3 => [px * u * sin, y, Math.abs(px) * u * cos];
+  const panes: Pane[] = [
+    { id: "left", x: 0, y: 0, w: split, h: height, pa: at(-split, bottom), pb: at(0, bottom), pc: at(-split, top) },
+    { id: "right", x: split, y: 0, w: w - split, h: height, pa: at(0, bottom), pb: at(w - split, bottom), pc: at(0, top) },
+  ];
+  const eye: V3 = [s.eye.x * D, middle + (s.eye.y + .07) * D, Math.max(.3, s.eye.z) * D];
+  // Both pages face the viewer. An eye behind either one would turn that page inside out.
+  const least = .1 * D, short = least - (eye[2] * sin - Math.abs(eye[0]) * cos);
+  if (short > 0) eye[2] += short / Math.max(.2, sin);
+  // Behind the glass, straight on from the resting eye, so the avatar appears exactly where its page says it is.
+  const on = at((home ? 1 : -1) * page / 2 + (s.along ?? 0), base), away = Math.hypot(on[0], D - on[2]) || 1;
+  return { panes, eye, spot: [on[0] + on[0] / away * GLASS_GAP, base, on[2] - (D - on[2]) / away * GLASS_GAP], unitPerPx: u, distance: D, wall: [0, 1, 0], home };
 }
 
 /** The viewer's direction from a point, as a look the avatar can follow (1 = its full head turn). */

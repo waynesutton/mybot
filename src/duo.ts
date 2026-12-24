@@ -5,17 +5,22 @@ import { FEELINGS, STYLES } from "./engine";
 import type { BroskiScene, FeelingId, StyleId } from "./engine";
 import type { CamHub, FLResult } from "./camhub";
 import { cameraMove, clamp, eyeFromIris, foldLine, restTilt } from "./duo-math";
-import type { Eye } from "./duo-math";
-import { DuoView, dollyEye } from "./duo-stage";
+import type { Eye, Layout } from "./duo-math";
+import { DuoView } from "./duo-stage";
 import { toast } from "./modes";
 import { OneEuro } from "./oneeuro";
 
-type EyeMode = "camera" | "drag";
+type EyeMode = "camera" | "drag" | "drift";
 type Posture = "auto" | "flat" | "folded";
+/** What people pick. Quarter and Half are both folded, at different angles. */
+type Pose = "auto" | "flat" | "quarter" | "half";
 type Screen = "flat" | "folded" | "closed";
-type FoldSource = "segments" | "posture" | "middle" | "estimate";
+type FoldSource = "segments" | "screen" | "middle" | "estimate";
 interface Box { top: number; bottom: number; left: number; right: number }
-interface Saved { posture: Posture; angle: number; hologram: boolean }
+const STAGES = ["glow", "dots", "lines", "off"] as const;
+type StageLook = typeof STAGES[number];
+/** `learned` is set once someone has pinched or placed the avatar, so the hint can stop repeating itself. */
+interface Saved { posture: Posture; angle: number; stage: StageLook; learned: boolean }
 interface Hooks { styles: StyleId[]; chooseStyle(id: StyleId): void; chooseMood(id: FeelingId): void; sync(): void }
 type MotionAccess = typeof DeviceOrientationEvent & { requestPermission?: () => Promise<PermissionState> };
 // Both APIs are previews, so neither is in TypeScript's DOM types yet.
@@ -24,18 +29,25 @@ type FoldNavigator = Navigator & { devicePosture?: EventTarget & { type: string 
 
 const KEY = "broski-duo", USER = "duo", REACH = { x: .62, y: .42 };
 const SCREENS = { portrait: [669, 902], landscape: [951, 620], closed: [382, 618] } as const;
+/** How far Above lifts the avatar off the fold, in the same percent as Up / down. */
+const ABOVE = 13;
+/** Half-open on a desk, and a quarter open in the hand. Anything from 120 degrees up reads as a quarter. */
+const FOLDS = { quarter: 135, half: 105 } as const, QUARTER = 120;
 const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
 
 const el = <T extends Element = HTMLElement>(id: string): T => document.getElementById(id) as unknown as T;
+const all = (selector: string): NodeListOf<HTMLElement> => document.querySelectorAll<HTMLElement>(selector);
 const press = (b: Element, on: boolean): void => b.setAttribute("aria-pressed", String(on));
 
 function load(): Saved {
-  const made: Saved = { posture: "auto", angle: 105, hologram: true };
+  const made: Saved = { posture: "auto", angle: 105, stage: "lines", learned: false };
   try {
-    const s = JSON.parse(localStorage.getItem(KEY) ?? "{}") as Partial<Saved>;
+    // `hologram` was the on and off switch before the stage had four looks.
+    const s = JSON.parse(localStorage.getItem(KEY) ?? "{}") as Partial<Saved> & { hologram?: boolean };
     if (s.posture === "flat" || s.posture === "folded") made.posture = s.posture;
     if (typeof s.angle === "number" && s.angle >= 90 && s.angle <= 180) made.angle = s.angle;
-    if (s.hologram === false) made.hologram = false;
+    if (s.stage && STAGES.includes(s.stage)) made.stage = s.stage; else if (s.hologram === false) made.stage = "off";
+    made.learned = s.learned === true;
   } catch { /* storage blocked or an old value */ }
   return made;
 }
@@ -86,21 +98,49 @@ export function initDuo(scene: BroskiScene, hub: CamHub, hooks: Hooks) {
   function center(): void { view.glide = .12; aim({ x: 0, y: 0, z: 1 }); tracker.reset(); held(false); }
   view.onHover = (x, y) => {
     // Hovering is not asking: with reduced motion the stage only moves when it is dragged.
-    if (eyeMode !== "drag" || reduced.matches || orbiting) return;
+    if (eyeMode !== "drag" || reduced.matches || placing) return;
     view.glide = .12; aim({ x: x * REACH.x, y: y * REACH.y });
   };
   view.onDrag = (dx, dy) => {
-    if (cameraState === "on" && !reduced.matches) return;
-    stopOrbit(); view.glide = .05;
+    // Your head does the looking while the camera is on, so a finger is free to move the avatar.
+    if (placing || (cameraState === "on" && !reduced.matches)) { moveAvatar(1, dx, dy); return; }
+    if (eyeMode === "drift") setEye("drag");
+    view.glide = .05;
     const box = scene.canvas.getBoundingClientRect();
     aim({ x: view.aim.x + dx / box.width * 2 * REACH.x, y: view.aim.y - dy / box.height * 2 * REACH.y });
     held(true);
   };
-  view.onDolly = factor => { if (cameraState === "on" && !reduced.matches) return; view.glide = .08; aim({ z: dollyEye(view.aim.z, factor) }); held(true); };
+  view.onPinch = (factor, at) => moveAvatar(1 / factor, at?.dx ?? 0, at?.dy ?? 0);
+
+  // ----- placement -----
+  let placing = false, trim = 0, commitTimer = 0;
+  // Where the fingers have really got to. What shows is rounded and settles onto the centre line and the fold.
+  const grip = { size: 100, rise: 0, shift: 0 };
+  function takeGrip(): void { grip.size = view.size; grip.rise = view.rise; grip.shift = view.shift; }
+  /** Pinch, two fingers, Place, the wheel and the keys all end here. Distances are in page px. */
+  function moveAvatar(scale: number, dx: number, dy: number): void {
+    const c = scene.canvas, shrink = c.clientWidth / Math.max(1, c.getBoundingClientRect().width), short = Math.min(c.clientWidth, c.clientHeight);
+    const settle = (v: number): number => Math.abs(v) < 2 ? 0 : Math.round(v);
+    view.auto = false;
+    grip.size = clamp(grip.size * scale, 40, 200);
+    // A book is wide enough to carry the avatar from one page to the other.
+    const reach = view.layout === "book" ? 100 : 40;
+    grip.rise = clamp(grip.rise - dy * shrink / short * 100, -40, 40);
+    grip.shift = clamp(grip.shift + dx * shrink / short * 100, -reach, reach);
+    view.size = Math.round(grip.size); view.rise = settle(grip.rise); view.shift = settle(grip.shift);
+    if (!saved.learned) { saved.learned = true; save(); }
+    showPlacement(); syncBar(); commitSoon();
+  }
+  /** The shift that puts the avatar across the fold of a book. */
+  const toSpine = (): number => { const c = scene.canvas; return Math.round((scene.sideOnLeft ? -1 : 1) * c.clientWidth / 4 / Math.min(c.clientWidth, c.clientHeight) * 100); };
+  const pose = (): Pose => saved.posture === "folded" ? (saved.angle >= QUARTER ? "quarter" : "half") : saved.posture;
+  view.onFit = () => { takeGrip(); showPlacement(); syncBar(); };
   function nudge(key: string): boolean {
     const step = ARROWS[key];
     if (!step || !view.active) return false;
-    stopOrbit(); view.glide = .1;
+    if (placing) { const c = scene.canvas.getBoundingClientRect(), px = Math.min(c.width, c.height) * .02; moveAvatar(1, step[0] * px, -step[1] * px); return true; }
+    if (eyeMode === "drift") setEye("drag");
+    view.glide = .1;
     aim({ x: view.aim.x + step[0] * .07, y: view.aim.y + step[1] * .07 }); held(true);
     return true;
   }
@@ -109,7 +149,9 @@ export function initDuo(scene: BroskiScene, hub: CamHub, hooks: Hooks) {
     const t = e.target as HTMLElement | null;
     if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || !view.active || body.classList.contains("emote-on")) return;
     if (t?.closest?.("input,textarea,select,[role=radiogroup],[role=tablist],[role=menu],#panel,dialog,#handle")) return;
-    if (nudge(e.key)) { e.preventDefault(); e.stopPropagation(); }
+    const grow = placing ? ({ "+": 1.05, "=": 1.05, "-": 1 / 1.05 } as Record<string, number>)[e.key] : 0;
+    if (grow) moveAvatar(grow, 0, 0); else if (placing && e.key === "Escape") setPlacing(false); else if (!nudge(e.key)) return;
+    e.preventDefault(); e.stopImmediatePropagation();
   }, true);
   scene.canvas.addEventListener("broski-viewreset", () => { if (view.active) center(); });
 
@@ -140,7 +182,7 @@ export function initDuo(scene: BroskiScene, hub: CamHub, hooks: Hooks) {
       if (stale()) { drop(); return; }
       await hub.loadLandmarker();
       if (stale()) { drop(); return; }
-      tracker.reset(); lost = false; tracker.seen = performance.now(); stopOrbit();
+      tracker.reset(); lost = false; tracker.seen = performance.now();
       hub.subscribe(USER, onFace); cameraState = "on"; held(false); sync();
     } catch (error) {
       if (stale()) return;
@@ -158,6 +200,8 @@ export function initDuo(scene: BroskiScene, hub: CamHub, hooks: Hooks) {
   function setEye(mode: EyeMode): void {
     eyeMode = mode;
     if (mode === "camera") void startCamera(); else stopCamera();
+    cancelAnimationFrame(driftFrame);
+    if (mode === "drift") startDrift();
     sync();
   }
 
@@ -167,43 +211,57 @@ export function initDuo(scene: BroskiScene, hub: CamHub, hooks: Hooks) {
     const list = (window as FoldWindow).viewport?.segments;
     return list && list.length === 2 ? [...list] : null;
   }
-  function findFold(): { layout: "laptop" | "window"; fold: number } {
-    const box = preview.open ? { top: 0 } : stageEl.getBoundingClientRect();
-    const height = scene.canvas.clientHeight, width = scene.canvas.clientWidth, two = segments();
-    // Two pieces stacked one above the other: a half-folded phone on a desk. Side by side is a book, which is one window.
-    const stacked = two && two[1].top >= two[0].bottom - 1;
+  /** Which iPhone Duo screen the page is on. `screen` keeps the outer size after the phone opens, so read the window. */
+  function duoScreen(): "inner" | "outer" | null {
+    if (preview.open || !matchMedia("(pointer: coarse)").matches) return null;
+    const short = Math.min(outerWidth, outerHeight), long = Math.max(outerWidth, outerHeight);
+    return short === 669 && long === 951 ? "inner" : short === 466 && long === 678 ? "outer" : null;
+  }
+  /** True when this browser can say whether the phone is folded. Safari 27.3 leaves both answers out. */
+  const tellsFold = (): boolean => (window as FoldWindow).viewport?.segments !== undefined || !!nav.devicePosture;
+  function findFold(): { layout: Layout; fold: number } {
+    const box = preview.open ? { top: 0, left: 0 } : stageEl.getBoundingClientRect();
+    const height = scene.canvas.clientHeight, width = scene.canvas.clientWidth, two = segments(), on = duoScreen();
+    // Two pieces stacked are a phone on a desk. Two side by side are a book.
+    const stacked = two && two[1].top >= two[0].bottom - 1, pages = two && !stacked && two[1].left >= two[0].right - 1;
     const full = preview.open || nav.standalone === true || matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches;
     const touch = matchMedia("(pointer: coarse)").matches;
-    // Toolbars are only worth correcting for on a phone. A desktop screen has no fold to line up with.
-    const line = foldLine({ height, screen: touch ? window.screen.height : height, offset: Math.min(62, Math.max(0, window.screen.height - innerHeight)), full: full || !touch });
-    source = stacked ? "segments" : full || !touch ? "middle" : "estimate";
-    const fold = stacked ? (two[0].bottom + two[1].top) / 2 - box.top : line;
-    const posture = preview.open ? (preview.screen === "folded" ? "folded" : "flat") : saved.posture;
-    if (posture !== "auto") return { layout: posture === "folded" ? "laptop" : "window", fold };
-    if (stacked) return { layout: "laptop", fold };
-    if (!two && nav.devicePosture?.type === "folded" && height > width) { source = source === "middle" ? "posture" : source; return { layout: "laptop", fold }; }
-    return { layout: "window", fold };
+    // The open iPhone Duo puts every Safari bar above the page, so the gap is exact. Other phones have some below, and a
+    // desktop has no fold to line up with.
+    const tall = on === "inner" ? outerHeight : touch ? window.screen.height : height, gap = Math.max(0, tall - innerHeight);
+    const across = stacked ? (two[0].bottom + two[1].top) / 2 - box.top : foldLine({ height, screen: tall, offset: on === "inner" ? gap : Math.min(62, gap), full: full || !touch });
+    const down = pages ? (two[0].right + two[1].left) / 2 - box.left : width / 2;
+    source = two && (stacked || pages) ? "segments" : on === "inner" ? "screen" : full || !touch ? "middle" : "estimate";
+    const posture = preview.open ? (preview.screen === "folded" ? "folded" : "flat") : on === "outer" ? "flat" : saved.posture;
+    // Folded and sideways is a book, on the one phone that opens like one.
+    const bent: Layout = pages || (!stacked && width > height && (preview.open || on === "inner")) ? "book" : "laptop";
+    const folded = posture === "folded" || (posture === "auto" && (!!stacked || !!pages || (!two && nav.devicePosture?.type === "folded")));
+    const layout = folded ? bent : "window";
+    return { layout, fold: layout === "book" ? down : across };
   }
   function place(): void {
     if (!view.active) return;
     const { layout, fold: detected } = findFold(), changed = layout !== view.layout;
     const height = scene.canvas.clientHeight;
     const fold = layout === "laptop" ? clamp(detected + trim * height / 100, height * .3, height * .7) : detected;
-    for (const id of ["duo-trim", "dp-trim"]) el<HTMLInputElement>(id).disabled = layout !== "laptop";
+    // A page always spans the open screen, so a book's fold is exact and has nothing to correct.
+    el<HTMLInputElement>("duo-trim").disabled = layout !== "laptop";
     view.layout = layout; view.fold = fold; view.angle = preview.open ? preview.angle : saved.angle;
-    view.hologram = saved.hologram; view.still = reduced.matches;
+    view.hologram = saved.stage !== "off"; view.grid = saved.stage === "dots" ? 1 : saved.stage === "lines" ? 2 : 0;
+    view.still = reduced.matches; view.ownScreen = preview.open;
     const laptop = layout === "laptop" && !preview.open;
     body.style.setProperty("--duo-fold", Math.round(fold) + "px");
+    body.classList.toggle("duo-crease", layout !== "window"); body.classList.toggle("duo-spine", layout === "book"); body.classList.toggle("duo-book", layout === "book" && !preview.open);
     if (body.classList.toggle("duo-laptop", laptop) !== laptopWas) { laptopWas = laptop; dispatchEvent(new Event("resize")); }
     if (changed && cameraState === "on") tracker.reset();
-    notes();
+    notes(); syncBar();
   }
   let laptopWas = false;
   addEventListener("resize", place);
   new ResizeObserver(place).observe(scene.canvas);
   nav.devicePosture?.addEventListener("change", place);
   for (const q of ["(vertical-viewport-segments: 2)", "(horizontal-viewport-segments: 2)"]) matchMedia(q).addEventListener("change", place);
-  reduced.addEventListener("change", () => { stopOrbit(); place(); sync(); });
+  reduced.addEventListener("change", () => { if (eyeMode === "drift") setEye("drag"); place(); sync(); });
 
   // ----- motion sensor -----
   const motion = { on: false, pending: false, sign: 1, offset: 0, raw: null as number | null, timer: 0 };
@@ -237,20 +295,18 @@ export function initDuo(scene: BroskiScene, hub: CamHub, hooks: Hooks) {
     } catch { stopMotion("Motion access is off. Use the Fold angle slider."); }
   }
 
-  // ----- auto-orbit (preview) -----
-  let orbiting = false, orbitFrame = 0;
-  function stopOrbit(): void { if (!orbiting) return; orbiting = false; cancelAnimationFrame(orbitFrame); press(el("dp-orbit"), false); }
-  function startOrbit(): void {
-    if (reduced.matches) { toast("Auto-orbit is off because your device asks for less motion."); return; }
-    orbiting = true; press(el("dp-orbit"), true);
+  // ----- drift: the view sways by itself, so the depth shows without a camera -----
+  let driftFrame = 0;
+  function startDrift(): void {
+    if (reduced.matches) { eyeMode = "drag"; toast("Drift is off because your device asks for less motion."); return; }
     const from = performance.now();
-    const turn = (now: number): void => {
-      if (!orbiting) return;
+    const sway = (now: number): void => {
+      if (eyeMode !== "drift" || !view.active) return;
       const t = (now - from) / 1000; view.glide = .1;
       aim({ x: .45 * Math.sin(t * .8), y: .14 * Math.sin(t * .53), z: 1 });
-      orbitFrame = requestAnimationFrame(turn);
+      driftFrame = requestAnimationFrame(sway);
     };
-    orbitFrame = requestAnimationFrame(turn);
+    driftFrame = requestAnimationFrame(sway);
   }
 
   // ----- controls -----
@@ -264,32 +320,75 @@ export function initDuo(scene: BroskiScene, hub: CamHub, hooks: Hooks) {
     setText(eyeNote, reduced.matches && eyeMode === "camera" ? "Your device asks for less motion, so the stage only moves when you drag it." :
       cameraState === "starting" ? "Starting the camera. Frames stay on this device." :
       cameraState === "on" ? (lost ? "Looking for your face." : "Following your eyes. Frames stay on this device.") :
-      "Move the mouse, drag the avatar or use the arrow keys.");
-    const where = source === "segments" ? "Fold position read from the screen." : source === "estimate" ? "Fold position is estimated in a browser tab." : "Fold position is the middle of the screen.";
-    setText(layoutNote, view.layout === "laptop" ? "Showing Laptop: the avatar stands on the fold. " + where : "Showing Window: the avatar stands behind the glass. Choose Half-folded for a folded phone on a desk.");
+      eyeMode === "drift" ? "The view moves slowly by itself." : "Move the mouse, drag the avatar or use the arrow keys.");
+    const where = source === "segments" || source === "screen" ? "Fold position read from the screen." : source === "estimate" ? "Fold position is estimated in a browser tab." : "Fold position is the middle of the screen.";
+    setText(layoutNote, view.layout === "laptop" ? "Showing Laptop: the avatar stands on the fold. " + where : view.layout === "book" ? "Showing Book: the avatar has one page and the controls have the other." :
+      duoScreen() === "outer" ? "Showing Window on the outer screen. Open the phone to use the fold." : "Showing Window: the avatar stands behind the glass. Choose Quarter or Half for a folded phone.");
   }
   function sync(): void {
     for (const id of ["duotoggle", "look-duotoggle"]) press(el(id), view.active);
     lookAdjust.hidden = !view.active; lookAdjust.setAttribute("aria-expanded", String(lookOpen));
-    // Only Look can fold the controls away. Interact always shows them while Duo view is on.
-    options.hidden = !view.active || (!lookPane.hidden && !lookOpen);
-    for (const b of document.querySelectorAll<HTMLElement>("[data-duo-eye]")) { press(b, b.dataset.duoEye === eyeMode); b.toggleAttribute("aria-busy", b.dataset.duoEye === "camera" && cameraState === "starting"); }
-    for (const b of document.querySelectorAll<HTMLElement>("[data-duo-posture]")) press(b, b.dataset.duoPosture === saved.posture);
+    // Only Look can fold the controls away. Interact and the preview always show them while Duo view is on.
+    options.hidden = !view.active || (!preview.open && !lookPane.hidden && !lookOpen);
+    // The preview has its own posture and angle, for the phone it draws.
+    el("duo-phone").hidden = preview.open;
+    for (const b of all("[data-duo-eye]")) { press(b, b.dataset.duoEye === eyeMode); b.toggleAttribute("aria-busy", b.dataset.duoEye === "camera" && cameraState === "starting"); }
+    for (const b of all("[data-duo-posture]")) press(b, b.dataset.duoPosture === pose());
+    for (const b of all("[data-duo-stage]")) press(b, b.dataset.duoStage === saved.stage);
     press(el("duo-motion"), motion.on || motion.pending); el("duo-flip").hidden = !motion.on; press(el("duo-flip"), motion.sign < 0);
-    for (const id of ["duo-hologram", "dp-hologram"]) press(el(id), saved.hologram);
-    press(el("dp-webcam"), eyeMode === "camera");
     el("duo-home").hidden = source !== "estimate";
     body.classList.toggle("duo-on", view.active);
-    const black = view.active && saved.hologram;
+    const black = view.active && saved.stage !== "off";
     if (body.classList.contains("duo-black") !== black) { body.classList.toggle("duo-black", black); hooks.sync(); }
-    angleText(); notes();
+    angleText(); notes(); syncBar();
+  }
+  // ----- the bar on the stage -----
+  const bar = el("duobar"), guides = el("duoguides"), hint = el("db-hint"), track = el("db-track");
+  function syncBar(): void {
+    const on = cameraState !== "off", folded = view.layout === "laptop", book = view.layout === "book", rise = Math.round(view.rise), shift = Math.round(view.shift);
+    bar.hidden = !view.active || preview.open || scene.focusId !== "full"; guides.hidden = !view.active || !placing;
+    el("db-main").hidden = placing; el("db-placing").hidden = !placing;
+    press(track, on); track.toggleAttribute("aria-busy", cameraState === "starting");
+    const says = cameraState === "on" ? "Stop tracking" : on ? "Starting" : "Start head tracking";
+    setText(track.querySelector("span")!, says); track.setAttribute("aria-label", says);
+    // Safari cannot tell the page how far the phone is folded, so the open iPhone Duo gets a button that says it.
+    const asks = duoScreen() === "inner" && !tellsFold(), now = view.layout === "window" ? "Flat" : saved.angle >= QUARTER ? "Quarter" : "Half", fold = el("db-fold");
+    fold.hidden = !asks; setText(fold.querySelector("span")!, now); fold.setAttribute("aria-label", `Fold: ${now}. Tap to change`);
+    for (const id of ["db-auto", "duo-auto"]) press(el(id), view.auto);
+    setText(el("db-size"), Math.round(view.size) + "%");
+    // Two quick spots for each layout: on or above the crease, the middle of the glass, or one page and across both.
+    setText(el("db-on"), folded ? "On fold" : book ? "Page" : "Center"); press(el("db-on"), rise === 0 && (folded || !shift));
+    setText(el("db-above"), book ? "On fold" : "Above"); el("db-above").hidden = !folded && !book; press(el("db-above"), book ? shift === toSpine() : rise === ABOVE);
+    setText(hint, placing ? "Drag to move. Pinch to size." : cameraState === "on" ? (lost ? "Look at the front camera." : "") :
+      on ? "Allow the camera to follow your head. Video stays on this device." : asks && saved.posture === "auto" ? "Phone folded? Tap Flat to match it." : saved.learned ? "" : "Pinch to size. Two fingers to move.");
+    setText(el("duo-auto-note"), view.auto ? `Sized to ${Math.round(view.size)}% for this avatar and screen.` : "Off. Your own size and position are in use.");
+    setText(el("duo-place"), placing ? "Done placing" : "Place avatar");
+    measureBar();
+  }
+  const measureBar = (): void => {
+    view.barTop = bar.offsetHeight ? bar.offsetTop : null;
+    view.statusEnd = el("statusnote").textContent ? el("status").getBoundingClientRect().bottom : 0;
+  };
+  const barSize = new ResizeObserver(measureBar); for (const e of [bar, stageEl, el("status")]) barSize.observe(e);
+  scene.canvas.addEventListener("broski-viewchange", syncBar);
+  function setPlacing(on: boolean): void {
+    if (on === placing) return;
+    const from = document.activeElement;
+    placing = on; body.classList.toggle("duo-placing", on); syncBar();
+    // The button that was pressed has just gone, so keep the keyboard in the bar.
+    if (from === el("db-place")) el("db-done").focus({ preventScroll: true }); else if (from === el("db-done")) el("db-place").focus({ preventScroll: true });
+  }
+  function setAuto(on: boolean): void {
+    view.auto = on;
+    if (!on) { view.size = Math.round(view.size); view.rise = Math.round(view.rise); view.shift = Math.round(view.shift); }
+    takeGrip(); showPlacement(); commitPlacement(); syncBar();
   }
   // Keep the address shareable without adding a Back step for each toggle.
   function syncLink(): void {
     const url = new URL(location.href);
     const mode = preview.open ? "preview" : view.active ? "1" : null;
     if (mode) view.sharePlacement(url.searchParams);
-    else { url.searchParams.delete("duoY"); url.searchParams.delete("duoSize"); }
+    else for (const key of ["duoY", "duoSize", "duoX"]) url.searchParams.delete(key);
     if (mode) url.searchParams.set("duo", mode);
     else url.searchParams.delete("duo");
     if (url.href === location.href) return;
@@ -298,46 +397,76 @@ export function initDuo(scene: BroskiScene, hub: CamHub, hooks: Hooks) {
   }
   function setActive(on: boolean): void {
     if (on === view.active) return;
-    if (!on) { if (preview.open) closePreview(); stopOrbit(); stopCamera(); stopMotion(); eyeMode = "drag"; scene.duoMoved = false; }
+    if (!on) { if (preview.open) closePreview(); setPlacing(false); stopCamera(); stopMotion(); cancelAnimationFrame(driftFrame); eyeMode = "drag"; scene.duoMoved = false; }
     view.active = on;
     syncLink();
     if (on) {
       // Start from the plain front view, so leaving puts the stage back exactly there.
       scene.resetView(); view.aim = { x: 0, y: 0, z: 1 }; view.eye = { ...view.aim }; place();
     } else {
-      view.release(); body.classList.remove("duo-laptop");
+      view.release(); body.classList.remove("duo-laptop", "duo-book", "duo-crease", "duo-spine");
       if (laptopWas) { laptopWas = false; dispatchEvent(new Event("resize")); }
     }
     scene.syncView(); sync();
+  }
+  track.onclick = () => setEye(eyeMode === "camera" ? "drag" : "camera");
+  el("db-place").onclick = () => setPlacing(true); el("db-done").onclick = () => setPlacing(false); el("duo-place").onclick = () => setPlacing(!placing);
+  el("db-auto").onclick = el("duo-auto").onclick = () => setAuto(!view.auto);
+  el("db-fold").onclick = () => setPose(view.layout === "window" ? "quarter" : saved.angle >= QUARTER ? "half" : "flat");
+  el("db-less").onclick = () => moveAvatar(1 / 1.08, 0, 0); el("db-more").onclick = () => moveAvatar(1.08, 0, 0);
+  el("db-on").onclick = () => { grip.rise = 0; if (view.layout !== "laptop") grip.shift = 0; moveAvatar(1, 0, 0); };
+  el("db-above").onclick = () => { if (view.layout === "book") grip.shift = toSpine(); else grip.rise = ABOVE; moveAvatar(1, 0, 0); };
+  for (const b of all("[data-duo-stage]")) b.onclick = () => { saved.stage = b.dataset.duoStage as StageLook; save(); place(); sync(); };
+  const fine = el("duo-fine"), fineBox = el("duo-fine-box");
+  fine.onclick = () => { fineBox.hidden = !fineBox.hidden; fine.setAttribute("aria-expanded", String(!fineBox.hidden)); };
+  {
+    // The line itself is the control: put it on the crease and let go. The Fold line slider does the same from the keyboard.
+    const line = guides.querySelector<HTMLElement>(".dg-fold")!;
+    let from: number | null = null;
+    line.onpointerdown = e => { from = e.clientY; if (e.isTrusted) line.setPointerCapture(e.pointerId); };
+    line.onpointermove = e => {
+      if (from === null) return;
+      trim = clamp(trim + (e.clientY - from) / Math.max(1, scene.canvas.getBoundingClientRect().height) * 100, -12, 12); from = e.clientY;
+      showPlacement(); place();
+    };
+    line.onpointerup = line.onpointercancel = () => { if (from !== null) { from = null; commitPlacement(); } };
   }
   el("duotoggle").onclick = () => setActive(!view.active);
   // Turning it on from Look opens the controls. A shared link leaves them closed.
   el("look-duotoggle").onclick = () => { lookOpen = !view.active; setActive(!view.active); };
   lookAdjust.onclick = () => { lookOpen = !lookOpen; sync(); };
-  // Look and Interact share one set of controls, so the two tabs can never disagree.
-  const shareOptions = (): void => { if (lookPane.hidden) el("duo-preview-open").before(options); else lookAdjust.after(options); };
+  // Look, Interact and the preview share one set of controls, so they can never disagree.
+  const shareOptions = (): void => {
+    if (preview.open) el("dp-options").append(options); else if (lookPane.hidden) el("duo-preview-open").before(options); else lookAdjust.after(options);
+    // The guides follow the picture: over the page, or over the drawn phone.
+    if (preview.open) el("duoframe").append(guides); else bar.before(guides);
+  };
   new MutationObserver(() => { shareOptions(); sync(); }).observe(lookPane, { attributes: true, attributeFilter: ["hidden"] });
-  shareOptions();
-  for (const b of document.querySelectorAll<HTMLElement>("[data-duo-eye]")) b.onclick = () => setEye(b.dataset.duoEye as EyeMode);
-  for (const b of document.querySelectorAll<HTMLElement>("[data-duo-posture]")) b.onclick = () => { saved.posture = b.dataset.duoPosture as Posture; save(); place(); sync(); };
+  function setPose(to: Pose): void {
+    saved.posture = to === "quarter" || to === "half" ? "folded" : to;
+    if (to === "quarter" || to === "half") { saved.angle = FOLDS[to]; if (motion.on && motion.raw !== null) motion.offset = saved.angle - motion.raw; }
+    save(); place(); sync();
+  }
+  for (const b of all("[data-duo-eye]")) b.onclick = () => setEye(b.dataset.duoEye as EyeMode);
+  for (const b of all("[data-duo-posture]")) b.onclick = () => setPose(b.dataset.duoPosture as Pose);
   angle.oninput = () => {
     saved.angle = angle.valueAsNumber;
     // While the sensor runs, the slider says "it is really this", which corrects every later reading.
     if (motion.on && motion.raw !== null) motion.offset = saved.angle - motion.raw;
-    save(); angleText(); place();
+    save(); place(); sync();
   };
   el("duo-motion").onclick = () => motion.on || motion.pending ? stopMotion() : void startMotion();
   el("duo-flip").onclick = () => { motion.sign *= -1; motion.offset = 0; sync(); };
-  const flipLook = (): void => { saved.hologram = !saved.hologram; save(); place(); sync(); };
-  el("duo-hologram").onclick = flipLook; el("dp-hologram").onclick = flipLook;
-  el("duo-center").onclick = () => scene.recenterView();
 
   // ----- iPhone Duo preview -----
   const root = el("duopreview"), pad = el("dp-pad"), picks = { style: el<HTMLSelectElement>("dp-style"), mood: el<HTMLSelectElement>("dp-mood") };
   const preview = {
     open: false, screen: "folded" as Screen, turned: false, angle: 105, segments: true, wasOn: false, timer: 0, back: null as HTMLElement | null,
-    size(): readonly [number, number] { return SCREENS[this.screen === "closed" ? "closed" : this.screen === "flat" && this.turned ? "landscape" : "portrait"]; },
-    boxes(): Box[] { const [w, h] = this.size(); return [{ left: 0, right: w, top: 0, bottom: h / 2 }, { left: 0, right: w, top: h / 2, bottom: h }]; },
+    size(): readonly [number, number] { return SCREENS[this.screen === "closed" ? "closed" : this.turned ? "landscape" : "portrait"]; },
+    boxes(): Box[] {
+      const [w, h] = this.size();
+      return this.turned ? [{ left: 0, right: w / 2, top: 0, bottom: h }, { left: w / 2, right: w, top: 0, bottom: h }] : [{ left: 0, right: w, top: 0, bottom: h / 2 }, { left: 0, right: w, top: h / 2, bottom: h }];
+    },
   };
   for (const id of hooks.styles) picks.style.add(new Option(id === "person" ? "People" : STYLES.find(s => s.id === id)!.name, id));
   picks.mood.add(new Option("None", ""));
@@ -355,10 +484,19 @@ export function initDuo(scene: BroskiScene, hub: CamHub, hooks: Hooks) {
     const scale = Math.min(1, room.w / (w + 28), room.h / (h + 28));
     const left = (wide ? (innerWidth - side.width) / 2 : innerWidth / 2) - w * scale / 2, top = (wide ? innerHeight / 2 : innerHeight * .23 + 4) - h * scale / 2;
     for (const [k, v] of [["w", w + "px"], ["h", h + "px"], ["x", left + "px"], ["y", top + "px"], ["s", String(scale)]]) body.style.setProperty("--dp-" + k, v);
-    root.dataset.screen = preview.screen; root.dataset.turned = String(preview.screen === "flat" && preview.turned);
+    root.dataset.screen = preview.screen; root.dataset.turned = String(preview.screen !== "closed" && preview.turned);
     place();
   }
   function drawSide(): void {
+    if (preview.screen === "folded" && preview.turned) {
+      // A book reads best from above: the fold at the back, both pages coming toward the viewer.
+      const half = preview.angle * Math.PI / 360, X = 120, Y = 34, ex = clamp(X + 96 * view.eye.x, 8, 232), ey = clamp(Y + 82 * view.eye.z, 8, 124);
+      const side = (way: number): string => `${X + way * 62 * Math.sin(half)} ${Y + 62 * Math.cos(half)}`;
+      el("dp-body").setAttribute("d", `M${side(-1)}L${X} ${Y}L${side(1)}`);
+      for (const [id, cx, cy] of [["dp-hinge", X, Y], ["dp-eye", ex, ey]] as const) { el(id).setAttribute("cx", String(cx)); el(id).setAttribute("cy", String(cy)); }
+      el("dp-sight").setAttribute("d", `M${ex} ${ey}L${side(-1)}M${ex} ${ey}L${side(1)}`); setText(el("dp-label"), "From above, " + Math.round(preview.angle) + "°");
+      return;
+    }
     const a = preview.angle * Math.PI / 180, folded = preview.screen === "folded", flat = folded ? a : Math.PI, L = 62, x = 92, y = 104;
     // Seen from the viewer's left: the lower half runs toward them and the upper half swings up from the hinge.
     const tip = [x + L * Math.cos(flat), y - L * Math.sin(flat)];
@@ -375,7 +513,7 @@ export function initDuo(scene: BroskiScene, hub: CamHub, hooks: Hooks) {
     if (!r) return;
     const n = (v: number): string => (v < 0 ? "" : " ") + v.toFixed(3), [w, h] = preview.size();
     setText(el("dp-readout"), [
-      `screen ${w} x ${h} px`, `layout ${r.layout}${r.layout === "laptop" ? `  fold ${Math.round(r.fold)} px (${source})` : ""}`,
+      `screen ${w} x ${h} px`, `layout ${r.layout}${r.layout !== "window" ? `  fold ${Math.round(r.fold)} px (${source})` : ""}`,
       `eye   x${n(r.eye[0])} y${n(r.eye[1])} z${n(r.eye[2])}`,
       ...r.panes.flatMap(p => [`${p.id}`, `  l${n(p.frustum.l)} r${n(p.frustum.r)}`, `  b${n(p.frustum.b)} t${n(p.frustum.t)} n${n(p.frustum.n)}`]),
     ].join("\n"));
@@ -385,8 +523,9 @@ export function initDuo(scene: BroskiScene, hub: CamHub, hooks: Hooks) {
     drawSide();
   }
   function syncPreview(): void {
-    for (const b of document.querySelectorAll<HTMLElement>("[data-dp]")) press(b, b.dataset.dp === preview.screen);
-    el("dp-turn").hidden = preview.screen !== "flat"; el("dp-turn").textContent = preview.turned ? "Turn upright" : "Turn sideways";
+    const pose = preview.screen !== "folded" ? preview.screen : preview.angle >= QUARTER ? "quarter" : "half";
+    for (const b of all("[data-dp]")) press(b, b.dataset.dp === pose);
+    el("dp-turn").hidden = preview.screen === "closed"; el("dp-turn").textContent = preview.turned ? "Turn upright" : "Turn sideways";
     const slider = el<HTMLInputElement>("dp-angle"); slider.disabled = preview.screen !== "folded"; slider.value = String(preview.angle);
     el("dp-angle-value").textContent = preview.angle + "°"; slider.setAttribute("aria-valuetext", preview.angle + "°");
     press(el("dp-segments"), preview.segments); fit(); tick();
@@ -394,6 +533,7 @@ export function initDuo(scene: BroskiScene, hub: CamHub, hooks: Hooks) {
   function openPreview(): void {
     if (preview.open) return;
     preview.wasOn = view.active; preview.back = document.activeElement as HTMLElement | null; preview.angle = Math.round(saved.angle); preview.open = true;
+    setPlacing(false); shareOptions();
     if (view.active) syncLink(); else setActive(true);
     root.hidden = false; body.classList.add("duo-preview");
     // The page behind must not take focus or scroll while the preview covers it.
@@ -403,26 +543,28 @@ export function initDuo(scene: BroskiScene, hub: CamHub, hooks: Hooks) {
   }
   function closePreview(): void {
     if (!preview.open) return;
-    preview.open = false; clearInterval(preview.timer); stopOrbit(); root.hidden = true; body.classList.remove("duo-preview");
+    preview.open = false; clearInterval(preview.timer); setPlacing(false); shareOptions(); root.hidden = true; body.classList.remove("duo-preview");
     for (const id of ["hud", "panel", "aboutfab"]) { const n = document.getElementById(id); if (n) n.inert = false; }
-    if (eyeMode === "camera") setEye("drag");
+    if (eyeMode !== "drag") setEye("drag");
     center();
     if (!preview.wasOn) setActive(false); else { syncLink(); place(); sync(); }
     if (preview.back?.isConnected) preview.back.focus({ preventScroll: true });
   }
   el("duo-preview-open").onclick = openPreview; el("duo-done").onclick = closePreview;
   addEventListener("keydown", e => { if (preview.open && e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); closePreview(); } }, true);
-  for (const b of document.querySelectorAll<HTMLElement>("[data-dp]")) b.onclick = () => { preview.screen = b.dataset.dp as Screen; syncPreview(); };
+  for (const b of all("[data-dp]")) b.onclick = () => {
+    const to = b.dataset.dp as "flat" | "quarter" | "half" | "closed";
+    if (to === "quarter" || to === "half") { preview.screen = "folded"; preview.angle = FOLDS[to]; } else preview.screen = to;
+    syncPreview();
+  };
   el("dp-turn").onclick = () => { preview.turned = !preview.turned; syncPreview(); };
   el<HTMLInputElement>("dp-angle").oninput = e => { preview.angle = (e.target as HTMLInputElement).valueAsNumber; syncPreview(); };
-  el("dp-orbit").onclick = () => { if (orbiting) stopOrbit(); else { if (eyeMode === "camera") setEye("drag"); startOrbit(); } };
-  el("dp-webcam").onclick = () => { stopOrbit(); setEye(eyeMode === "camera" ? "drag" : "camera"); };
   el("dp-segments").onclick = () => { preview.segments = !preview.segments; syncPreview(); };
   const steer = (e: PointerEvent): void => {
-    const r = pad.getBoundingClientRect(); stopOrbit(); view.glide = .05;
+    const r = pad.getBoundingClientRect(); view.glide = .05;
     aim({ x: ((e.clientX - r.left) / r.width * 2 - 1) * .95, y: (1 - (e.clientY - r.top) / r.height * 2) * .8 }); tick();
   };
-  pad.onpointerdown = e => { if (eyeMode === "camera") setEye("drag"); if (e.isTrusted) pad.setPointerCapture(e.pointerId); steer(e); };
+  pad.onpointerdown = e => { if (eyeMode !== "drag") setEye("drag"); if (e.isTrusted) pad.setPointerCapture(e.pointerId); steer(e); };
   pad.onpointermove = e => { if (e.buttons) steer(e); };
   addEventListener("resize", fit);
 
@@ -433,46 +575,39 @@ export function initDuo(scene: BroskiScene, hub: CamHub, hooks: Hooks) {
     return raw && /^-?\d+$/.test(raw) ? clamp(Number(raw), low, high) : fallback;
   };
   view.rise = readPercent("duoY", 0, -40, 40);
-  view.size = readPercent("duoSize", 100, 45, 150);
-  let trim = 0;
+  view.size = readPercent("duoSize", 100, 40, 200);
+  view.shift = readPercent("duoX", 0, -100, 100);
+  // A link that carries a placement means it. Any other visit starts on Auto.
+  view.auto = !params.has("duoY") && !params.has("duoSize") && !params.has("duoX");
+  takeGrip();
   try { trim = clamp(Number(localStorage.getItem("duo-fold-offset")) || 0, -12, 12); } catch { /* private storage */ }
-  const panels = ["duo", "dp"];
-  const keys = ["rise", "size", "trim"] as const;
+  const keys = ["rise", "size", "shift", "trim"] as const;
   function showPlacement(): void {
-    for (const panel of panels) for (const key of keys) {
-      const id = panel + "-" + key, value = key === "trim" ? trim : view[key];
+    for (const key of keys) {
+      const input = el<HTMLInputElement>("duo-" + key), value = key === "trim" ? Math.round(trim * 5) / 5 : Math.round(view[key]);
       const text = (key !== "size" && value > 0 ? "+" : "") + value + "%";
-      const input = el<HTMLInputElement>(id);
-      input.value = String(value);
-      input.setAttribute("aria-valuetext", text);
-      el(id + "-value").textContent = text;
+      input.value = String(value); input.setAttribute("aria-valuetext", text); setText(el(`duo-${key}-value`), text);
     }
   }
   function commitPlacement(): void {
-    syncLink();
+    clearTimeout(commitTimer); syncLink();
     try { localStorage.setItem("duo-fold-offset", String(trim)); } catch { /* private storage */ }
   }
-  for (const panel of panels) {
-    for (const key of keys) {
-      const slider = el<HTMLInputElement>(panel + "-" + key);
-      slider.oninput = () => {
-        if (key === "trim") { trim = slider.valueAsNumber; place(); }
-        else view[key] = slider.valueAsNumber;
-        showPlacement();
-      };
-      // Avoid Safari's history rate limit during a long drag.
-      slider.onchange = commitPlacement;
-    }
-    el(panel + "-above").onclick = () => {
-      view.rise = 13; view.size = 80;
-      showPlacement(); commitPlacement();
+  // Safari limits how often a page may change its address, so a drag or pinch writes it once it settles.
+  function commitSoon(): void { clearTimeout(commitTimer); commitTimer = window.setTimeout(commitPlacement, 350); }
+  for (const key of keys) {
+    const slider = el<HTMLInputElement>("duo-" + key);
+    slider.oninput = () => {
+      if (key === "trim") { trim = slider.valueAsNumber; place(); }
+      else { view.auto = false; view[key] = slider.valueAsNumber; takeGrip(); syncBar(); }
+      showPlacement();
     };
-    el(panel + "-reset-frame").onclick = () => {
-      view.rise = trim = 0; view.size = 100;
-      showPlacement(); place(); commitPlacement();
-    };
+    slider.onchange = commitPlacement;
   }
+  el("duo-reset-frame").onclick = () => { trim = 0; view.rise = view.shift = 0; view.size = 100; place(); setAuto(true); };
   showPlacement();
+
+  shareOptions();
 
   // ----- links -----
   const asked = params.get("duo");

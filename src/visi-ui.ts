@@ -277,6 +277,12 @@ export function initVisi(scene: BroskiScene, panel: HTMLElement, takeFaceControl
     feeling.value = nearestFeeling(point);
     store.feel(point);
   });
+  // A new character has a new outline, so Duo view's Auto has to measure it again.
+  let outline = "";
+  store.subscribe(() => {
+    const { head, body, form, spikiness } = store.state, now = [head, body, form, spikiness].join();
+    if (now !== outline) { outline = now; scene.duo?.refit(); }
+  });
   scene.visi = (width, height, level, mouth, pose, projection) => {
     const a = scene.assist;
     const current = scene.isTalking() ? "speaking" : a === "listening" || a === "thinking" ? a :

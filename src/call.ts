@@ -13,7 +13,7 @@ export interface DuoBridge {
   view: { active: boolean };
   setActive(on: boolean): void;
   setEye(mode: "camera" | "drag"): void;
-  state(): { active: boolean; eyeMode: "camera" | "drag"; layout: string };
+  state(): { active: boolean; eyeMode: "camera" | "drag" | "drift"; layout: string };
 }
 
 export interface CallHooks {

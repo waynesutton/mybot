@@ -25,7 +25,7 @@ void main(){ vT = vec2(gl_VertexID & 1, gl_VertexID >> 1); vW = uO + uX * vT.x +
 // Light on the glass: a pool under the avatar, the contact shadow inside it, and a soft line where the halves meet.
 const LIGHT = `#version 300 es
 precision highp float;
-in vec3 vW; in vec2 vT; out vec4 o; uniform vec3 uSpot, uBase, uWall; uniform float uSize, uFold, uIsWall, uFeet;
+in vec3 vW; in vec2 vT; out vec4 o; uniform vec3 uSpot, uBase, uWall, uEye; uniform float uSize, uFold, uIsWall, uFeet, uGrid;
 float noise(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 void main(){
   vec3 d = (vW - uSpot) / uSize; vec3 c = uBase;
@@ -36,6 +36,15 @@ void main(){
   c += vec3(0.105, 0.112, 0.125) * exp(-r * r * 0.75) * exp(-along * 0.9);
   float fold = uIsWall > 0.5 ? along : abs(vW.z) / uSize;
   c += uFold * vec3(0.17, 0.18, 0.2) * (0.75 * exp(-fold * 26.0) + 0.3 * exp(-fold * 5.0)) * exp(-d.x * d.x * 0.35);
+  if (uGrid > 0.5) {
+    // The floor runs on behind the upright glass. Follow the sight line through this point to where it lands.
+    vec3 hit = uEye + (vW - uEye) * min(400.0, (uEye.y - uSpot.y) / max(1e-3, uEye.y - vW.y));
+    r = length((hit - uSpot).xz) / uSize;
+    vec2 g = hit.xz / (uSize * 0.24), w = max(fwidth(g), vec2(1e-4)), f = abs(fract(g - 0.5) - 0.5);
+    float calm = 1.0 - smoothstep(0.35, 0.9, max(w.x, w.y));
+    float mark = uGrid > 1.5 ? 1.0 - min(min(f.x / w.x, f.y / w.y), 1.0) : 1.0 - smoothstep(0.055, 0.055 + max(w.x, w.y), length(f));
+    c += mark * calm * (uGrid > 1.5 ? 0.26 : 0.6) * exp(-r * 0.3) * vec3(0.92, 0.95, 1.0);
+  }
   float s = length(vec2(d.x / (1.1 * uFeet), back / (0.5 * uFeet)));
   c *= 1.0 - 0.82 * exp(-s * s * 1.6);
   o = vec4(c + (noise(gl_FragCoord.xy) - 0.5) / 255.0, 1.0);
@@ -49,6 +58,8 @@ void main(){
   o = c * fade;
 }`;
 
+/** What the avatar really covers, in its own units. */
+interface Box3 { left: number; right: number; bottom: number; top: number }
 interface Target { fb: WebGLFramebuffer; tex: WebGLTexture; depth: WebGLRenderbuffer; w: number; h: number }
 
 export interface DuoReadout { layout: Layout; angle: number; fold: number; eye: V3; panes: { id: string; frustum: Frustum }[] }
@@ -58,15 +69,33 @@ export class DuoView {
   active = false;
   rise = 0;
   size = 100;
-  private lift = 0;
+  /** Left and right, as a percent of the short side, like `rise`. A book measures it from the middle of the page. */
+  shift = 0;
+  /** 0 glow only, 1 dots, 2 lines. */
+  grid = 0;
+  /** Auto keeps the avatar framed for the screen it is on. Any pinch or drag turns it off. */
+  auto = false;
+  /** Called while Auto is still moving toward its answer. */
+  onFit: (() => void) | null = null;
+  /** The preview draws its own phone, so the page's dock and panels do not take space from it. */
+  ownScreen = false;
+  /** Top edge of the Duo bar in CSS px, so Auto can stop above it. null while the bar is hidden. */
+  barTop: number | null = null;
+  /** Bottom edge of a two-line status such as "Copy face on", so Auto can stop below it. A book has it on the other page. */
+  statusEnd = 0;
+  private box: Box3 | null = null; private measureAt: number[] = []; private measuredStyle = "";
+  private lift = 0; private busy = false;
 
   sharePlacement(params: URLSearchParams): void {
     if (this.rise) params.set("duoY", String(this.rise)); else params.delete("duoY");
     if (this.size !== 100) params.set("duoSize", String(this.size)); else params.delete("duoSize");
+    if (this.shift) params.set("duoX", String(this.shift)); else params.delete("duoX");
+    if (this.auto) for (const k of ["duoY", "duoSize", "duoX"]) params.delete(k);
+    else if (!this.rise && this.size === 100 && !this.shift) params.set("duoSize", "100");
   }
   layout: Layout = "window";
   angle = 105;
-  /** Fold position in CSS px from the top of the canvas. null means the middle. */
+  /** Fold position in CSS px from the top of the canvas, or from the left for a book. null means the middle. */
   fold: number | null = null;
   hologram = true;
   /** Where the viewer's eye should be, and where it is this frame. */
@@ -78,7 +107,8 @@ export class DuoView {
   glide = .12;
   onDrag: ((dx: number, dy: number) => void) | null = null;
   onHover: ((x: number, y: number) => void) | null = null;
-  onDolly: ((factor: number) => void) | null = null;
+  /** Pinch or wheel. Below 1 the fingers are spreading. `point` carries how far their middle moved. */
+  onPinch: ((factor: number, point?: { dx: number; dy: number }) => void) | null = null;
   look: [number, number] = [0, 0];
   readout: DuoReadout | null = null;
   private scene: SceneOut | null = null;
@@ -90,30 +120,102 @@ export class DuoView {
 
   constructor(private gl: WebGL2RenderingContext) {}
 
-  step(style: string, width: number, height: number, region: { top: number; bottom: number } | null, right: number, dt: number): void {
+  /** A hat, haircut or new character changes the outline. Wait for it to load and settle, then look again. */
+  refit(): void { const now = performance.now(); this.measureAt = [now + 250, now + 1500]; }
+
+  step(style: string, width: number, height: number, frame: { top: number; bottom: number } | null, right: number, dt: number, busy: boolean): void {
     const k = this.still ? 1 : 1 - Math.exp(-dt / this.glide);
     for (const key of ["x", "y", "z"] as const) this.eye[key] += (this.aim[key] - this.eye[key]) * k;
-    this.stand = STANDS[style] ?? BUST; this.width = width; this.height = height;
-    this.scene = stage({
-      layout: this.layout, stand: this.stand, scale: this.size / 100, width, height, fold: this.fold ?? height / 2, angle: this.angle, eye: this.eye,
-      region: { top: region?.top ?? Math.min(60, height * .12), bottom: region?.bottom ?? height - Math.min(110, height * .2), right },
-    });
+    this.stand = STANDS[style] ?? BUST; this.width = width; this.height = height; this.busy = busy;
+    if (style !== this.measuredStyle) { this.measuredStyle = style; this.box = null; const now = performance.now(); this.measureAt = [now + 120, now + 700, now + 2200]; }
+    if (this.ownScreen) { frame = null; right = 0; }
+    const short = Math.min(width, height), book = this.layout === "book", limit = book ? 100 : 40;
+    // A book keeps its controls on the other page, so the avatar has this one to itself.
+    const region = book ? { top: 16, bottom: height - 16, right } : { top: frame?.top ?? Math.min(60, height * .12), bottom: frame?.bottom ?? height - Math.min(110, height * .2), right };
+    if (this.auto && this.box) this.fit(style, width, height, region, this.still ? 1 : 1 - Math.exp(-dt / .12));
+    const along = clamp(this.shift, -limit, limit) / 100 * short;
+    this.scene = stage({ layout: this.layout, stand: this.stand, scale: this.size / 100, width, height, fold: this.fold ?? (book ? width : height) / 2, angle: this.angle, eye: this.eye, region, along });
     // Lower a folded avatar toward the viewer along the desk so it never sinks through the floor.
-    const offset = this.rise / 100 * Math.min(width, height) * this.scene.unitPerPx;
+    const offset = this.rise / 100 * short * this.scene.unitPerPx;
     this.lift = this.layout === "laptop" ? Math.max(0, offset) : offset;
     if (this.layout === "laptop" && offset < 0) this.scene.spot[2] -= offset;
+    if (!book) this.scene.spot[0] += along * this.scene.unitPerPx;
     // A glance at the viewer, not a stare. Moods and gestures are added on top of this in the engine.
     this.look = viewerLook(this.scene.eye, [this.scene.spot[0], this.lift, this.scene.spot[2]], this.layout === "laptop" ? .42 : .5);
   }
+  /** Solve for the size and height that fill the free space, using the measured avatar and the real projection. */
+  private fit(style: string, width: number, height: number, region: { top: number; bottom: number; right: number }, ease: number): void {
+    const b = this.box!, book = this.layout === "book", fold = this.fold ?? (book ? width : height) / 2, laptop = this.layout === "laptop", floats = style === "lumi", short = Math.min(width, height);
+    // Folded, the feet stay on the crease and only the space above it counts. Lumi has no feet, so it hangs over it.
+    const roof = Math.max(laptop ? Math.max(48, fold * .15) : region.top + 6, this.ownScreen || book ? 0 : this.statusEnd + 6);
+    const base = laptop ? fold - (floats ? 24 : 0) : Math.max(roof + 80, (book ? region.bottom : Math.min(region.bottom, this.barTop ?? Infinity)) - 6);
+    const room = (base - roof) * (floats ? .74 : 1), wide = (book ? (region.right < 0 ? width - fold : fold) - 20 : width - Math.abs(region.right)) * .9;
+    const deep = this.stand.height / 2.36;
+    let size = 100, rise = 0;
+    for (let i = 0; i < 6; i++) {
+      const s = stage({ layout: this.layout, stand: this.stand, scale: size / 100, width, height, fold, angle: this.angle, eye: REST_EYE, region });
+      const lift = rise / 100 * short * s.unitPerPx, pane = s.panes[s.home], vp = project(pane, s.eye, s.distance * .12, s.distance * 6).vp;
+      const at = (x: number, y: number, z = 0): [number, number] => place(pane, vp, [x + s.spot[0], y + lift, z + s.spot[2]]);
+      // Seen from above, the back of the head rises higher on the glass than the top of it.
+      const top = Math.min(at(0, b.top)[1], at(0, b.top - .16 * deep, -.5 * deep)[1]), bottom = at(0, b.bottom)[1], middle = (b.top + b.bottom) / 2, span = at(b.right, middle)[0] - at(b.left, middle)[0];
+      const tall = laptop && !floats ? fold - top : bottom - top;
+      size = clamp(size * Math.min(room / Math.max(1, tall), wide / Math.max(1, span)), 40, 200);
+      if (!laptop) rise += ((top + bottom) / 2 - (roof + base) / 2) / short * 100;
+      else if (floats) rise += (bottom - base) / short * 100;
+    }
+    rise = clamp(rise, -40, 40);
+    const moving = Math.abs(size - this.size) > .3 || Math.abs(rise - this.rise) > .3 || this.shift !== 0;
+    this.size += (size - this.size) * ease; this.rise += (rise - this.rise) * ease;
+    this.shift = Math.abs(this.shift) < .3 ? 0 : this.shift * (1 - ease);
+    if (moving) this.onFit?.();
+  }
+  /** Draw the avatar once into a small buffer, straight on, and read back what it covers. */
+  private measure(o: { avatar: Draw; visi?: (w: number, h: number, frame: Float32Array) => void }): void {
+    const gl = this.gl, n = 256, t = this.target("measure", n, n), px = new Uint8Array(n * n * 4);
+    this.begin(t);
+    let map: (x: number, y: number) => [number, number];
+    if (o.visi) {
+      const frame = new Float32Array(16);
+      frame[0] = CARD.unit * this.width / unitPx({ width: this.width, height: this.height }); frame[13] = CARD.lift;
+      o.visi(n, n, frame);
+      map = (x, y) => [(x / n - .5) * CARD.size, this.stand.base + y / n * CARD.size];
+    } else {
+      const eye: V3 = [0, -2, 60], { vp } = project({ pa: [-6, -8, 0], pb: [6, -8, 0], pc: [-6, 4, 0] }, eye, 40, 80);
+      gl.enable(gl.DEPTH_TEST);
+      o.avatar({ vp, eye, right: [1, 0, 0], up: [0, 1, 0] });
+      map = (x, y) => [-6 + 12 * x / n, -8 + 12 * y / n];
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, t.fb);
+    gl.readPixels(0, 0, n, n, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    let x0 = n, x1 = -1, y0 = n, y1 = -1;
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (px[(y * n + x) * 4 + 3] > 110) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    if (x1 < 0) return;
+    const [left, bottom] = map(x0, y0), [right, top] = map(x1 + 1, y1 + 1), old = this.box;
+    // Breathing and hair move the edges a little on every look. Only a real change is worth resizing for.
+    if (old && Math.max(Math.abs(old.left - left), Math.abs(old.right - right), Math.abs(old.top - top), Math.abs(old.bottom - bottom)) < .05 * (old.top - old.bottom)) return;
+    this.box = { left, right, bottom, top };
+  }
+  get measured(): Box3 | null { return this.box; }
   private planes(): [number, number] { const d = this.scene!.distance; return [d * .12, d * 6]; }
   /** A point on the avatar as a canvas position in CSS px. */
   locate(x: number, y: number, z: number): [number, number] {
-    const s = this.scene!, pane = s.panes[0], [near, far] = this.planes();
-    return place(pane, project(pane, s.eye, near, far).vp, [x + s.spot[0], y + this.lift, z + s.spot[2]]);
+    const s = this.scene!, [near, far] = this.planes();
+    const on = (pane: SceneOut["panes"][number]): [number, number] => place(pane, project(pane, s.eye, near, far).vp, [x + s.spot[0], y + this.lift, z + s.spot[2]]);
+    const at = on(s.panes[s.home]);
+    // Across the fold of a book, the other page has the true position.
+    const other = this.layout === "book" ? s.panes[1 - s.home] : null;
+    return other && (other.x ? at[0] > other.x : at[0] < other.w) ? on(other) : at;
   }
 
   /** `size` is the buffer being drawn into. `visi` is set for the one style that is a flat picture, not a model. */
   draw(o: { buffer: WebGLFramebuffer | null; w: number; h: number; avatar: Draw; visi?: (w: number, h: number, frame: Float32Array) => void; clear: readonly number[] | null; room?: boolean }): void {
+    // A raised arm is not the avatar's size, so wait for a gesture to finish. The first look cannot wait.
+    if (this.auto && this.measureAt.length && performance.now() > this.measureAt[0] && !(this.busy && this.box)) {
+      this.measureAt.shift();
+      // A style with its own room fills the frame, so use its listed size.
+      if (o.room) this.box = { left: -this.stand.width / 2, right: this.stand.width / 2, bottom: this.stand.base, top: this.stand.base + this.stand.height };
+      else this.measure(o);
+    }
     const gl = this.gl, s = this.scene!, [near, far] = this.planes(), sx = o.w / this.width, sy = o.h / this.height;
     const size = this.stand.height / 2.36, ground = this.stand.base;
     // A style with its own room already draws the floor light and the reflection.
@@ -144,15 +246,16 @@ export class DuoView {
       const w = CARD.size, r = L.right;
       this.quad(this.picture ??= this.build(QUAD, PICTURE), L.vp, [-r[0] * w / 2, ground, -r[2] * w / 2], [r[0] * w, 0, r[2] * w], [0, w, 0], { uMirror: 0 }, card.tex);
     };
-    const floor = s.panes[s.panes.length - 1];
-    let mirror: Target | null = null;
-    if (hologram) {
+    const mirrors = new Map<string, Target>();
+    // The upright half of a laptop is the back wall. Every other piece of glass shows some floor.
+    if (hologram) for (const floor of s.panes.filter(p => p.id !== "wall")) {
       // The reflection is the avatar seen from under the floor. Flipping it sideways keeps every triangle's winding, so
       // the shaders see an ordinary front face. The flip is undone when it lands on the glass.
-      mirror = this.target("mirror", Math.max(2, Math.round(floor.w * sx * .5)), Math.max(2, Math.round(floor.h * sy * .5)));
+      const mirror = this.target("mirror-" + floor.id, Math.max(2, Math.round(floor.w * sx * .5)), Math.max(2, Math.round(floor.h * sy * .5)));
       const { vp } = project(floor, s.eye, near, far), under = new Float32Array(vp);
       for (let i = 0; i < 4; i++) { under[4 + i] = -vp[4 + i]; under[12 + i] = vp[12 + i] + 2 * ground * vp[4 + i]; }
       for (let c = 0; c < 4; c++) under[c * 4] = -under[c * 4];
+      mirrors.set(floor.id, mirror);
       this.begin(mirror);
       figure(lens(under, [s.eye[0], 2 * ground - s.eye[1], s.eye[2]]));
     }
@@ -164,28 +267,32 @@ export class DuoView {
     const shown: DuoReadout["panes"] = [];
     for (const pane of s.panes) {
       // Round both edges the same way on each side of the fold, so no row is drawn twice or missed.
-      const y0 = o.h - Math.round((pane.y + pane.h) * sy), y1 = o.h - Math.round(pane.y * sy), w = Math.round(pane.w * sx);
-      gl.viewport(0, y0, w, y1 - y0); gl.scissor(0, y0, w, y1 - y0);
+      const y0 = o.h - Math.round((pane.y + pane.h) * sy), y1 = o.h - Math.round(pane.y * sy), x0 = Math.round(pane.x * sx), w = Math.round((pane.x + pane.w) * sx) - x0;
+      gl.viewport(x0, y0, w, y1 - y0); gl.scissor(x0, y0, w, y1 - y0);
       const { vp, frustum } = project(pane, s.eye, near, far);
       shown.push({ id: pane.id, frustum });
       if (hologram) {
-        const wall = pane.id === "wall", halfW = pane.w * s.unitPerPx / 2;
-        const corner: V3 = pane.id === "window" ? [-9 * size, ground, 2 * size] : pane.pa;
-        const across: V3 = pane.id === "window" ? [18 * size, 0, 0] : [2 * halfW, 0, 0];
-        const away: V3 = pane.id === "window" ? [0, 0, -16 * size] : [0, pane.pc[1] - pane.pa[1], pane.pc[2] - pane.pa[2]];
+        const wall = pane.id === "wall", through = !wall && pane.id !== "floor", halfW = pane.w * s.unitPerPx / 2;
+        // Seen through upright glass, the floor has to start below the glass's bottom edge, or its own edge shows.
+        const edge = Math.max(pane.pa[2], pane.pb[2]), reach = (s.eye[1] - ground) / Math.max(.1, s.eye[1] - pane.pa[1]);
+        const near = Math.min(s.eye[2] * .85, Math.max(2 * size, s.eye[2] + (edge - s.eye[2]) * reach + size)), far = near + 14 * size, span = 9 * size + halfW;
+        const corner: V3 = through ? [s.spot[0] - span, ground, near] : pane.pa;
+        const across: V3 = through ? [2 * span, 0, 0] : [2 * halfW, 0, 0];
+        const away: V3 = through ? [0, 0, -far] : [0, pane.pc[1] - pane.pa[1], pane.pc[2] - pane.pa[2]];
         gl.disable(gl.DEPTH_TEST);
         this.quad(this.light ??= this.build(QUAD, LIGHT), vp, corner, across, away,
-          { uSpot: s.spot, uBase: BLACK, uWall: s.wall, uSize: size, uFold: pane.id === "window" ? 0 : 1, uIsWall: wall ? 1 : 0, uFeet: this.stand === BUST ? .75 : .6 });
-        if (!wall && mirror) this.reflect(pane, vp, mirror.tex, s, size);
+          { uSpot: s.spot, uEye: s.eye, uBase: BLACK, uWall: s.wall, uSize: size, uFold: through ? 0 : 1, uIsWall: wall ? 1 : 0, uFeet: this.stand === BUST ? .75 : .6, uGrid: this.grid });
+        const mirror = mirrors.get(pane.id);
+        if (mirror) this.reflect(pane, vp, mirror.tex, s, size);
       }
       figure(lens(vp, s.eye));
     }
     gl.disable(gl.SCISSOR_TEST); gl.viewport(0, 0, o.w, o.h);
-    this.readout = { layout: this.layout, angle: this.angle, fold: s.panes.length > 1 ? s.panes[1].y : 0, eye: s.eye, panes: shown };
+    this.readout = { layout: this.layout, angle: this.angle, fold: s.panes.length > 1 ? s.panes[1].y || s.panes[1].x : 0, eye: s.eye, panes: shown };
   }
   private reflect(pane: SceneOut["panes"][number], vp: M4, tex: WebGLTexture, s: SceneOut, size: number): void {
     // Exactly the pane, so texture pixels and screen pixels line up.
-    const p = this.picture ??= this.build(QUAD, PICTURE), across: V3 = [pane.pb[0] - pane.pa[0], 0, 0];
+    const p = this.picture ??= this.build(QUAD, PICTURE), across: V3 = [pane.pb[0] - pane.pa[0], 0, pane.pb[2] - pane.pa[2]];
     this.quad(p, vp, pane.pa, across, [0, pane.pc[1] - pane.pa[1], pane.pc[2] - pane.pa[2]], { uMirror: 1, uGain: .4, uSize: size, uSpot: s.spot }, tex);
   }
   private build(vs: string, fs: string): WebGLProgram {
@@ -239,5 +346,4 @@ export class DuoView {
 const BLACK: V3 = [.022, .024, .029];
 /** Visi's standing card: its side in avatar units, and how much of it one Visi unit covers. */
 const CARD = { size: 2.6, unit: 1.15, lift: .14 };
-export const dollyEye = (z: number, factor: number): number => clamp(z * factor, .55, 1.7);
 export { GLASS_GAP };

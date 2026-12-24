@@ -5,6 +5,8 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 ## [Unreleased]
 
 ### Added
+- Duo view has new touch controls. Pinch to size the avatar, use two fingers to move it or tap Place to drag it with guides for the middle and the fold. Auto fits any avatar to the screen. A bar on the stage has Start head tracking, Place and Auto. Choose Glow, Dots, Lines or Off for the stage, or Drift to move the view without a camera. See [Duo settings](prds/duo-settings.md).
+- Duo view works with the iPhone Duo closed, flat, a quarter open, half-folded or held sideways like a book. In the book pose the avatar has one page and the controls and Call buttons move to the other. Links carry left and right placement in `duoX`.
 - People lips have fine creases, soft cushions and natural two-tone color that hold up in a close-up. Pick one of eight lip styles, then adjust seven new sliders. Lipstick has twelve new shades, five finishes and a liner. See [People lip detail and lipstick](prds/people-lips-detail.md).
 - Duo view is also in Edit → Look. Turn it on to open its controls, then fold them away with Adjust Duo view. Interact works as before. See [Editor placement and Interact](prds/editor-interact.md).
 - Gloss has a new colour, Ember: glowing orange dots on black that break into dashes across the chest. Find it under Edit → Look → Colour. See [Gloss Ember](prds/gloss-ember.md).
@@ -62,6 +64,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - Sila turns speech into light in the Look tray. Alloy remains available in Edit and through saved links.
 
 ### Changed
+- Pinch in Duo view changes the size of the avatar. It used to move the viewer. Lines replaces Glow as the starting stage, and Auto is on for new visits. Links that carry a size or height open as saved.
 - Double-tap or double-click any avatar and it nods as the view resets. It used to smile. One tap still smiles, after a 0.3 second wait for a second tap. Lumi’s head still spins.
 
 - Move is now a tile beside Docs in Stage tools.
@@ -110,6 +113,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - Removed the floating Powered by Convex badge from the homepage.
 
 ### Fixed
+- The Duo fold line sits on the crease in Safari on iPhone Duo. It was 42 px too low with one tab open and 66 px too low with a row of tabs.
 - Admin dashboard bars and chart points show their recorded values again. The page's security policy was dropping their heights.
 
 - Customize your bot shows each slider name beside its value again. Sliders have a larger touch area, and Style fits beside Customize your bot on narrow screens.

@@ -1027,6 +1027,8 @@ export class BroskiScene {
   private sideInset = 0;
   private sideTarget = 0;
   private sideShift = 0;
+  /** The editor is docked on the left, so the free space is on the right. */
+  get sideOnLeft(): boolean { return this.sideTarget < 0; }
   setSideInset(width: number, immediate: boolean): void {
     // Negative offsets reserve space on the left. Both sides reduce the available width.
     this.sideInset = Math.abs(width);
@@ -1175,6 +1177,7 @@ export class BroskiScene {
   get lumiOptions(): LumiOptions { return { ...this.lumiMotion.options }; }
   setLumi(options: Partial<LumiOptions>): void {
     this.lumiMotion.options = { ...this.lumiMotion.options, ...options };
+    this.duo?.refit();
     this.onChange?.();
   }
   /** One 3D turn for Lumi. Reduced motion gets a short glow instead. */
@@ -1571,7 +1574,7 @@ export class BroskiScene {
   }
   zoom(f: number, point?: { x: number; y: number; dx: number; dy: number }): void {
     if (!Number.isFinite(f) || f <= 0) return;
-    if (this.duoOn) { this.lastInput = performance.now(); this.duo!.onDolly?.(f); return; }
+    if (this.duoOn) { this.lastInput = performance.now(); this.duo!.onPinch?.(f, point); return; }
     // Magnify the projection around the fingers or cursor. The lens stays
     // outside the head, even at the closest zoom with glasses and a hat.
     const z = this.magnify, dist = this.cam.tDist;
@@ -1628,7 +1631,7 @@ export class BroskiScene {
   focusId: "full" | "face" | "eyes" | "nose" | "mouth" = "full";
   private camT = { c: [0, -0.62, 0], t: [0, -0.62, 0] };
   private fw: FaceWeights = {};
-  setPerson(p: PersonParams, coarse = false): void { this.personP = clampPerson(p); this.personDirty = true; this.realDirty = true; this.personCoarse = coarse; this.onChange?.(); }
+  setPerson(p: PersonParams, coarse = false): void { this.personP = clampPerson(p); this.personDirty = true; this.realDirty = true; this.personCoarse = coarse; this.duo?.refit(); this.onChange?.(); }
   getPerson(): PersonParams { return { ...this.personP }; }
   visi?: (width: number, height: number, voice: number | null, mouth: MouthFrame, pose: Pick<BroskiScene["pose"], "yaw" | "pitch" | "roll" | "blinkL" | "blinkR" | "smile">, frame: Float32Array) => void;
   private realR: RealisticRenderer | null = null; private realLoading = false; private realDirty = true;
@@ -1639,7 +1642,7 @@ export class BroskiScene {
   }
   private loadReal(gl: WebGL2RenderingContext): void {
     { this.realLoading = true;
-      import("./person-real").then((m) => { this.realR = new m.RealisticRenderer(gl); this.realDirty = true; this.onChange?.(); })
+      import("./person-real").then((m) => { this.realR = new m.RealisticRenderer(gl); this.realDirty = true; this.duo?.refit(); this.onChange?.(); })
         .catch((e) => { this.realFailed = true; console.warn("Realistic Person unavailable", e); (window as unknown as { __personReal?: unknown }).__personReal = { ready: false, error: String(e) }; })
         .finally(() => { this.realLoading = false; }); }
   }
@@ -1968,7 +1971,9 @@ export class BroskiScene {
     };
     on<PointerEvent>(c, "pointerup", up); on<PointerEvent>(c, "pointercancel", up);
     on<PointerEvent>(c, "lostpointercapture", up);
-    on<WheelEvent>(c, "wheel", (e) => { e.preventDefault(); this.zoom(Math.exp(e.deltaY * 0.0012), {x:e.clientX,y:e.clientY,dx:0,dy:0}); }, { passive: false });
+    on<WheelEvent>(c, "wheel", (e) => { e.preventDefault();
+      // A trackpad pinch arrives as a wheel with ctrlKey and much smaller steps.
+      this.zoom(Math.exp(e.deltaY * (e.ctrlKey && this.duoOn ? .01 : .0012)), {x:e.clientX,y:e.clientY,dx:0,dy:0}); }, { passive: false });
     // Fallback for anything that sends dblclick without pointer events; skipped if the pointer path just reset.
     on<MouseEvent>(c, "dblclick", (e) => { if (performance.now() - this.lastResetAt > 700) this.doubleTapped(e); });
   }
@@ -2357,7 +2362,7 @@ export class BroskiScene {
     const neckW = xform(model, 0, -0.2, 0.02);
     const proj2px = (x: number, y: number, z: number): number[] => { const q = xform(vp, x, y, z); return [(q[0] / q[3] * 0.5 + 0.5) * W, (1 - (q[1] / q[3] * 0.5 + 0.5)) * H]; };
     const duo = this.duoOn && !this.debugMask ? this.duo : null;
-    if (duo) duo.step(this.styleId, cw, ch, this.frameRegion, this.sideShift, dt);
+    if (duo) duo.step(this.styleId, cw, ch, this.frameRegion, this.sideShift, dt, this.asleep || this.clips.some(c => c.g !== "blink" && c.g !== "doubleBlink"));
     const spot = (x: number, y: number, z: number): number[] => duo ? duo.locate(x, y, z).map(v => v * dpr) : proj2px(x, y, z);
     const a0 = baymax ? spot(0,.122,.20) : spot(0, -0.02, 0);
     const a1 = baymax ? spot(0,1.122,.20) : spot(0, 0.98, 0);

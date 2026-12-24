@@ -300,11 +300,11 @@ body.fit-page:not(.typing) {
 /* Style radios move between Look and Edit. Keep their preview art intact. */
 #panel #style-toggle {width:100%;min-height:48px;gap:10px;padding:0 6px 0 4px}
 #style-name {margin-left:auto}
-#panel #style-toggle::after,#panel .picker-title button::after,#pane-settings>details>summary::after,#visi-options summary::after,#panel #look-duo-adjust::after {
+#panel #style-toggle::after,#panel .picker-title button::after,#pane-settings>details>summary::after,#visi-options summary::after,#panel #look-duo-adjust::after,#duo-options>#duo-fine::after {
   content:"";width:7px;height:7px;border:solid currentColor;border-width:0 1.5px 1.5px 0;
   transform:rotate(45deg) translate(-1px,-1px);flex:none;
 }
-#panel :is(#style-toggle,#look-duo-adjust)[aria-expanded=true]::after,#panel details[open]>summary::after {transform:rotate(225deg)}
+#panel :is(#style-toggle,#look-duo-adjust)[aria-expanded=true]::after,#duo-options>#duo-fine[aria-expanded=true]::after,#panel details[open]>summary::after {transform:rotate(225deg)}
 #styles {grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 #style-list {padding:6px 0}
 #panel #styles button {padding:6px 0}
@@ -669,6 +669,7 @@ body.emote-on #hud,body.kb-open :is(#dock,#dockshow) {display:none}
   .editor-left.panel-open #hud #dock {left:auto;right:calc(12px + var(--safe-r))}
   #panel {inset:12px calc(12px + var(--safe-r)) 12px auto;width:var(--editor-width,310px)}
   #hud #dock {left:calc(12px + var(--safe-l));right:auto;width:min(427px,100% - 24px - var(--safe-l) - var(--safe-r))}
+  body #hud #duobar {left:calc(12px + var(--safe-l));transform:none;justify-items:start}
   .panel-open #hud #dock {width:min(427px,100% - var(--editor-width,310px) - 36px - var(--safe-l) - var(--safe-r));flex-wrap:wrap}
   #hud #moremenu {left:calc(158px + var(--safe-l));right:auto}
   #hud :is(#tray,#acttray) {max-height:calc(100dvh - 130px)}
@@ -889,21 +890,80 @@ body:not(.kb-open):has(#dock:not([hidden]) #livemic[data-ptt=live]) #endchat {di
 @media (max-width:899px), (hover:none) and (pointer:coarse) {#aboutfab {display:none}}
 
 /* Duo view */
-#panel :is(#duotoggle,#look-duotoggle,#duo-motion,#duo-hologram),#duopreview .dp-switches button {
+#panel :is(#duotoggle,#look-duotoggle),#duo-options#duo-options :is(#duo-auto,#duo-motion),#duopreview .dp-switches button {
   display:flex; width:100%; min-height:48px; align-items:center; justify-content:flex-start; gap:12px; padding:0 4px; color:var(--ink); font-size:15px; font-weight:400;
 }
 #panel :is(#duotoggle,#look-duotoggle) svg {width:20px;height:20px;flex:none}
-#panel #duo-options .slide input {max-width:54%}
+#duo-options#duo-options .slide input {max-width:54%}
 .duo-placement {display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:4px 0 8px}
-#panel #duo-options .duo-placement button,#duopad-panel .duo-placement button {justify-content:center;min-height:44px;padding:0 4px;font-size:13px;background:var(--fill)}
+#duo-options#duo-options .duo-placement button {justify-content:center;min-height:44px;padding:0 4px;font-size:13px;background:var(--fill)}
 #panel #duo-options .slide:has(:disabled) {color:var(--copy)}
 #duo-options {padding:0 0 4px}
 #look-duo {margin:16px 0}
-#panel #look-duo-adjust {width:100%;min-height:48px;justify-content:space-between;padding:0 6px 0 4px}
-#panel #look-duo-adjust[hidden] {display:none}
+#panel #look-duo-adjust,#duo-options#duo-options>#duo-fine {display:flex;align-items:center;width:100%;min-height:48px;justify-content:space-between;padding:0 6px 0 4px;background:none;font-size:15px}
+#panel #look-duo-adjust[hidden],#duo-options [hidden] {display:none}
 #duo-options output,#duopreview output {margin-left:6px;color:var(--copy);font-variant-numeric:tabular-nums}
 #panel #duo-options [aria-busy] {color:var(--copy)}
 #panel :is(#duo-preview-open,#duo-flip) {width:100%;min-height:44px;margin:6px 0;background:var(--fill)}
+/* The controls people reach for while they are looking at the avatar. */
+#duobar[hidden],#duobar [hidden],#duoguides[hidden] {display:none!important}
+#hud #duobar {
+  position:absolute;z-index:3;left:50%;bottom:calc(var(--lower) + 4px);transform:translateX(calc(-50% + var(--shift)));transition:var(--slide);
+  display:grid;justify-items:center;gap:8px;pointer-events:none;
+}
+#duobar>div {display:flex;gap:4px;padding:4px;border-radius:20px;background:var(--paper);box-shadow:var(--float);pointer-events:auto}
+#hud #duobar button {display:flex;align-items:center;justify-content:center;height:44px;min-width:44px;padding:0 13px;gap:8px;border:0;border-radius:16px;background:none;box-shadow:none;color:var(--ink);font-size:14px;font-weight:600;white-space:nowrap;touch-action:manipulation}
+#hud #duobar button svg {width:20px;height:20px;flex:none}
+#hud #duobar button[aria-pressed=true] {background:var(--selection);box-shadow:var(--press)}
+#hud #duobar :is(#db-track,#db-done) {background:var(--ink);color:var(--paper);box-shadow:none}
+#hud #duobar #db-track[aria-busy] {opacity:.75}
+#hud #duobar button:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+#duobar output {display:grid;place-items:center;min-width:46px;color:var(--ink);font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+#db-hint {order:-1;width:max-content;max-width:min(320px,88vw);margin:0;color:var(--copy);font-size:13px;text-align:center;text-wrap:balance}
+#db-hint:empty {display:none}
+body.duo-black #db-hint {color:#c9ccd3}
+/* Anything else that uses the space above the dock comes first. */
+body:is(.clean,.emote-on,.kb-open,.say-on,.call-on,.demo-on,.scope-on,[data-pop]) #duobar,
+#hud:has(#dock[hidden]) #duobar,body:has(#calljoin:not([hidden])) #duobar {display:none!important}
+/* Captions take the same spot. The bar keeps its place, so Auto does not resize the avatar with every line. */
+body:has(#livebar:not([hidden])) #duobar {visibility:hidden}
+@media (max-width:460px) {
+  /* The outer screen: icons, with the name of each one still read aloud and shown on a long press. */
+  #hud #db-main button {width:48px;padding:0}
+  #db-main button>span {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  #hud #db-placing {gap:2px}
+  #hud #db-placing button {padding:0 9px;font-size:13px}
+  #duobar output {min-width:42px;font-size:13px}
+}
+@media (max-height:460px) {#db-hint {display:none}}
+/* Copy face shows the camera in the left corner, so the bar moves over, or above it when there is no room beside it. */
+@media (max-width:899px) {
+  body:has(#campreview:not([hidden],.hidden-view)) #hud #duobar {left:auto;right:calc(12px + var(--safe-r));transform:none;justify-items:end}
+}
+@media (max-width:520px) {
+  body:has(#campreview:not([hidden],.hidden-view)) #hud #duobar:has(#db-placing:not([hidden])) {bottom:calc(var(--lower) + 112px)}
+}
+body.duo-book:not(.panel-open) #campreview {left:calc(50vw + 24px);bottom:calc(var(--lower) + 64px)}
+/* Place mode: a centre line, the crease and the strip around it that iOS keeps clear. */
+#duoguides {position:absolute;inset:0;z-index:2;pointer-events:none}
+#duoguides i {position:absolute;display:block}
+#duoguides .dg-mid {top:0;bottom:0;left:calc(50% + var(--shift));border-left:1px dashed rgb(255 255 255 / .3)}
+body:not(.duo-black) .dg-mid {border-color:rgb(24 25 23 / .3)}
+#duoguides .dg-fold {left:0;right:0;top:calc(var(--duo-fold) - 22px);height:44px;pointer-events:auto;cursor:ns-resize;touch-action:none}
+.dg-fold::before {content:"";position:absolute;inset:21px 0 auto;border-top:2px dashed #ff4fa0}
+.dg-fold span {position:absolute;right:14px;top:8px;padding:5px 10px;border-radius:14px;background:#b3155f;color:#fff;font:600 13px/18px "Figtree",system-ui,sans-serif}
+#duoguides .dg-band {left:0;right:0;top:calc(var(--duo-fold) - 20px);height:40px;background:rgb(255 79 160 / .12)}
+body:not(.duo-crease) :is(.dg-fold,.dg-band) {display:none!important}
+#duoframe #duoguides {--shift:0px}
+/* A book: the avatar has one page and the controls move to the other, clear of the crease. */
+body.duo-book:not(.panel-open) {--shift:25vw}
+body.duo-book:not(.panel-open) #hud #dock {width:calc(50vw - 40px);padding:4px}
+body.duo-book:not(.panel-open) #hud #dock button {flex:1;min-width:0;padding:0 2px;font-size:11px}
+body.duo-book:not(.panel-open) #hud #duobar button {padding:0 9px;gap:6px;font-size:13px}
+body.duo-spine #duoguides .dg-mid {left:calc(var(--duo-fold) / 2)}
+body.duo-spine #duoguides :is(.dg-fold,.dg-band) {top:0;bottom:0;right:auto;left:calc(var(--duo-fold) - 20px);width:40px;height:auto;pointer-events:none}
+body.duo-spine .dg-fold::before {inset:0 auto 0 19px;border-top:0;border-left:2px dashed #ff4fa0}
+body.duo-spine .dg-fold span {display:none}
 /* Hologram look paints its own stage, so the browser's own edges match it on overscroll. */
 body.duo-black #stage {background:#050607}
 /* A folded phone on a desk: the sheet stays on the lower half, clear of the crease. */
@@ -959,7 +1019,8 @@ body.duo-preview :is(#hud,#panel,#aboutfab,#campreview:not(.hidden-view),#resetc
 #dp-pad::after {top:50%;left:10px;right:10px;height:1px}
 #dp-dot {position:absolute;z-index:1;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:#0a70ff;box-shadow:0 0 0 3px var(--paper),0 2px 6px rgb(16 21 31 / .3);pointer-events:none}
 #duopad-panel .dp-switches {margin-top:8px}
-#duopad-panel .dp-switches button {background:none}
+#duopad-panel :is(.dp-switches button,#duo-auto,#duo-motion) {background:none}
+#duopad-panel #dp-options {margin-top:8px}
 #duopad-panel .mt-sw {background:var(--selection);width:40px;height:24px;border-radius:24px;position:relative;margin-left:auto;flex:none}
 #duopad-panel .mt-sw span {position:absolute;left:3px;top:3px;background:white;width:18px;height:18px;border-radius:50%;box-shadow:0 1px 3px rgb(24 25 23 / .18);transition:transform 240ms var(--ease)}
 #duopad-panel [aria-pressed=true] .mt-sw {background:var(--ink)}
@@ -1092,6 +1153,14 @@ button[data-copied]::before {
   #call-pill .cb-ico {width:40px}
   #call-pill .cb-end {padding:0 8px}
 }
+/* A book: the call controls sit on the page beside the avatar, in the two rows phones use. */
+body.duo-book:not(.panel-open) :is(#callbar,#calljoin,#toast) {left:75vw}
+body.duo-book:not(.panel-open) #call-pill {width:356px;border-radius:28px;flex-wrap:wrap;justify-content:space-between;gap:6px 3px}
+body.duo-book:not(.panel-open) .cb-secondary {order:-1;flex-basis:100%;justify-content:space-between}
+body.duo-book:not(.panel-open) #call-pill .cb-ico {width:44px;height:44px}
+body.duo-book:not(.panel-open) #call-pill .cb-end {width:auto;min-height:44px;padding:0 12px;font-size:14px;font-weight:600}
+body.duo-book:not(.panel-open) #call-pill .cb-end span {display:inline}
+body.duo-book:not(.panel-open) #call-pill .cb-end svg {transform:translateY(-3px)}
 
 #call-drawer {
   width:min(380px,calc(100vw - 20px));box-sizing:border-box;display:grid;gap:10px;padding:14px;

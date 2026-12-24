@@ -1,5 +1,7 @@
 # Duo view
 
+Touch, Auto, stages, fold poses and the settings changed on 2026-12-24. See [Duo settings](duo-settings.md). This page keeps the original design.
+
 ## Problem
 
 A half-folded iPhone Duo on a desk has an upright screen and a flat one. With the right perspective the avatar can look like it is standing where they meet, and keep its place as you move your head. The stage had one camera that orbits the avatar, so moving your head changed nothing.

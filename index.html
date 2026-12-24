@@ -24,6 +24,12 @@
 </div>
 <div id="hud">
   <button type="button" id="fitview" hidden title="Reset view or double-tap the avatar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m13-5h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3m8 0h3a2 2 0 0 0 2-2v-3"/><circle cx="12" cy="12" r="4"/></svg>Reset view</button>
+  <div id="duoguides" hidden aria-hidden="true"><i class="dg-band"></i><i class="dg-fold"><span>Drag onto the crease</span></i><i class="dg-mid"></i></div>
+  <div id="duobar" role="toolbar" aria-label="Duo view" hidden>
+    <div id="db-main"><button id="db-track" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8V5a2 2 0 0 1 2-2h3m8 0h3a2 2 0 0 1 2 2v3m0 8v3a2 2 0 0 1-2 2h-3M8 21H5a2 2 0 0 1-2-2v-3"/><path d="M9 9v1.5m6-1.5v1.5M8.5 14.5q3.5 3.6 7 0"/></svg><span>Start head tracking</span></button><button id="db-fold" type="button" title="Match how far your phone is folded" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v9H6zM6 12h12l3 8H3z"/></svg><span>Flat</span></button><button id="db-place" type="button" title="Move and size the avatar with one finger"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M3 12h18M12 3 9.5 5.5M12 3l2.5 2.5M12 21l-2.5-2.5M12 21l2.5-2.5M3 12l2.5-2.5M3 12l2.5 2.5M21 12l-2.5-2.5M21 12l-2.5 2.5"/></svg><span>Place</span></button><button id="db-auto" type="button" aria-pressed="false" title="Fit the avatar to this screen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V5a1 1 0 0 1 1-1h4m6 0h4a1 1 0 0 1 1 1v4m0 6v4a1 1 0 0 1-1 1h-4m-6 0H5a1 1 0 0 1-1-1v-4"/><path d="M9.2 15 12 8.6 14.8 15m-4.7-2h3.8"/></svg><span>Auto</span></button></div>
+    <div id="db-placing" hidden><button id="db-less" type="button" aria-label="Smaller" title="Smaller"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/></svg></button><output id="db-size">100%</output><button id="db-more" type="button" aria-label="Bigger" title="Bigger"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button><button id="db-on" type="button" aria-pressed="false">On fold</button><button id="db-above" type="button" aria-pressed="false">Above</button><button id="db-done" type="button">Done</button></div>
+    <p id="db-hint" role="status"></p>
+  </div>
   <header id="topbar"><div id="status" data-state="idle" role="status" aria-live="polite" aria-atomic="true"><span id="statusicon"></span><span><span id="statusword">Idle</span><span id="statusnote"></span></span></div></header>
   <nav id="dock" aria-label="Playground">
     <button id="lookbtn" type="button" aria-label="Pick an avatar" aria-controls="looktray" aria-pressed="false" aria-expanded="false">Pick</button>
@@ -371,20 +377,27 @@
     <h2 id="duo-title">Duo view</h2>
     <button id="duotoggle" type="button" aria-pressed="false" title="Show the avatar as a hologram that follows where you look from"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v9H6zM6 12h12l3 8H3z"/></svg><span class="mt-l">Duo view</span><span class="mt-sw" aria-hidden="true"><span></span></span></button>
     <div id="duo-options" hidden>
-      <label class="slide" for="duo-rise"><span>Up / down <output id="duo-rise-value" for="duo-rise">0%</output></span><input id="duo-rise" type="range" min="-40" max="40" value="0" /></label>
-      <label class="slide" for="duo-size"><span>Size <output id="duo-size-value" for="duo-size">100%</output></span><input id="duo-size" type="range" min="45" max="150" value="100" /></label>
-      <label class="slide" for="duo-trim"><span>Fold offset <output id="duo-trim-value" for="duo-trim">0%</output></span><input id="duo-trim" type="range" min="-12" max="12" value="0" /></label>
-      <div class="duo-placement"><button type="button" id="duo-above">Above fold</button><button type="button" id="duo-reset-frame">Reset placement</button></div>
-      <section class="look-choice"><h2 id="duo-eye-title">Eye tracking</h2><div role="group" aria-labelledby="duo-eye-title"><button type="button" data-duo-eye="camera" aria-pressed="false">Camera</button><button type="button" data-duo-eye="drag" aria-pressed="true">Drag or Mouse</button></div></section>
+      <button id="duo-auto" type="button" aria-pressed="false" title="Find the fold and fit the avatar to this screen"><span class="mt-l">Auto</span><span class="mt-sw" aria-hidden="true"><span></span></span></button>
+      <p id="duo-auto-note" class="note"></p>
+      <section class="look-choice"><h2 id="duo-eye-title">Look around with</h2><div role="group" aria-labelledby="duo-eye-title"><button type="button" data-duo-eye="camera" aria-pressed="false">Camera</button><button type="button" data-duo-eye="drag" aria-pressed="true">Drag</button><button type="button" data-duo-eye="drift" aria-pressed="false">Drift</button></div></section>
       <p id="duo-eye-note" class="note" role="status"></p>
-      <section class="look-choice"><h2 id="duo-posture-title">Posture</h2><div role="group" aria-labelledby="duo-posture-title"><button type="button" data-duo-posture="auto" aria-pressed="true">Auto</button><button type="button" data-duo-posture="flat" aria-pressed="false">Flat</button><button type="button" data-duo-posture="folded" aria-pressed="false">Half-folded</button></div></section>
-      <p id="duo-layout-note" class="note"></p>
-      <label class="slide" for="duo-angle"><span>Fold angle <output id="duo-angle-value" for="duo-angle">105°</output></span><input id="duo-angle" type="range" min="90" max="180" step="1" value="105" /></label>
-      <button id="duo-motion" type="button" aria-pressed="false" title="Read the fold angle from your phone's motion sensor"><span class="mt-l">Read fold from motion</span><span class="mt-sw" aria-hidden="true"><span></span></span></button>
-      <button id="duo-flip" type="button" class="recal" aria-pressed="false" hidden>Flip motion direction</button>
-      <button id="duo-hologram" type="button" aria-pressed="true" title="Black stage, floor light and reflection"><span class="mt-l">Hologram look</span><span class="mt-sw" aria-hidden="true"><span></span></span></button>
-      <div class="row"><button id="duo-center" type="button">Recenter</button></div>
-      <p id="duo-home" class="note" hidden>For an exact fold line, use Share, then Add to Home Screen, and open mybot.wtf from there.</p>
+      <section class="look-choice"><h2 id="duo-stage-title">Stage</h2><div role="group" aria-labelledby="duo-stage-title"><button type="button" data-duo-stage="glow" aria-pressed="false">Glow</button><button type="button" data-duo-stage="dots" aria-pressed="false">Dots</button><button type="button" data-duo-stage="lines" aria-pressed="true">Lines</button><button type="button" data-duo-stage="off" aria-pressed="false">Off</button></div></section>
+      <div class="duo-placement"><button type="button" id="duo-place">Place avatar</button><button type="button" id="duo-reset-frame">Reset</button></div>
+      <button id="duo-fine" type="button" aria-expanded="false" aria-controls="duo-fine-box">Fine tune</button>
+      <div id="duo-fine-box" hidden>
+        <label class="slide" for="duo-size"><span>Size <output id="duo-size-value" for="duo-size">100%</output></span><input id="duo-size" type="range" min="40" max="200" value="100" /></label>
+        <label class="slide" for="duo-rise"><span>Up / down <output id="duo-rise-value" for="duo-rise">0%</output></span><input id="duo-rise" type="range" min="-40" max="40" value="0" /></label>
+        <label class="slide" for="duo-shift"><span>Left / right <output id="duo-shift-value" for="duo-shift">0%</output></span><input id="duo-shift" type="range" min="-40" max="40" value="0" /></label>
+        <label class="slide" for="duo-trim"><span>Fold line <output id="duo-trim-value" for="duo-trim">0%</output></span><input id="duo-trim" type="range" min="-12" max="12" step=".2" value="0" /></label>
+        <div id="duo-phone">
+          <section class="look-choice"><h2 id="duo-posture-title">Posture</h2><div role="group" aria-labelledby="duo-posture-title"><button type="button" data-duo-posture="auto" aria-pressed="true">Auto</button><button type="button" data-duo-posture="flat" aria-pressed="false">Flat</button><button type="button" data-duo-posture="quarter" aria-pressed="false">Quarter</button><button type="button" data-duo-posture="half" aria-pressed="false">Half</button></div></section>
+          <p id="duo-layout-note" class="note"></p>
+          <label class="slide" for="duo-angle"><span>Fold angle <output id="duo-angle-value" for="duo-angle">105°</output></span><input id="duo-angle" type="range" min="90" max="180" step="1" value="105" /></label>
+          <button id="duo-motion" type="button" aria-pressed="false" title="Read the fold angle from your phone's motion sensor"><span class="mt-l">Read fold from motion</span><span class="mt-sw" aria-hidden="true"><span></span></span></button>
+          <button id="duo-flip" type="button" class="recal" aria-pressed="false" hidden>Flip motion direction</button>
+          <p id="duo-home" class="note" hidden>For an exact fold line, use Share, then Add to Home Screen, and open mybot.wtf from there.</p>
+        </div>
+      </div>
     </div>
     <button id="duo-preview-open" type="button" class="recal">Preview iPhone Duo</button>
   </section>
@@ -575,22 +588,16 @@
   <div id="duoframe" aria-hidden="true"><i id="duocrease"></i></div>
   <div id="duopad-panel">
     <header><h2>iPhone Duo preview</h2><button id="duo-done" type="button">Done</button></header>
-    <section class="look-choice"><h2 id="dp-posture">Posture</h2><div role="group" aria-labelledby="dp-posture"><button type="button" data-dp="flat" aria-pressed="false">Flat</button><button type="button" data-dp="folded" aria-pressed="true">Half-folded</button><button type="button" data-dp="closed" aria-pressed="false">Closed</button></div></section>
+    <section class="look-choice"><h2 id="dp-posture">Posture</h2><div role="group" aria-labelledby="dp-posture"><button type="button" data-dp="flat" aria-pressed="false">Flat</button><button type="button" data-dp="quarter" aria-pressed="false">Quarter</button><button type="button" data-dp="half" aria-pressed="true">Half</button><button type="button" data-dp="closed" aria-pressed="false">Closed</button></div></section>
     <button id="dp-turn" type="button" class="recal" hidden>Turn sideways</button>
-    <label class="slide" for="dp-rise"><span>Up / down <output id="dp-rise-value" for="dp-rise">0%</output></span><input id="dp-rise" type="range" min="-40" max="40" value="0" /></label>
-    <label class="slide" for="dp-size"><span>Size <output id="dp-size-value" for="dp-size">100%</output></span><input id="dp-size" type="range" min="45" max="150" value="100" /></label>
-    <label class="slide" for="dp-trim"><span>Fold offset <output id="dp-trim-value" for="dp-trim">0%</output></span><input id="dp-trim" type="range" min="-12" max="12" value="0" /></label>
-    <div class="duo-placement"><button type="button" id="dp-above">Above fold</button><button type="button" id="dp-reset-frame">Reset placement</button></div>
     <label class="slide" for="dp-angle"><span>Fold angle <output id="dp-angle-value" for="dp-angle">105°</output></span><input id="dp-angle" type="range" min="45" max="180" step="1" value="105" /></label>
     <svg id="dp-side" viewBox="0 0 240 132" role="img" aria-label="Side view of the fold and the viewer"><path id="dp-sight"/><path id="dp-body"/><circle id="dp-hinge" r="3.5"/><circle id="dp-eye" r="5"/><text id="dp-label" x="8" y="16"></text></svg>
+    <div id="dp-options"></div>
     <h2 id="dp-pad-title">Eye position</h2>
     <div id="dp-pad" role="application" tabindex="0" aria-labelledby="dp-pad-title" aria-describedby="dp-pad-help"><i id="dp-dot"></i></div>
     <p id="dp-pad-help" class="note">Drag the dot or use the arrow keys.</p>
     <div class="dp-switches">
-      <button id="dp-orbit" type="button" aria-pressed="false"><span class="mt-l">Auto-orbit</span><span class="mt-sw" aria-hidden="true"><span></span></span></button>
-      <button id="dp-webcam" type="button" aria-pressed="false"><span class="mt-l">Use webcam</span><span class="mt-sw" aria-hidden="true"><span></span></span></button>
       <button id="dp-segments" type="button" aria-pressed="true"><span class="mt-l">Fake segments</span><span class="mt-sw" aria-hidden="true"><span></span></span></button>
-      <button id="dp-hologram" type="button" aria-pressed="true"><span class="mt-l">Hologram look</span><span class="mt-sw" aria-hidden="true"><span></span></span></button>
     </div>
     <div class="dp-picks"><label>Style <select id="dp-style"></select></label><label>Mood <select id="dp-mood"></select></label></div>
     <h2>Live frustum</h2>
