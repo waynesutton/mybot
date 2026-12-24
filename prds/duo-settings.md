@@ -71,6 +71,10 @@ The inner screen is 669 x 951. Upright, the fold is 475.5 px from the bottom of 
 - Nine other suites passed on the production build. Outside Duo view, Gloss, Flat, Clay, Feelings, Visor, Baymax, Lumi, Alloy and People match release `ffb7ad13` pixel for pixel on desktop and phone. Visi differs by 8 of 255 at most. Sila was not compared.
 - Not checked: a real iPhone Duo, a real camera, a real pinch in Safari, and a browser that reports its fold on a real phone.
 
+## Release
+
+2026-12-24 00:49 UTC. Live in static release `334d0442-bb8d-4f32-a60d-fe3b91eab165`, from commit `3efb6a5`. It replaces `ffb7ad13`. 66 of 67 files plus `/` and `/admin` match the build on mybot.wtf. Cloudflare still serves an older `apple-touch-icon.png`; the server has the right one. All 13 Duo groups, the zoom test and the embed test passed on mybot.wtf.
+
 ## Next
 
 1. Wayne: Try it on a real iPhone Duo: head tracking, pinch, and whether the lines run straight through the crease.

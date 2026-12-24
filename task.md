@@ -6,6 +6,7 @@
 
 
 ## Completed
+- [x] 2026-12-24 00:49 UTC Released [Duo settings](prds/duo-settings.md) in static release `334d0442`. Verified 67 files on the server and two routes. All 13 Duo browser groups passed on mybot.wtf. The home screen icon is still an old cached copy.
 - [x] 2026-12-24 00:43 UTC Built [Duo settings](prds/duo-settings.md): pinch, Place, Auto, stages, Drift, head tracking on the stage and every fold pose. All 13 Duo browser groups and 945 fold positions passed. Checked each pose in Safari 27.3 on Apple’s iPhone Duo simulator. Not checked on a real iPhone Duo or with a real camera.
 - [x] 2026-12-23 23:14 UTC Released [People lip detail and lipstick](prds/people-lips-detail.md) in static release `ffb7ad13`. Verified 67 files and two routes. The home screen icon is still an old cached copy.
 - [x] 2026-12-23 21:55 UTC Added [Duo view to Look](prds/editor-interact.md) and deployed it in static release `d4aeeead`. All eight Duo browser checks passed. Verified 67 files and two routes. The home screen icon is still an old cached copy.
