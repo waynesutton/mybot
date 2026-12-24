@@ -39,6 +39,10 @@ The switch is in Edit → Act, in the Act tray and in call settings. The browser
 - Agent Rooms keep their own ten cues in `shared/rooms.ts`.
 - A call sends moves, not moods. With the camera on, your face sets the mood.
 
+## Release
+
+Live on December 24, 2026 in static release `fd0c7d9c`, from commit `6314f68`, with the Convex backend deployed first. On mybot.wtf the chat model picked Bounce for “My favourite song just came on the radio!” and Baymax waved on a call between two pages. Not tested on a physical phone or between two people.
+
 ## Checks
 
 `node scripts/auto-test.mjs <preview url>` checks the list, Talk with a stubbed model, and a WebRTC call between two pages.

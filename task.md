@@ -5,6 +5,7 @@
 ## In Progress
 
 ## Completed
+- [x] 2026-12-24 Released Auto, Mouth in Edit → Look, Stubble in Hair → Facial hair, the Customize button and the open-once editor in static release `fd0c7d9c` from `6314f68`. All 63 assets matched the tested build. Talk, a call and both editor changes passed on mybot.wtf. See [Auto](prds/auto-moves.md).
 - [x] 2026-12-24 21:26 UTC Released [John and shirt styles](prds/people-john.md) with the [Iris homepage](prds/homepage-portraits.md) on mybot.wtf. Static release `3a75831d` from `b58c387` matched all 21 changed files on both domains. Verified all three John links and a custom zip-up on the live site.
 - [x] 2026-12-24 20:13 UTC Added [John and shirt styles](prds/people-john.md) locally. Checked both pickers, all three ages and saved outfits at 390 and 1280 pixels. All 34 earlier portraits kept their original shirt in older links. All 391 WebGL comparisons passed.
 - [x] 2026-12-24 20:07 UTC Updated the [homepage portraits](prds/homepage-portraits.md) locally. Iris opens first. Imani, Andre and Robin each have a card, with at least two bots between portraits. Checked 355 slider cases across five sizes, 107 intro cases, 11 checks without the film and 64 checks for 2x.

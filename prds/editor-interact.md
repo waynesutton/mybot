@@ -22,4 +22,4 @@ Wayne tried the folded row and asked for one switch instead. Turning Background 
 
 Customize shows the same control above its own Camera view while it is open. It has the switch, backdrops and options in a compact grid. Seed stays in Look.
 
-Move Mouth from Settings to Look, between Mood and Background. Show it on Gloss, Clay, Visor, Visi, Lumi and Orb. Hide it on People, Alloy, Baymax, Sila and 2x, where the mouth can't change. Voice commands still explain why. Tilt joins Stage tools in Settings on touch screens. Not released yet.
+Move Mouth from Settings to Look, between Mood and Background. Show it on Gloss, Clay, Visor, Visi, Lumi and Orb. Hide it on People, Alloy, Baymax, Sila and 2x, where the mouth can't change. Voice commands still explain why. Tilt joins Stage tools in Settings on touch screens. Live in static release `fd0c7d9c`.
