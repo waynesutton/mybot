@@ -33,9 +33,9 @@ export const PARTY_ACTIONS = [
   { id: "bounce", label: "Bounce", bpm: 124 },
 ] as const;
 type PartyAction = typeof PARTY_ACTIONS[number];
-export type GestureId = "angry" | "blink" | "doubleBlink" | "winkLeft" | "winkRight" | "smile" | "tilt" | "nod" | "shake" | "lookAround" | "surprised" | "squint" | "think" | "listen" | "sleep" | "spin" | "tongueOut" | "tonguePlayful" | ArmGesture | PartyAction["id"];
-/** Only People has a tongue. */
-export const TONGUE_ACTIONS: GestureId[] = ["tongueOut", "tonguePlayful"];
+export type GestureId = "angry" | "blink" | "doubleBlink" | "winkLeft" | "winkRight" | "smile" | "tilt" | "nod" | "shake" | "lookAround" | "surprised" | "squint" | "think" | "listen" | "sleep" | "spin" | "tongueOut" | "tonguePlayful" | "pucker" | ArmGesture | PartyAction["id"];
+/** Only People has the tongue and lips for these. */
+export const PEOPLE_ACTIONS: GestureId[] = ["tongueOut", "tonguePlayful", "pucker"];
 const armGesture = (g: GestureId): g is ArmGesture => BAYMAX_ACTIONS.some(action => action.id === g);
 
 export type StyleId = "broski" | "visi" | "alloy" | "orb" | "clay" | "feelings" | "joystick" | "person" | "visor" | "baymax" | "lumi" | "sila";
@@ -88,6 +88,7 @@ export const GESTURES: { id: GestureId; label: string; duration: number }[] = [
   { id: "listen", label: "Listen", duration: 3.0 },
   { id: "tongueOut", label: "Tongue out", duration: 2.7 },
   { id: "tonguePlayful", label: "Playful tongue", duration: 3.2 },
+  { id: "pucker", label: "Pucker", duration: 2.4 },
   { id: "sleep", label: "Sleep / wake", duration: Infinity },
   { id: "spin", label: "Spin", duration: 1.5 },
   ...BAYMAX_ACTIONS,
@@ -761,8 +762,8 @@ function blinkPulse(time: number, at: number, length = 0.2): number {
   return x < 0.4 ? easeInOut(x / 0.4) : easeInOut((1 - x) / 0.6);
 }
 interface Delta { yaw: number; pitch: number; roll: number; lift: number; lean: number; blinkL: number; blinkR: number; smile: number; squint: number; eyeScale: number; glow: number; look: [number, number] | null; lookW: number;
-  tongue: number; tongueJaw: number; tongueSide: number; tongueCurl: number }
-const newDelta = (): Delta => ({ yaw: 0, pitch: 0, roll: 0, lift: 0, lean: 0, blinkL: 0, blinkR: 0, smile: 0, squint: 0, eyeScale: 0, glow: 0, look: null, lookW: 0, tongue: 0, tongueJaw: 0, tongueSide: 0, tongueCurl: 0 });
+  tongue: number; tongueJaw: number; tongueSide: number; tongueCurl: number; pucker: number; browUp: number }
+const newDelta = (): Delta => ({ yaw: 0, pitch: 0, roll: 0, lift: 0, lean: 0, blinkL: 0, blinkR: 0, smile: 0, squint: 0, eyeScale: 0, glow: 0, look: null, lookW: 0, tongue: 0, tongueJaw: 0, tongueSide: 0, tongueCurl: 0, pucker: 0, browUp: 0 });
 function addDelta(a: Delta, o: Delta): void {
   a.yaw += o.yaw; a.pitch += o.pitch; a.roll += o.roll; a.lift += o.lift; a.lean += o.lean;
   a.blinkL = Math.max(a.blinkL, o.blinkL); a.blinkR = Math.max(a.blinkR, o.blinkR);
@@ -770,6 +771,7 @@ function addDelta(a: Delta, o: Delta): void {
   a.eyeScale += o.eyeScale; a.glow += o.glow;
   a.tongue = Math.max(a.tongue, o.tongue); a.tongueJaw = Math.max(a.tongueJaw, o.tongueJaw);
   a.tongueSide += o.tongueSide; a.tongueCurl = Math.max(a.tongueCurl, o.tongueCurl);
+  a.pucker = Math.max(a.pucker, o.pucker); a.browUp = Math.max(a.browUp, o.browUp);
   if (o.look && o.lookW >= a.lookW) { a.look = o.look; a.lookW = o.lookW; }
 }
 // The shoulders lead the turn. A lighter offbeat gives each pair of nods a pulse.
@@ -860,6 +862,13 @@ function gestureDelta(g: GestureId, time: number, people = false): Delta {
       d.tongueCurl = .30 * e;
       d.blinkR = envelope((time - 1.75) / 1.05, .16, .3);
       d.roll = -8 * deg * jaw; d.yaw = 5 * deg * jaw; d.pitch = 2 * deg * jaw; d.lift = .012 * jaw;
+      break;
+    }
+    case "pucker": {
+      // A comic duck face: raised brows, open eyes and a small second push of the lips.
+      const e = envelope(t, .2, .24);
+      d.pucker = e * (1 - .2 * blinkPulse(time, .95, .5)); d.browUp = .5 * e;
+      d.roll = 5 * deg * e; d.pitch = 2 * deg * e; d.lean = .025 * e;
       break;
     }
     case "sleep": { const e = easeInOut(time / 1.2); d.blinkL = e; d.blinkR = e; d.pitch = -14 * deg * e + 2 * deg * Math.sin(time * 1.1) * e; d.roll = 6 * deg * e; d.lift = -0.02 * e; d.glow = -0.55 * e; break; }
@@ -1018,9 +1027,9 @@ export class BroskiScene {
   private target: [number, number] | null = null; private targetSetAt = 0; private attention = "idle";
   private eyeContact = 0;
   private nextBlink = 1.5; private nextSaccade = 0.8; private saccade: [number, number] = [0, 0];
-  private sp = { eyeX: new Spring(), eyeY: new Spring(), yaw: new Spring(), pitch: new Spring(), roll: new Spring(), lift: new Spring(), lean: new Spring(), body: new Spring(), ox: new Spring(), oy: new Spring(), bx: new Spring(), leanB: new Spring(), smile: new Spring(), squint: new Spring(), eyeScale: new Spring(1), glow: new Spring(0.75), melt: new Spring(0), moodLook: new Spring(0), tongue: new Spring(), tongueJaw: new Spring(), tongueSide: new Spring(), tongueCurl: new Spring() };
+  private sp = { eyeX: new Spring(), eyeY: new Spring(), yaw: new Spring(), pitch: new Spring(), roll: new Spring(), lift: new Spring(), lean: new Spring(), body: new Spring(), ox: new Spring(), oy: new Spring(), bx: new Spring(), leanB: new Spring(), smile: new Spring(), squint: new Spring(), eyeScale: new Spring(1), glow: new Spring(0.75), melt: new Spring(0), moodLook: new Spring(0), tongue: new Spring(), tongueJaw: new Spring(), tongueSide: new Spring(), tongueCurl: new Spring(), pucker: new Spring(), browUp: new Spring() };
   move: [number, number] = [0, 0];
-  private pose = { yaw: 0, pitch: 0, roll: 0, lift: 0, lean: 0, blinkL: 0, blinkR: 0, smile: 0, squint: 0, eyeScale: 1, glow: 0.75, eye: [0, 0], breath: 0, bodyShift: 0, melt: 0, ox: 0, oy: 0, bx: 0, leanB: 0, tongue: 0, tongueJaw: 0, tongueSide: 0, tongueCurl: 0 };
+  private pose = { yaw: 0, pitch: 0, roll: 0, lift: 0, lean: 0, blinkL: 0, blinkR: 0, smile: 0, squint: 0, eyeScale: 1, glow: 0.75, eye: [0, 0], breath: 0, bodyShift: 0, melt: 0, ox: 0, oy: 0, bx: 0, leanB: 0, tongue: 0, tongueJaw: 0, tongueSide: 0, tongueCurl: 0, pucker: 0, browUp: 0 };
   private taskUntil = 0; private meltHold = false;
   private cam = { yaw: 0, pitch: 0.06, dist: 5.2, tYaw: 0, tPitch: 0.06, tDist: 5.2 };
   // Keep manual zoom independent of the camera's fit above a mobile sheet.
@@ -1491,7 +1500,7 @@ export class BroskiScene {
   }
   toggleGesture(g: GestureId): void {
     if (armGesture(g) && this.styleId !== "baymax" || g === "spin" && this.styleId !== "lumi" ||
-        TONGUE_ACTIONS.includes(g) && this.styleId !== "person") return;
+        PEOPLE_ACTIONS.includes(g) && this.styleId !== "person") return;
     // A turn always finishes facing front, so a repeat tap has nothing to cancel.
     if (g === "spin") { this.perform(g); return; }
     const stop = this.activeGestures(false).includes(g);
@@ -1499,7 +1508,7 @@ export class BroskiScene {
     if (!stop) this.perform(g);
   }
   perform(g: GestureId, automatic = false): void {
-    if (TONGUE_ACTIONS.includes(g) && this.styleId !== "person") return;
+    if (PEOPLE_ACTIONS.includes(g) && this.styleId !== "person") return;
     if (armGesture(g)) {
       if (this.styleId !== "baymax") return;
       this.clips = this.clips.filter(c => !armGesture(c.g));
@@ -1899,11 +1908,21 @@ export class BroskiScene {
       for (const k of ["mouthPucker", "mouthFunnel", "mouthPressLeft", "mouthPressRight", "mouthPoutLower", "lowerLipBite", "lipPress", "mouthFrownLeft", "mouthFrownRight"])
         if (this.fw[k]) this.fw[k] *= 1 - open;
     }
+    if (this.styleId === "person" && p.pucker > .002) {
+      // Gather the lips over whatever the mood was doing with them.
+      const k = p.pucker, keep = 1 - k;
+      for (const key of ["jawOpen", "mouthFunnel", "mouthStretch", "mouthSmileLeft", "mouthSmileRight", "mouthPressLeft", "mouthPressRight", "mouthPoutLower", "lowerLipBite", "lipPress", "mouthFrownLeft", "mouthFrownRight"])
+        if (this.fw[key]) this.fw[key] *= keep;
+      this.fw.mouthCurve = .32 + (this.fw.mouthCurve - .32) * keep;
+      this.fw.mouthPucker = Math.max(this.fw.mouthPucker ?? 0, k);
+      this.fw.lipGather = k;
+      this.fw.browRaise = Math.max(this.fw.browRaise ?? 0, p.browUp);
+    }
     // Layer active breathing facial cues (yields cleanly to live speech, tongue gestures and Copy face).
     const bc = this.breathCur;
     if (person && !this.asleep && !this.debugPose && (bc.chest > 0.001 || bc.jaw > 0.001 || bc.browIn > 0.001 || bc.lidEase > 0.001)) {
       const speaking = !!(lips || this.isTalking() || this.voiceLevel !== null);
-      const tongueBusy = p.tongue > 0.02 || p.tongueJaw > 0.01;
+      const tongueBusy = p.tongue > 0.02 || p.tongueJaw > 0.01 || p.pucker > 0.02;
       const freeMouth = (1 - this.trackW) * (speaking || tongueBusy ? 0 : 1);
       const freeFace = (1 - this.trackW) * (speaking ? 0.35 : 1);
       if (freeMouth > 0.001) {
@@ -2147,6 +2166,10 @@ export class BroskiScene {
       p.tongueJaw = Math.max(need, s.tongueJaw.step(free ? held ? .56 : d.tongueJaw : 0, dt, 20));
       p.tongueSide = s.tongueSide.step(free && !held ? d.tongueSide : 0, dt, 19);
       p.tongueCurl = s.tongueCurl.step(free && !held ? d.tongueCurl : 0, dt, 14);
+      // Copy face and speech own the lips too.
+      const lipsFree = free && !this.track;
+      p.pucker = Math.max(0, Math.min(1, s.pucker.step(lipsFree ? d.pucker : 0, dt, lipsFree ? 17 : 30)));
+      p.browUp = Math.max(0, s.browUp.step(lipsFree ? d.browUp : 0, dt, 15));
     }
     p.glow = s.glow.step(Math.min(1.6, Math.max(0, this.tgt.n.glowAmt + d.glow)), dt, 8);
     p.breath = breath;

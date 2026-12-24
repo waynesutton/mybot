@@ -117,6 +117,9 @@ export function parseVoiceCommands(raw: string, bgs: BgName[] = [], style?: Styl
     if (style === "person" && /^(?:please )?(?:stick|poke|put|push) (?:out )?(?:your|the) tongue(?: out)?(?: at me| again| for me)?$|^(?:show me|let me see) (?:your|the) tongue$|^tongue out$/.test(s)) {
       cmds.push({ k: "gesture", g: "tongueOut", label: "Tongue out" }); continue;
     }
+    if (style === "person" && /^(?:please )?(?:pucker(?: up)?|(?:pucker|purse|push out) (?:up )?(?:your|the) lips|(?:(?:do|make|pull|show me|give me) )?(?:a |the |your )?(?:duck|fish|pucker) face)$/.test(s)) {
+      cmds.push({ k: "gesture", g: "pucker", label: "Pucker" }); continue;
+    }
     const c = NOT_CMD.test(s + " ") ? null : one(s, bgRe, bgs);
     if (c?.[0].k === "style") style = c[0].id === "next" ? undefined : c[0].id;
     if (c) cmds.push(...c); else rest.push(seg.trim());

@@ -11,7 +11,7 @@ import { initClean } from "./clean";
 import { initPip } from "./pip";
 import { initBackgrounds } from "./backgrounds";
 import { initDemo } from "./demo";
-import { ASSIST_STATES, BAYMAX_ACTIONS, BREATH_ACTIONS, PARTY_ACTIONS, TONGUE_ACTIONS, BroskiScene, COLOR_KEYS, FEELINGS, STYLES, SWATCHES } from "./engine";
+import { ASSIST_STATES, BAYMAX_ACTIONS, BREATH_ACTIONS, PARTY_ACTIONS, PEOPLE_ACTIONS, BroskiScene, COLOR_KEYS, FEELINGS, STYLES, SWATCHES } from "./engine";
 import type { AssistState, BreathLevel } from "./engine";
 import { initEmote } from "./emote";
 import { readLumi, type LumiOptions } from "./lumi";
@@ -229,7 +229,7 @@ function syncControls(): void {
   for (const b of finishes) b.setAttribute("aria-pressed", String((b.dataset.finish === "flat") === scene.flatOn));
   $("lumi-options").hidden = !lumi;
   for (const b of document.querySelectorAll<HTMLButtonElement>(".lumi-act")) b.hidden = !lumi;
-  for (const b of document.querySelectorAll<HTMLButtonElement>(".tongue-act")) b.hidden = scene.styleId !== "person";
+  for (const b of document.querySelectorAll<HTMLButtonElement>(".people-act")) b.hidden = scene.styleId !== "person";
   if (lumi) {
     const { shape, colour, glow } = scene.lumiOptions;
     for (const b of lumiChoices) b.setAttribute("aria-pressed", String(b.dataset.shape ? b.dataset.shape === shape : b.dataset.colour === colour));
@@ -386,7 +386,7 @@ const ACTIONS: { id: GestureId; label: string; key?: string }[] = [
   { id: "tilt", label: "Tilt" }, { id: "shake", label: "Shake" },
   { id: "lookAround", label: "Look around" }, { id: "surprised", label: "Surprised" },
   { id: "think", label: "Think" }, { id: "squint", label: "Squint" }, { id: "listen", label: "Listen" },
-  { id: "tongueOut", label: "Tongue out" }, { id: "tonguePlayful", label: "Playful tongue" },
+  { id: "tongueOut", label: "Tongue out" }, { id: "tonguePlayful", label: "Playful tongue" }, { id: "pucker", label: "Pucker" },
 ];
 const sustained: { id: GestureId; label: string }[] = [{ id: "sleep", label: "Sleep" }, ...PARTY_ACTIONS];
 const breathLabels = new Map<BreathLevel, string>(BREATH_ACTIONS.map(b => [b.id, b.label + " breath"]));
@@ -528,8 +528,8 @@ for (const id of ["quickacts", "panelacts"]) {
   const group = $(id);
   for (const action of ACTIONS) {
     const button = actionButton(action.id, action.label, action.key);
-    if (TONGUE_ACTIONS.includes(action.id)) {
-      button.className = "tongue-act";
+    if (PEOPLE_ACTIONS.includes(action.id)) {
+      button.className = "people-act";
       button.hidden = scene.styleId !== "person";
     }
     group.append(button);

@@ -5,6 +5,7 @@
 ## In Progress
 
 ## Completed
+- [x] 2026-12-24 09:35 UTC Added [Pucker](prds/people-pucker.md) to Act for People. Pucker, speech, Copy face, lip, smile shape, embed, call, tap and all 116 setting tests passed.
 - [x] 2026-12-24 Made [Robin the starting portrait](prds/people-mei.md) and kept [colors, surface and the Visi character](prds/call-relay.md#your-avatar-in-a-call-2026-12-24) after a reload or an invite link. Call, reconnect, speech, portrait, voice, Visi, editor and embed tests passed.
 - [x] 2026-12-24 Added a [custom eye color](prds/people-eyes.md#custom-eye-color-2026-12-24) and [30 natural lip shades by skin tone](prds/people-natural-shades-and-beards.md#more-shades-and-a-skin-tone-switch-2026-12-24), and fixed [your avatar in calls](prds/call-relay.md#your-avatar-in-a-call-2026-12-24). Call, lip, eye, hair, portrait, editor, Visi and embed tests passed.
 - [x] 2026-12-24 08:11 UTC Released [Breathing in Act](prds/breathing.md), the Talk and Call waiting-face fix and the softer Delighted smile to mybot.wtf in static release `1ae6d210` with the Convex backend deployed from the shared checkout. Verified 66 of 67 live files (home screen icon remains Cloudflare's cached copy), live People breathing and smiles, and `/admin`.

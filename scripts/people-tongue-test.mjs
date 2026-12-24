@@ -102,7 +102,7 @@ async function controls(width, keys) {
     }
     ui.close(); await wait(300);
     const opener = d.querySelector('[aria-controls="acttray"]'); if (opener) opener.click(); await wait(400);
-    const buttons = [...d.querySelectorAll('#acttray .tongue-act')];
+    const buttons = [...d.querySelectorAll('#acttray .people-act')];
     for (const b of buttons) {
       b.scrollIntoView({ block: "nearest" }); await wait(60);
       const r = b.getBoundingClientRect(); b.click();
@@ -110,9 +110,9 @@ async function controls(width, keys) {
       acts[b.dataset.gesture] = { inside: r.left >= 0 && r.right <= width, tall: b.offsetHeight, fits: b.scrollWidth <= b.clientWidth + 1, on, off: !w.broski.activeGestures(false).includes(b.dataset.gesture) };
     }
     w.broski.setStyle("clay"); await wait(300);
-    const hidden = [...d.querySelectorAll(".tongue-act")].every(b => b.hidden && !b.offsetHeight);
+    const hidden = [...d.querySelectorAll(".people-act")].every(b => b.hidden && !b.offsetHeight);
     w.broski.setStyle("person"); await wait(300);
-    const back = [...d.querySelectorAll(".tongue-act")].every(b => !b.hidden);
+    const back = [...d.querySelectorAll(".people-act")].every(b => !b.hidden);
     return JSON.stringify({ rows, acts, opener: !!opener, hidden, back, wide: d.documentElement.scrollWidth <= width, error: w.broski.gl.getError() });
   } finally {
     frame.remove();
@@ -145,9 +145,9 @@ try {
   for (const width of [320, 390, 1280]) {
     const c = JSON.parse(bear("eval", tab, `(${controls})(${width},${JSON.stringify(sliders)})`)), note = width + " " + JSON.stringify(c);
     for (const r of Object.values(c.rows)) assert.ok(r.inside && r.label && r.shown && r.value === 83, note);
-    assert.deepEqual(Object.keys(c.acts), ["tongueOut", "tonguePlayful"], note);
+    assert.deepEqual(Object.keys(c.acts), ["tongueOut", "tonguePlayful", "pucker"], note);
     for (const r of Object.values(c.acts)) assert.ok(r.inside && r.fits && r.on && r.off && r.tall >= 36, note);
     assert.ok(c.hidden && c.back && c.wide && !c.error, note);
   }
-  console.log("Five sliders and two buttons passed at 320, 390 and 1280 px");
+  console.log("Five sliders and three buttons passed at 320, 390 and 1280 px");
 } finally { bear("close", tab); }

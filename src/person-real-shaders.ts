@@ -91,7 +91,7 @@ uniform vec4 uExpr2; uniform vec2 uExpr3; uniform vec4 uSide1; uniform vec4 uSid
 uniform mat4 uVP; uniform mat4 uM; uniform mat4 uMb; uniform vec4 uExpr; uniform float uBrowUp; uniform float uSize;
 uniform float uAlloy; uniform vec4 uMouth; uniform vec3 uCam;
 uniform vec4 uSpeech;
-uniform vec2 uRound;
+uniform vec2 uRound; uniform float uGather;
 uniform vec3 uMouthMove;
 uniform float uApart;
 uniform vec3 uSmileFit;   // width and curve, -1..1; Broad
@@ -164,6 +164,18 @@ vec3 p=aP+aJ*uExpr.x+aBL*uExpr.y+aBR*uExpr.z+aS*uExpr.w*s1.x+aU*uBrowUp+aQ*uExpr
  p.y+=.0033*pout+.0016*(1.-lower)*uMouthMove.z*centre*padRoll*muscle;
  p.z-=.0013*pout*smoothstep(.006,.013,lipDist.y);
  p.x*=1.-.075*pout;
+ // The Pucker action gathers both lips into a short, tall cushion around a
+ // small gap. Copy face and speech never set it.
+ float gather=uGather*muscle, gatherSide=smoothstep(.003,.019,lipDist.x);
+ if(gather>0.){
+   float pad=smoothstep(.0008,.007,lipDist.y)*(1.-smoothstep(.012,.026,lipDist.y));
+   float up=1.-2.*lower;
+   // Fill out the sides. Extra height in the middle alone draws a point.
+   float flank=exp(-pow((lipDist.x-.0125)/.0072,2.));
+   p.x*=1.-gather*(.10+.07*gatherSide);
+   p.y+=gather*up*(pad*mix(.0026*(1.-.6*gatherSide)+.0016*flank,.0019*(1.-gatherSide)+.0027*flank,lower)+.0011*lipBand*(1.-smoothstep(.0012,.0052,lipDist.x)));
+   p.z+=gather*(.0052*(1.-gatherSide)+.0012)*(1.-smoothstep(.009,.027,lipDist.y));
+ }
  // For F and V the lower lip turns inward towards the upper incisors.
  float bite=uSpeech.z*lower*lipBand;
  p.y+=.00145*bite;
@@ -310,6 +322,11 @@ vZ0=aZ0;vZ1=aZ1;vZ2=aZ2;
      +tilt(9,uExpr3.x*s1.z)+tilt(10,uExpr3.y);
    vec2 grad=2.*pad*cheekDelta*vec2(sign(aP.x)/cheekRad.x,1./cheekRad.y)*(uAlloy > .5 ? 1.0 : 0.40);
    vN=normalize(aN+(1.-rigid)*(dn*0.86+vec3(grad*(aN.y*lift+aN.z*swell),0.)));
+   if(gather>0.){
+     vec2 dome=vec2(lipDist.x/.013,lipDist.y/.012);
+     dome*=exp(-.5*dot(dome,dome));
+     vN=normalize(vN+gather*vec3(sign(aP.x)*.62*dome.x,(1.-2.*lower)*.50*dome.y,0.));
+   }
  }
  // Rest-space weights keep speech from moving the join. Lock the jaw
  // to the skull and start the blend just above the knit collar.
@@ -439,7 +456,7 @@ uniform vec3 uHair; uniform float uHairOn; uniform sampler2D uBrowAtlas; uniform
 out vec4 o;
 ${NOISE}${SCALP}
 uniform vec4 uSpeech;
-uniform vec2 uRound;
+uniform vec2 uRound; uniform float uGather;
 uniform vec4 uSide2;
 uniform float uLX;
 uniform float uWrinkles;
@@ -815,7 +832,9 @@ void main(){
   float coat=0., fold=0.;
   vec3 filmN=N;
   if(edge>-5.){
-    float lines=uLips.x*uLips.x*1.75+.30*uLips.x+.02;
+    // Gathered lips crease more deeply.
+    float creased=min(1.,uLips.x+.38*uGather);
+    float lines=creased*creased*1.75+.30*creased+.02;
     float across=mix(upper,bottom,lowerLip), e=max(.05,.6*lipPx);
     vec2 q=vLipUV;
     // A film of gloss fills the finest creases.
