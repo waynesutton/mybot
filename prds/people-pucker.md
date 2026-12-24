@@ -18,6 +18,10 @@ Wayne asked for a safe-for-work lip pucker for People in Act and sent two close-
 - Speech and Copy face take the lips back at once. The stronger shape belongs to this action, so vowels and camera tracking look the same as before.
 - People now has 16 quick actions in rows of five, five and six. Sleep stays in view on small phones.
 
+## Softer version
+
+Wayne tried the first release on 2026-12-24 and asked for a subtler one. The extra lip shape is now 45% of what it was, the underlying purse is 85%, and the brows and head move less. At 25% it no longer read as a pucker. The strengths are in `src/engine.ts`, where `lipGather` and `mouthPucker` are set.
+
 ## Checks
 
 - `node scripts/people-pucker-test.mjs <port|url>` checks timing, five moods, stopping, speech, Copy face, two other styles, voice commands and the tray at five screen sizes.

@@ -865,10 +865,10 @@ function gestureDelta(g: GestureId, time: number, people = false): Delta {
       break;
     }
     case "pucker": {
-      // A comic duck face: raised brows, open eyes and a small second push of the lips.
+      // A light duck face: lifted brows, open eyes and a small second push of the lips.
       const e = envelope(t, .2, .24);
-      d.pucker = e * (1 - .2 * blinkPulse(time, .95, .5)); d.browUp = .5 * e;
-      d.roll = 5 * deg * e; d.pitch = 2 * deg * e; d.lean = .025 * e;
+      d.pucker = e * (1 - .2 * blinkPulse(time, .95, .5)); d.browUp = .3 * e;
+      d.roll = 3 * deg * e; d.pitch = 1.5 * deg * e; d.lean = .015 * e;
       break;
     }
     case "sleep": { const e = easeInOut(time / 1.2); d.blinkL = e; d.blinkR = e; d.pitch = -14 * deg * e + 2 * deg * Math.sin(time * 1.1) * e; d.roll = 6 * deg * e; d.lift = -0.02 * e; d.glow = -0.55 * e; break; }
@@ -1917,8 +1917,8 @@ export class BroskiScene {
       for (const key of ["jawOpen", "mouthFunnel", "mouthStretch", "mouthSmileLeft", "mouthSmileRight", "mouthPressLeft", "mouthPressRight", "mouthPoutLower", "lowerLipBite", "lipPress", "mouthFrownLeft", "mouthFrownRight"])
         if (this.fw[key]) this.fw[key] *= keep;
       this.fw.mouthCurve = .32 + (this.fw.mouthCurve - .32) * keep;
-      this.fw.mouthPucker = Math.max(this.fw.mouthPucker ?? 0, k);
-      this.fw.lipGather = k;
+      this.fw.mouthPucker = Math.max(this.fw.mouthPucker ?? 0, .85 * k);
+      this.fw.lipGather = .45 * k;
       this.fw.browRaise = Math.max(this.fw.browRaise ?? 0, p.browUp);
     }
     // Layer active breathing facial cues (yields cleanly to live speech, tongue gestures and Copy face).

@@ -85,15 +85,16 @@ for (const d of done) if (d.status === "rejected") throw d.reason;
   const peak = Math.max(...a.play.map(f => f.gather)), end = a.play.at(-1);
   assert.equal(Object.keys(a).filter(k => k.startsWith("mood ")).length, 5);
   if (process.env.DEBUG) console.log(JSON.stringify(a));
-  assert.ok(peak > .9 && a.before.gather === 0 && end.gather < .01 && end.purse < .02, "Timing: " + JSON.stringify([peak, end]));
+  // Wayne asked for a subtle pucker, so the strength has a ceiling as well as a floor.
+  assert.ok(peak > .4 && peak < .5 && a.before.gather === 0 && end.gather < .01 && end.purse < .02, "Timing: " + JSON.stringify([peak, end]));
   assert.ok(a.play.every(f => !f.error && f.jaw < .1), "The lips stay together");
-  assert.ok(a.play.every(f => f.blink < .1) && Math.max(...a.play.map(f => f.brow)) > a.before.brow + .2, "Eyes stay open and the brows lift");
+  assert.ok(a.play.every(f => f.blink < .1) && Math.max(...a.play.map(f => f.brow)) > a.before.brow + .12, "Eyes stay open and the brows lift");
   assert.ok(Math.max(...a.play.slice(1).map((f, i) => Math.abs(f.gather - a.play[i].gather))) < .6, "No jump");
   for (const [name, m] of Object.entries(a)) if (name.startsWith("mood ")) {
-    assert.ok(m.during.gather > .75 && m.during.jaw < .16 && m.during.smile < .3, name + JSON.stringify(m.during));
+    assert.ok(m.during.gather > .33 && m.during.jaw < .16 && m.during.smile < .3, name + JSON.stringify(m.during));
     assert.ok(m.after.gather < .01 && m.after.feeling === m.before.feeling && Math.abs(m.after.jaw - m.before.jaw) < .04 && Math.abs(m.after.smile - m.before.smile) < .04, name + " did not come back: " + JSON.stringify(m));
   }
-  assert.ok(a.midway.gather > .75 && a.stopped.gather < .02, "Stop: " + JSON.stringify([a.midway, a.stopped]));
+  assert.ok(a.midway.gather > .33 && a.stopped.gather < .02, "Stop: " + JSON.stringify([a.midway, a.stopped]));
   assert.ok(a.speaking.gather < .1, "Speech: " + JSON.stringify(a.speaking));
   assert.ok(a.camera.gather < .01 && a.camera.purse > .5, "Copy face: " + JSON.stringify(a.camera));
   for (const id of ["alloy", "clay"]) assert.deepEqual(a[id], { active: [], gather: 0, error: 0 });
