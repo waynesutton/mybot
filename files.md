@@ -1,4 +1,5 @@
 # files.md
+- [Aumi](prds/aumi.md) covers the robot mesh in `src/aumi.ts`, the joint movement and lights in `src/aumi.*.glsl`, and the Pick and homepage pictures in `public/styles` and `public/ring`. `scripts/aumi-test.mjs` checks the controls and rendered expressions.
 - [John and shirt styles](prds/people-john.md) covers John's ages in `src/person-params.ts`, the Curtains cut in `src/person-hair.ts` and the shared collar and zipper shaders in `src/person-shirt.ts`. `src/person-ui.ts` handles the age and Body controls. `scripts/people-john-test.mjs` checks them at phone and desktop widths, including saved looks and older links.
 - [Homepage portraits](prds/homepage-portraits.md) covers the starting look in `src/person-params.ts`, the People tile in `public/styles/person.webp` and the Iris and Imani cards in `public/ring/`.
 - [2x](prds/2x.md) covers the knit robot. `src/twox.ts` holds its options, colors, motion and meshes, and the `src/twox-*.glsl` shaders draw the knit, glass, lenses and ear rings. `scripts/twox-test.mjs` checks it on desktop and phone sizes.

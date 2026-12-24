@@ -74,7 +74,7 @@ async function suite(w, h) {
     pointer("pointerup", from + by);
   }
   const box = el => el.getBoundingClientRect();
-  const order = ["Iris", "Gloss", "Visi", "Imani", "Lumi", "Clay", "Andre", "Feelings", "Sila", "Robin", "Visor", "Baymax", "2x"];
+  const order = ["Iris", "Gloss", "Aumi", "Visi", "Imani", "Lumi", "Clay", "Andre", "Feelings", "Sila", "Robin", "Visor", "Baymax", "2x"];
   const N = order.length, pictureCount = N * 2 - 1; // Only Sila has no turn sheet.
   const goTo = async target => {
     key("Home"); await rested();
@@ -191,8 +191,8 @@ async function suite(w, h) {
   await visit("/?style=clay");
   $("#lookbtn").click(); await wait(400);
   const picks = [...doc.querySelectorAll("#looktray button")].filter(b => b.offsetWidth), last = box($("#lookedit")), trayBox = box($("#looktray"));
-  ok("Cards is first in Pick and every bot follows", picks[0].id === "lookcards" && picks.length === 12 && picks.at(-1).id === "lookedit", picks.map(b => b.id || b.dataset.style));
-  ok("Pick has two even rows on phones and one above", new Set(picks.map(b => Math.round(box(b).top))).size === (w <= 710 ? 2 : 1), picks.map(b => Math.round(box(b).top)));
+  ok("Cards is first in Pick and every bot follows", picks[0].id === "lookcards" && picks.length === 13 && picks.at(-1).id === "lookedit", picks.map(b => b.id || b.dataset.style));
+  ok("Pick has two rows and an Edit button on phones, one row above", new Set(picks.map(b => Math.round(box(b).top))).size === (w <= 710 ? 3 : 1), picks.map(b => Math.round(box(b).top)));
   ok("Pick labels fit", picks.every(b => box(b).width >= 44 && box(b).height >= 44 && b.scrollWidth <= b.clientWidth + 1), picks.map(b => [b.textContent, Math.round(box(b).width), b.scrollWidth]));
   ok("Pick stays on screen above the dock", trayBox.left >= 0 && trayBox.right <= w && trayBox.top >= 0 && trayBox.bottom <= box($("#dock")).top && last.right <= trayBox.right, [trayBox.left, trayBox.right, trayBox.top]);
   $("#lookbtn").click();

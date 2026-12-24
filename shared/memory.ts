@@ -1,5 +1,5 @@
 // IDs identify items inside a guest's collection. Only the server cookie grants access.
-export const faces = ["auto", "feelings", "alloy", "person", "visor", "broski", "clay", "lumi", "visi", "sila", "2x"] as const;
+export const faces = ["auto", "feelings", "alloy", "person", "visor", "broski", "clay", "lumi", "visi", "sila", "2x", "aumi"] as const;
 export type Face = typeof faces[number];
 export type Profile = { id: string; name: string; face: Face };
 export type Fact = { id: string; text: string; profile: string; updated: number };

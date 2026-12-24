@@ -238,7 +238,7 @@ async function suite(phone){
     })`);
     await shot(phone?"m1-rest":"d1-rest");
     await click("lookbtn");
-    await check("all styles at launch","styles.closest('#looktray') && styles.children.length===11 && [...styles.children,lookedit].every(b=>b.dataset.style==='alloy' ? !b.offsetParent : canTap(b))");
+    await check("all styles at launch","styles.closest('#looktray') && styles.children.length===12 && [...styles.children,lookedit].every(b=>b.dataset.style==='alloy' ? !b.offsetParent : canTap(b))");
     await check("finish names",`[['broski','Gloss'],['lumi','Lumi'],['visor','Visor'],['baymax','Baymax']].every(([id,name])=>{
       const button=styles.querySelector('[data-style='+id+']');
       return button.textContent===name && button.getAttribute('aria-label')===name;
@@ -320,7 +320,7 @@ async function suite(phone){
     await act("click('bgopt')"); await check("background options","document.body.classList.contains('bgo-open')");
     await act("click('bgswitch')");
     await check("turning Background off closes its options","!document.body.classList.contains('bgo-open') && !vis('bgpick')");
-    for (const style of ["broski","visi","lumi","person","clay","sila","alloy","visor","baymax","2x","feelings"]){
+    for (const style of ["broski","visi","lumi","person","clay","sila","alloy","visor","baymax","2x","aumi","feelings"]){
       await act(`click("style-toggle");document.querySelector('[data-style="${style}"]').click();click("style-toggle")`,350);
       await check(style,`broski.styleId==='${style}'`);
       if(style==="visi"){

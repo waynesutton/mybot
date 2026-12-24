@@ -50,7 +50,7 @@ async function check() {
   return JSON.stringify({ id, ...out });
 }
 
-const styles = ["broski", "visi", "clay", "feelings", "alloy", "joystick", "person", "visor", "baymax", "lumi", "sila", "2x"];
+const styles = ["broski", "visi", "clay", "feelings", "alloy", "joystick", "person", "visor", "baymax", "lumi", "sila", "2x", "aumi"];
 const failed = [];
 async function one(style) {
   const id = await bear("open", origin + "/?style=" + style, "--id");
@@ -68,5 +68,5 @@ async function one(style) {
   } finally { await bear("close", id); }
 }
 for (let i = 0; i < styles.length; i += 3) await Promise.all(styles.slice(i, i + 3).map(one));
-console.log(failed.length ? "FAILED\n" + failed.join("\n") : "All 11 bots passed");
+console.log(failed.length ? "FAILED\n" + failed.join("\n") : "All " + styles.length + " styles passed");
 process.exitCode = failed.length ? 1 : 0;

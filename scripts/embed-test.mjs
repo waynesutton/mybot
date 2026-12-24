@@ -130,7 +130,7 @@ try {
   }
   assert.ok(result && !result.error, result?.error ?? "Embed check did not finish");
   const { styles } = result;
-  assert.equal(styles.length, 12);
+  assert.equal(styles.length, 13);
   console.log("Editable link, manual copy, view-only embeds passed for " + styles.join(", "));
 } finally {
   browser("close", tab);

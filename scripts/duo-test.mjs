@@ -73,7 +73,7 @@ const kit = async (path, width, height, opts = {}) => {
 const parts = {
   styles: async () => {
     const { w, b, d, t, wait, until, expect, finish } = await kit("/?duo=preview", 1280, 813);
-    const ids = ["broski", "visi", "lumi", "person", "clay", "feelings", "sila", "alloy", "visor", "baymax", "2x"], out = [];
+    const ids = ["broski", "visi", "lumi", "person", "clay", "feelings", "sila", "alloy", "visor", "baymax", "2x", "aumi"], out = [];
     d.view.hologram = true;
     // Bright pixels above and below the fold, and the jump between the two rows that touch it.
     const read = async () => {
@@ -86,6 +86,8 @@ const parts = {
     for (const id of ids) {
       b.setStyle(id);
       if (id === "person" || id === "alloy") await until(() => b.realActive(), id + " did not load", 12000);
+      // Sila starts in darkness. Wait for its entrance before measuring lit pixels.
+      if (id === "sila") await until(() => b.silaState().enter > .9, "Sila did not light up");
       for (const x of [-.5, .5]) {
         d.view.aim = { x, y: .05, z: 1 }; d.view.eye = { ...d.view.aim };
         await wait(id === "visi" ? 700 : 260);
@@ -105,7 +107,7 @@ const parts = {
   },
 
   // Two styles to a tab, because each one is watched through five poses.
-  auto: [[["broski", "visi"], ["lumi", "person"], ["clay", "feelings"], ["sila", "alloy"], ["visor", "baymax"], ["2x"]], async ids => {
+  auto: [[["broski", "visi"], ["lumi", "person"], ["clay", "feelings"], ["sila", "alloy"], ["visor", "baymax"], ["2x", "aumi"]], async ids => {
     const out = [];
     const { w, q, b, d, t, wait, until, expect, finish } = await kit("/?duo=preview", 1280, 813);
     for (const id of ids) {
@@ -445,7 +447,19 @@ const wanted = only.length ? only : Object.keys(parts);
 const jobs = wanted.flatMap(name => Array.isArray(parts[name]) ? parts[name][0].map(arg => [name, parts[name][1], arg]) : [[name, parts[name]]]);
 const results = await Promise.allSettled(jobs.map(async ([, part, arg]) => {
   const tab = await bear("open", new URL("voice-licenses.txt", url).href, "--id");
-  try { return await bear("eval", tab, `(async () => { const kit = ${kit}; return (${part})(${JSON.stringify(arg) ?? ""}); })()`); }
+  try {
+    // Capturing both sides of every style can outlast one 20-second BrowserBear command.
+    await bear("eval", tab, `(async () => { const kit = ${kit}; return (${part})(${JSON.stringify(arg) ?? ""}); })()
+      .then(value => window.result = {value}, error => window.result = {error: String(error.stack || error)}); 1`);
+    for (const end = Date.now() + 110000; Date.now() < end;) {
+      await new Promise(resolve => setTimeout(resolve, 750));
+      const result = JSON.parse(await bear("eval", tab, "window.result ?? null"));
+      if (!result) continue;
+      if (result.error) throw Error(result.error);
+      return result.value;
+    }
+    throw Error("Duo check timed out");
+  }
   finally { await bear("close", tab).catch(() => {}); }
 }));
 results.forEach((r, i) => console.log(r.status === "fulfilled" ? "ok   " : "FAIL ", jobs[i][0] + ":", r.status === "fulfilled" ? r.value : String(r.reason.stderr || r.reason).trim()));

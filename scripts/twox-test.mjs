@@ -117,7 +117,7 @@ async function suite(w, h) {
   // Every bot has to fit in Pick, with a usable target.
   doc.getElementById("lookbtn").click(); await wait(500);
   const tray = doc.getElementById("looktray").getBoundingClientRect(), bots = [...doc.querySelectorAll("#looktray [data-style]")].filter(b => b.offsetWidth).map(b => b.getBoundingClientRect());
-  ok("Pick fits every bot", bots.length === 10 && bots.every(b => b.width >= 40 && b.height >= 44 && b.left >= tray.left - 1 && b.right <= tray.right + 1) && tray.left >= 0 && tray.right <= w && tray.top >= 0, [bots.length, tray.left, tray.right, tray.top]);
+  ok("Pick fits every bot", bots.length === 11 && bots.every(b => b.width >= 40 && b.height >= 44 && b.left >= tray.left - 1 && b.right <= tray.right + 1) && tray.left >= 0 && tray.right <= w && tray.top >= 0, [bots.length, tray.left, tray.right, tray.top]);
   localStorage.clear();
   return { passed: passed.length, failed };
 }

@@ -114,7 +114,7 @@ for (const s of SWATCHES) {
   $("swatches").appendChild(b);
 }
 const styleBtns = new Map<StyleId, HTMLButtonElement>();
-const railOrder: StyleId[] = ["broski", "visi", "lumi", "person", "clay", "feelings", "sila", "visor", "baymax", "2x"];
+const railOrder: StyleId[] = ["broski", "visi", "lumi", "person", "clay", "feelings", "sila", "visor", "baymax", "2x", "aumi"];
 // Still a full style for links, saved looks, voice, Duo and calls. The quick tray leaves it to the editor.
 const editorOnly: StyleId[] = ["alloy"];
 const allStyles = [...railOrder, ...editorOnly];
@@ -252,7 +252,7 @@ function syncControls(): void {
   const lumi = scene.styleId === "lumi";
   const sila = scene.styleId === "sila";
   const twox = scene.styleId === "2x";
-  $("surface-controls").hidden = !panel.hidden || scene.isPortrait || visor || baymax || lumi || sila || twox;
+  $("surface-controls").hidden = !panel.hidden || scene.isPortrait || visor || baymax || lumi || sila || twox || scene.styleId === "aumi";
   $("gloss-finish").hidden = scene.styleId !== "broski";
   for (const b of finishes) b.setAttribute("aria-pressed", String((b.dataset.finish === "flat") === scene.flatOn));
   $("lumi-options").hidden = !lumi;
@@ -811,6 +811,7 @@ function syncMouth(): void {
   $("mouthnote").hidden = !fixed;
   if (fixed) $("mouthnote").textContent = scene.styleId === "baymax" ? "Baymax’s chest lights up when speaking." :
     scene.styleId === "sila" ? "Sila speaks in light, so it has no mouth." :
+    scene.styleId === "aumi" ? "Aumi’s eyes and speaker slots light up when speaking." :
     scene.styleId === "2x" ? "2x has no mouth. Its ear rings light up when speaking." :
     scene.styleId === "alloy" ? "Alloy always shows the mouth." : "People always shows the mouth.";
   mouthBtn.title = fixed ? $("mouthnote").textContent! : "Show or hide the mouth";

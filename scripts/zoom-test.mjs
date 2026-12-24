@@ -81,7 +81,7 @@ for (const [width,height] of [[390,844],[1280,800]]) {
   const tab = bear("open",base+"/visi-license.txt","--id");
   try {
     let result = 0;
-    for (const looks of [["feelings","broski","clay"],["joystick","person","alloy"],["visor","visi","baymax","lumi","2x"]]) {
+    for (const looks of [["feelings","broski","clay"],["joystick","person","alloy"],["visor","visi","baymax","lumi","2x","aumi"]]) {
       // One browser call ends after 20 s. Start the run, then ask for the result.
       const run = js => bear("eval",tab,js);
       run(`window.zoomResult=null; void (${verify})(${width},${height},${JSON.stringify(looks)})
@@ -95,7 +95,7 @@ for (const [width,height] of [[390,844],[1280,800]]) {
       if (error) throw Error(error);
       result += count;
     }
-    assert.equal(result,110);
+    assert.equal(result,120);
     console.log(width, result, "zoom checks passed");
   } finally { bear("close",tab); }
 }

@@ -24,13 +24,13 @@ Wayne tried the ring on his phone, liked it and asked for an easy way back. He p
 - X or Escape returns to that bot, with focus on Pick.
 - The first card keeps your own look once you have edited a portrait. Picking another portrait switches to it and offers Undo.
 - Cards is off during a call, because the ring would cover your friend, and in the Duo preview.
-- Phones show six tiles per row and add a row when bots are added. Wider screens keep one row that widens with each bot (`--picks`, set in `src/main.ts`). Tried with 13 bots at 390 and 1200 px.
+- Phones show six tiles per row, with Edit across the bottom. Wider screens keep one row that widens with each bot (`--picks`, set in `src/main.ts`). Pick includes 11 looks plus Cards and Edit.
 
 ## How it works
 
 `src/ring.ts` holds the cards, the movement and the input. `src/intro.ts` opens it when the film closes. The live scene stops drawing while the ring covers it (`covered` in `src/engine.ts`). When the ring rests on a People card, it loads the portrait renderer so a pick appears at once.
 
-Each head uses 13 stills rendered from the live scene and saved in `public/ring`. The 13 front views load first. The 12 bots that turn each have one sheet of extra angles. The ring frees its pictures when it closes. Opening it again reads them from the browser cache. Visitors with data saver or reduced motion get front views only.
+Each head uses 13 stills rendered from the live scene and saved in `public/ring`. The 14 front views load first. The 13 bots that turn each have one sheet of extra angles. The ring frees its pictures when it closes. Opening it again reads them from the browser cache. Visitors with data saver or reduced motion get front views only.
 
 To change a card, run `npm run build`, then `node scripts/ring-cards.mjs robin` with the card's id. Raise `VERSION` in `src/ring.ts` so browsers fetch the new picture.
 

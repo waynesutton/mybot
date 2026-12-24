@@ -3,6 +3,7 @@ import { neckBase, neckPose, skullBase } from "./neck";
 import { createBaymax } from "./baymax";
 import { LUMI_RADIUS, LUMI_Y, LumiMotion, createLumi, type LumiOptions } from "./lumi";
 import { SILA_DUO_ROOM, SILA_FIELD, SILA_ROOM, SilaMotion, createSila, type SilaOptions } from "./sila";
+import { createAumi } from "./aumi";
 import { TwoxMotion, createTwox, type TwoxOptions } from "./twox";
 import { Spring } from "./spring";
 import { MOODS, MOVES, type BreathMove, type MoodId, type MoveId } from "../shared/moves";
@@ -42,7 +43,7 @@ export type GestureId = Exclude<MoveId, BreathMove>;
 export const PEOPLE_ACTIONS = MOVES.filter(m => "only" in m && m.only === "person").map(m => m.id as GestureId);
 const armGesture = (g: GestureId): g is ArmGesture => BAYMAX_ACTIONS.some(action => action.id === g);
 
-export type StyleId = "broski" | "visi" | "alloy" | "orb" | "clay" | "feelings" | "joystick" | "person" | "visor" | "baymax" | "lumi" | "sila" | "2x";
+export type StyleId = "broski" | "visi" | "alloy" | "orb" | "clay" | "feelings" | "joystick" | "person" | "visor" | "baymax" | "lumi" | "sila" | "2x" | "aumi";
 /** 1.12.0: assistant / web / chat states (sticky, looping, combine with feelings). */
 export type AssistState = "loading" | "searching" | "thinking" | "enter" | "listening" | "speaking" | "typing" | "reading" | "done" | "error" | "offline" | "waiting";
 export const ASSIST_STATES: { id: AssistState; label: string; caption: string }[] = [
@@ -166,6 +167,11 @@ STYLES.push({ id: "sila", name: "Sila", bodyMode: "3d",
 STYLES.push({ id: "2x", name: "2x", bodyMode: "3d",
   blurb: "A home robot in a knit suit. Two camera eyes, no mouth, and ear rings that light up as it talks.",
   colors: { ...STYLES[0].colors, eye: "#ffffff", bg: "#e9e8e4" },
+  nums: { glowAmt: 0 } });
+
+STYLES.push({ id: "aumi", name: "Aumi", bodyMode: "3d",
+  blurb: "A yellow robot with camera eyes and six speaker slots that light up as it talks.",
+  colors: { ...STYLES[0].colors, eye: "#93e5ff", body: "#ffc451", bg: "#d6e5ed" },
   nums: { glowAmt: 0 } });
 
 // Feeling looks: read off Josh Kim's "ten feelings" still; colours and eye shapes are approximations.
@@ -1030,6 +1036,7 @@ export class BroskiScene {
   private lumiMotion = new LumiMotion();
   private sila?: ReturnType<typeof createSila>;
   private silaMotion = new SilaMotion();
+  private aumi?: ReturnType<typeof createAumi>;
   private twox?: ReturnType<typeof createTwox>;
   private twoxMotion = new TwoxMotion();
   private arms = armSprings();
@@ -1083,7 +1090,7 @@ export class BroskiScene {
   get mouthOn(): boolean { return !this.faceless && (this.isPortrait || this.mouthPreference); }
   get fixedMouth(): boolean { return this.isPortrait || this.faceless; }
   /** Styles that show speech as light instead of a mouth. */
-  private get faceless(): boolean { return this.styleId === "baymax" || this.styleId === "sila" || this.styleId === "2x"; }
+  private get faceless(): boolean { return this.styleId === "baymax" || this.styleId === "sila" || this.styleId === "2x" || this.styleId === "aumi"; }
   material = { layer: 0, previous: 0, start: 0, parts: 0, meshReveal: 1 };
   portraitLight?: import("./portrait-light").PortraitLight;
   setMaterial(layer: number, sweep = false, parts = 0): void {
@@ -1593,6 +1600,7 @@ export class BroskiScene {
     const dpr = this.canvas.width / Math.max(1, this.canvas.clientWidth);
     const u = this.anchor.unit / dpr;
     if (this.styleId === "baymax") return { x: this.anchor.x / dpr, y: this.anchor.y / dpr, rx: .68*u/K, ry: .46*u/K };
+    if (this.styleId === "aumi") return { x: this.anchor.x / dpr, y: this.anchor.y / dpr, rx: .68*u/K, ry: .59*u/K };
     if (this.styleId === "lumi") return { x: this.anchor.x / dpr, y: this.anchor.y / dpr, rx: LUMI_RADIUS*u/K, ry: LUMI_RADIUS*u/K };
     if (this.styleId === "sila") return { x: this.anchor.x / dpr, y: this.anchor.y / dpr, rx: SILA_FIELD * .8 * u / K, ry: u / K };
     return { x: this.anchor.x / dpr, y: this.anchor.y / dpr, rx: 0.15 * u, ry: 0.21 * u };
@@ -2433,7 +2441,9 @@ export class BroskiScene {
     const view = lookAt(eyePos, target);
     const proj = perspective(2 * Math.atan(Math.tan(17 * Math.PI / 180) / lens), W / H, Math.min(0.1, cam.dist * 0.04), Math.max(60, distance + 10));
     const vpRaw = mul(proj, view);
-    let tS = 1, tY = 0;
+    // Leave space for Aumi's broad corners to turn, including beside the editor.
+    const widthFit = this.styleId === "aumi" ? 1.54 * Math.max(1, cw - this.sideInset) / ch : Infinity;
+    let tS = Math.min(1, widthFit), tY = 0;
     // Keep the eyes near the upper third in landscape. Ease back to full
     // framing for narrow screens, manual zoom and the editor's focus views.
     if (this.isPortrait && !this.frameRegion && this.focusId === "full" && !this.debugPose) {
@@ -2486,7 +2496,7 @@ export class BroskiScene {
         tS = Math.max(0.3, Math.min(1, regH / (hh * (this.focusId === "face" ? 1.25 : 0.5))));
         tY = 1 - 2 * yc / H;
       } else {
-        tS = Math.max(0.3, Math.min(this.frameMaxScale, regH / (hh * 1.2)));
+        tS = Math.max(0.3, Math.min(this.frameMaxScale, widthFit, regH / (hh * 1.2)));
         tY = (1 - 2 * yc / H) - tS * (1 - 2 * by / H);
       }
     }
@@ -2594,6 +2604,13 @@ export class BroskiScene {
       const draw = this.sila ??= createSila(gl, (vs, fs) => new Prog(gl, vs, fs));
       draw({ vp, eye: eyePos, look: this.silaMotion.frame(), room: duo?.layout === "laptop" ? SILA_DUO_ROOM : SILA_ROOM,
         open: this.bgOn, parts: this.material.parts, mask: this.debugMask });
+    } else if (this.styleId === "aumi") {
+      const draw = this.aumi ??= createAumi(gl, (vs, fs) => new Prog(gl, vs, fs));
+      const narrow = (height: number) => Math.max(0, .9 - height) * 3 * this.faceCur.w;
+      draw({ vp, model, body: bodyM, eye: eyePos, weights: this.fw, breath: p.breath,
+        narrow: [narrow(this.faceCur.elh), narrow(this.faceCur.erh)],
+        speech: this.voiceLevel ?? (this.isTalking() ? this.fx.mouthOpen : this.track?.jaw ?? 0),
+        tint: this.fx.tint, dim: this.fx.dim, parts: this.material.parts, mask: this.debugMask });
     } else if (this.styleId === "2x") {
       const draw = this.twox ??= createTwox(gl, (vs, fs) => new Prog(gl, vs, fs));
       const face = this.faceCur, FX = this.fx, w = this.fw;

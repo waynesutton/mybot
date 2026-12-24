@@ -23,6 +23,7 @@ function portraitCard(portrait: string, color: string, changes?: Partial<PersonP
 export const CARDS: Card[] = [
   portraitCard(STARTING_PORTRAIT, "#cce7df"),
   { id: "broski", style: "broski", name: "Gloss", color: "#2b1745" },
+  { id: "aumi", style: "aumi", name: "Aumi", color: "#b7d6e6" },
   { id: "visi", style: "visi", name: "Visi", color: "#05060f" },
   portraitCard("Imani", "#f7d790"),
   { id: "lumi", style: "lumi", name: "Lumi", color: "#b5ebff", inside: true },
@@ -202,8 +203,8 @@ function build() {
     // Offsets ignore the scale animation of a tray that is still opening.
     for (const el of [dock, tray, byId("dockshow")]) if (!el.hidden && el.offsetHeight) low = Math.min(low, el.offsetTop);
     // The name keeps a 44 px target. The space above it holds the card's shadow.
-    const top = short ? 12 : phone ? 56 : 44, space = short ? 4 : phone ? 24 : 32, below = space + 44 + (short ? 2 : 8);
-    const room = Math.max(140, low - top - below), rise = 1.2;
+    const top = short ? 12 : phone ? 56 : 44, space = short ? 4 : low < 280 ? 8 : phone ? 24 : 32, below = space + 44 + (short ? 2 : 8);
+    const room = Math.max(110, low - top - below), rise = 1.2;
     // Heads rise a fifth above the card.
     const height = Math.min(room / rise, 480, (phone ? vw * .7 : Math.max(vw * .3, Math.min(vw * .7, 300))) / .75);
     width = height * .75;
@@ -305,8 +306,12 @@ function build() {
       spread = 1 - Math.pow(1 - Math.max(0, Math.min(1, (t - hold) / deal)), 3);
       if (browse) {
         if (spread === 1) return finish();
-      } else pos = N * (x < .5 ? 4 * x * x * x : 1 - Math.pow(2 - 2 * x, 3) / 2);
-      if (x >= 1) { goal = 0; return finish(); }
+      } else {
+        // A slow frame in the fastest part of the turn must still show each name.
+        const target = N * (x < .5 ? 4 * x * x * x : 1 - Math.pow(2 - 2 * x, 3) / 2);
+        pos = Math.min(pos + 1, target);
+        if (pos >= N) { goal = 0; return finish(); }
+      }
       draw();
       raf = requestAnimationFrame(tick);
     };

@@ -232,7 +232,7 @@ body.fit-page:not(.typing) {
   #hud #looktray button {font-size:12px;min-height:68px}
   #hud #looktray .swatch {width:36px;height:36px}
   #hud #lookedit svg {padding:6px}
-  #hud #looktray #lookedit.people {gap:2px;line-height:13px}
+  #hud #looktray #lookedit {grid-column:1/-1;min-height:44px;flex-direction:row;background:var(--fill);gap:4px}
   #hud #lookcards svg {width:36px;height:36px;padding:7px}
 }
 

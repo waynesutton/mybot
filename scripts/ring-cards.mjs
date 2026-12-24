@@ -24,6 +24,7 @@ const cards = {
   // Sila paints her own room, so she keeps one opaque view. Catch her mid-sentence, when she is tallest.
   sila: { crop: [1, 0, 0], wait: 3600, room: true },
   visor: { crop: [1.24, 32, 0] }, baymax: { crop: [1.2, 98, 20], wait: 1500 },
+  aumi: { crop: [1.20, 44, 0] },
   "2x": { crop: [1.24, 32, 0] },
 };
 // Where each angle sits in the sheet, in its own frame size. Keep this in step with SHEET in src/ring.ts.
@@ -78,6 +79,13 @@ async function render(list, places) {
       }
     }
     if (room) scene.setAssist(null);
+    if (id === "aumi") {
+      const thumb = sheet(180, 180), ctx = thumb.getContext("2d");
+      ctx.fillStyle = "#d6e5ed";
+      ctx.fillRect(0, 0, 180, 180);
+      ctx.drawImage(front, 73, 0, 502, 502, 0, 0, 180, 180);
+      await save("aumi-pick.webp", thumb);
+    }
     await save(id + ".webp", front);
     if (!room) await save(id + "-turn.webp", turn);
   }
@@ -88,13 +96,13 @@ const server = await preview({
   configFile: false, build: { outDir: process.env.DIST ?? "dist" }, preview: { host: "127.0.0.1", port: 0 },
   plugins: [{ name: "ring-out", configurePreviewServer(app) {
     app.middlewares.use((req, res, next) => {
-      const name = req.url.match(/^\/ring-out\/([a-z0-9]+(?:-turn)?\.webp)$/)?.[1];
+      const name = req.url.match(/^\/ring-out\/([a-z0-9]+(?:-turn|-pick)?\.webp)$/)?.[1];
       if (!name || req.method !== "PUT") return next();
       const parts = [];
       req.on("data", part => parts.push(part)).on("end", () => {
         const data = Buffer.concat(parts);
         if (data.toString("ascii", 8, 12) !== "WEBP") { res.statusCode = 400; return res.end(); }
-        writeFileSync(out + name, data); console.log(name, data.length); res.end();
+        writeFileSync(name === "aumi-pick.webp" ? out + "../styles/aumi.webp" : out + name, data); console.log(name, data.length); res.end();
       });
     });
   } }],

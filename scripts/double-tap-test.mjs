@@ -65,7 +65,7 @@ async function taps(width, height, pointerType, styles) {
   return JSON.stringify(out);
 }
 
-const groups = [["feelings", "broski", "clay", "joystick"], ["person", "alloy", "visor", "visi"], ["baymax", "lumi", "sila", "orb", "2x"]];
+const groups = [["feelings", "broski", "clay", "joystick"], ["person", "alloy", "visor", "visi"], ["baymax", "lumi", "sila", "orb", "2x", "aumi"]];
 let checks = 0;
 for (const [width, height, pointer] of [[390, 844, "touch"], [1280, 800, "mouse"]]) for (const styles of groups) {
   const tab = bear("open", base + "/visi-license.txt", "--id");
