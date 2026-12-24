@@ -5,6 +5,7 @@
 ## In Progress
 
 ## Completed
+- [x] 2026-12-24 Released [Still, voice-led head movement and Lean in](prds/shared-movement.md) for every bot in static release `d29f8876`. All 11 looks passed the movement test on mybot.wtf, and a real ElevenLabs reply matched the head movement at 0.94. Verified 85 of 86 files. The home screen icon is still an old cached copy. Not yet tried on a real phone.
 - [x] 2026-12-24 Released [Visi's rearranged settings](prds/visi-controls.md#look-mood-and-act) to mybot.wtf in static release `6390be81`. Visi's options sit above Mood in Look, with timing under Mood and movement in Act. All 108 Visi checks passed on the live site. Verified 85 of 86 files. The home screen icon is still an old cached copy. Not yet tried on a real phone.
 - [x] 2026-12-24 17:48 UTC Added [Cards to Pick](prds/homepage-ring.md#open-the-cards-again), which opens the homepage ring again without the film, and deployed static release `a542e54c`. All 310 ring checks passed at five sizes, and opening the cards three times worked in Safari on Apple’s iPhone simulator. Verified 85 of 86 files. The home screen icon is still an old cached copy. Not yet tried on a real phone.
 - [x] 2026-12-24 Added [Amazed, Indignant, Puff cheeks and a fuller People wink](prds/people-expressions.md). Expression, Pucker, smile, mood, speech, lip, ring and embed tests passed.
