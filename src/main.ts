@@ -12,7 +12,7 @@ import { initClean } from "./clean";
 import { initPip } from "./pip";
 import { initBackgrounds } from "./backgrounds";
 import { initDemo } from "./demo";
-import { ASSIST_STATES, BAYMAX_ACTIONS, BREATH_ACTIONS, PEOPLE_ACTIONS, BroskiScene, COLOR_KEYS, FEELINGS, STYLES, SWATCHES } from "./engine";
+import { ASSIST_STATES, BAYMAX_ACTIONS, BREATH_ACTIONS, PEOPLE_ACTIONS, BroskiScene, COLOR_KEYS, MOOD_OPTIONS, STYLES, SWATCHES } from "./engine";
 import type { AssistState, BreathLevel } from "./engine";
 import { initEmote } from "./emote";
 import { readLumi, type LumiOptions } from "./lumi";
@@ -172,12 +172,9 @@ function chooseMood(id: FeelingId): void {
   dispatchEvent(new Event("broski:mood"));
   syncActions();
 }
-// Prioritize the inspector's first two rows without changing the dock order.
 const feelBtns = new Map<FeelingId, HTMLButtonElement>();
-const firstMoods: FeelingId[] = ["calm", "warm", "curious", "delighted", "thinking", "startled", "angry", "bashful"];
-const moods = new Map(FEELINGS.map(f => [f.id, f]));
-for (const id of new Set([...firstMoods, ...moods.keys()])) {
-  const f = moods.get(id)!;
+const moods = new Map(MOOD_OPTIONS.map(f => [f.id, f]));
+for (const f of MOOD_OPTIONS) {
   const b = document.createElement("button"); b.textContent = f.label; b.dataset.feeling = f.id;
   b.addEventListener("click", () => { chooseMood(f.id); }); $("feelbtns").appendChild(b); feelBtns.set(f.id, b);
 }
@@ -494,6 +491,11 @@ const FEEL_GLYPH: Record<FeelingId, string> = {
   bashful: face("half", "happy", M.soft), flirty: face("raised", "dot", M.smile), smitten: face("up", "up", M.smile),
   softSmile: face("dot", "dot", M.soft), smirk: face("dot", "raised", M.smirk),
   amazed: face("wide", "wide", M.grin), indignant: face("angry", "angry", M.o),
+  confused: face("raised", "angry", M.wavy), sleepy: face("half", "half", M.o),
+  excited: face("wide", "happy", M.grin), bored: face("half", "half", M.flat),
+  laughing: face("happy", "happy", M.grin), proud: face("up", "up", M.smirk),
+  relieved: face("half", "half", M.smile), worried: face("sad", "sad", M.wavy),
+  disgusted: face("angry", "half", M.slant), unimpressed: face("half", "raised", M.flat),
 };
 const moodButtons: HTMLButtonElement[] = [];
 const actionLabels = new Map([...ACTIONS, ...sustained, ...BAYMAX_ACTIONS].map(a => [a.id, a.label]));
@@ -583,7 +585,7 @@ const breathButtons = document.querySelectorAll<HTMLButtonElement>("#acttray [da
 initAuto();
 syncActions();
 setInterval(syncActions, 80); // Also update when a timed gesture finishes on its own.
-for (const f of FEELINGS) {
+for (const f of MOOD_OPTIONS) {
   const b = document.createElement("button");
   b.className = "wi feel"; b.dataset.feeling = f.id; b.setAttribute("aria-pressed", "false");
   b.innerHTML = FEEL_GLYPH[f.id] + "<span>" + f.label + "</span>";
@@ -620,7 +622,9 @@ window.addEventListener("keydown", (e) => {
   const step = k === "ArrowLeft" || k === "[" ? -1 : k === "ArrowRight" || k === "]" ? 1 : 0;
   if (step) {
     e.preventDefault(); e.stopImmediatePropagation();
-    toks[Math.max(0, Math.min(toks.length - 1, cur + step))].focus({preventScroll:true});
+    const next = toks[Math.max(0, Math.min(toks.length - 1, cur + step))];
+    next.focus({preventScroll:true});
+    next.scrollIntoView({ block: "nearest" });
   }
 }, true);
 // Drag from either dock button or tap to browse. A cancelled drag never selects a tile.

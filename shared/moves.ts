@@ -59,6 +59,16 @@ export const MOODS = [
   { id: "smirk", label: "Smirk", hint: "teasing, a sly joke", manualOnly: true },
   { id: "amazed", label: "Amazed", hint: "awe, something impressive", manualOnly: true, ask: true },
   { id: "indignant", label: "Indignant", hint: "mock outrage", manualOnly: true, ask: true },
+  { id: "confused", label: "Confused", hint: "uneven brows and a sideways mouth", manualOnly: true, ask: true },
+  { id: "sleepy", label: "Sleepy", hint: "heavy eyelids and a small yawn", manualOnly: true, ask: true },
+  { id: "excited", label: "Excited", hint: "eager anticipation", manualOnly: true, ask: true },
+  { id: "bored", label: "Bored", hint: "a distant stare", manualOnly: true, ask: true },
+  { id: "laughing", label: "Laughing", hint: "a big laugh", manualOnly: true, ask: true },
+  { id: "proud", label: "Proud", hint: "chin up after a win", manualOnly: true, ask: true },
+  { id: "relieved", label: "Relieved", hint: "a sigh of relief", manualOnly: true, ask: true },
+  { id: "worried", label: "Worried", hint: "concern with raised inner brows", manualOnly: true, ask: true },
+  { id: "disgusted", label: "Disgusted", hint: "wrinkled nose and raised lip", manualOnly: true, ask: true },
+  { id: "unimpressed", label: "Unimpressed", hint: "a flat stare with one raised brow", manualOnly: true, ask: true },
 ] as const satisfies readonly Mood[];
 
 // In the order the buttons appear.

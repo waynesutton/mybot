@@ -11,7 +11,7 @@ const out = resolve(process.env.SHOTS ?? "../broski-3d-site-shots/2026-12-19-lum
 await mkdir(out, { recursive: true });
 const ORDER = ["Gloss", "Visi", "Lumi", "People", "Clay", "Feelings", "Sila", "Visor", "Baymax"];
 const STATES = ["Idle", "Loading", "Searching", "Thinking", "Enter", "Listening", "Speaking", "Typing", "Reading", "Done", "Error", "Waiting", "Offline"];
-const MOODS = ["calm", "warm", "listening", "curious", "thinking", "unsure", "delighted", "startled", "angry", "deflated", "stern", "furious", "scream", "skeptical", "afraid", "bashful", "flirty", "smitten", "cry", "softSmile", "smirk", "amazed", "indignant"];
+const MOODS = ["calm", "warm", "listening", "curious", "thinking", "unsure", "delighted", "startled", "angry", "deflated", "stern", "furious", "scream", "skeptical", "afraid", "bashful", "flirty", "smitten", "cry", "softSmile", "smirk", "amazed", "indignant", "confused", "sleepy", "excited", "bored", "laughing", "proud", "relieved", "worried", "disgusted", "unimpressed"];
 const views = { desktop: { viewport: { width: 1280, height: 800 } }, iphone: { ...devices["iPhone 13"], defaultBrowserType: undefined } };
 let failed = 0, passed = 0;
 

@@ -23,7 +23,8 @@ async function checkEmotes(phone) {
   // Look and Moods share a toggle state. Calm is a real mood too.
   const moods = {calm:"calm", warm:"warm", listening:"listen", curious:"curious", thinking:"think",
     unsure:"unsure", delighted:"joy", startled:"surprise", angry:"anger", deflated:"sad",
-    stern:"stern", furious:"furious", scream:"scream", skeptical:"skeptical", afraid:"afraid", bashful:"bashful", flirty:"flirty", smitten:"smitten", cry:"cry", softSmile:"softSmile", smirk:"smirk", amazed:"amazed", indignant:"indignant"};
+    stern:"stern", furious:"furious", scream:"scream", skeptical:"skeptical", afraid:"afraid", bashful:"bashful", flirty:"flirty", smitten:"smitten", cry:"cry", softSmile:"softSmile", smirk:"smirk", amazed:"amazed", indignant:"indignant",
+    confused:"confused", sleepy:"sleepy", excited:"excited", bored:"bored", laughing:"laughing", proud:"proud", relieved:"relieved", worried:"worried", disgusted:"disgusted", unimpressed:"unimpressed"};
   const rows = [find("#feelbtns"),find("#wheelstrip")];
   const selectedMood = mood => b.selectedMood===mood && rows.every((row,i) =>
     row.children.length===Object.keys(moods).length && [...row.children].every(btn => {
@@ -45,6 +46,19 @@ async function checkEmotes(phone) {
   for (const [i,row] of rows.entries()) {
     if (i) openMoods(); else panel();
     check(row.id+" is available", row.offsetWidth>0);
+    const labels = [...row.children].map(button => button.textContent.trim());
+    check(row.id+" sorted by label", labels.every((label, index) =>
+      !index || labels[index - 1].localeCompare(label, "en") < 0));
+    const toggle = find("#mood-toggle");
+    const collapsed = !i && toggle.getAttribute("aria-expanded") === "false";
+    if (collapsed) toggle.click();
+    const first = row.firstElementChild.getBoundingClientRect();
+    check(row.id+" equal cells including the last row", [...row.children].every(button => {
+      const rect = button.getBoundingClientRect();
+      return Math.abs(rect.width-first.width)<.1 && Math.abs(rect.height-first.height)<.1 &&
+        button.scrollWidth<=button.clientWidth+1 && button.scrollHeight<=button.clientHeight+1;
+    }));
+    if (collapsed) toggle.click();
     for (const [mood,expression] of Object.entries(moods)) {
       const button = row.querySelector("[data-feeling="+mood+"]");
       button.click();
@@ -227,7 +241,7 @@ async function checkEmotes(phone) {
       window.scrollTo(0,117);
       const label = width+"×"+height+" ";
       check(label+"footer stays clear", scrollY===0 && !find("#below") && document.documentElement.scrollHeight===innerHeight && find("#stage").offsetHeight===innerHeight);
-      for (const [menu,trigger,selector,total] of [[act,openAct,"[data-gesture]",b.styleId==="person"?22:17],[tray,openMoods,"[data-feeling]",23]]) {
+      for (const [menu,trigger,selector,total] of [[act,openAct,"[data-gesture]",b.styleId==="person"?22:17],[tray,openMoods,"[data-feeling]",33]]) {
         if (menu.hidden) trigger();
         await wait(480);
         await trayReady(menu);

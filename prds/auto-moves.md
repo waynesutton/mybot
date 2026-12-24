@@ -6,7 +6,7 @@ Wayne asked for avatars that know every mood and move in the app and use them by
 
 ## One list
 
-`shared/moves.ts` holds 23 moods and 30 moves. Each entry has a name, a hint that tells the chat model when to use it and, where needed, the one style that has it. The buttons in Act and Moods, spoken commands, the chat instructions in `convex/http.ts` and the reactions in a call all read this file.
+`shared/moves.ts` holds 33 moods and 30 moves. Each entry has a name, a hint that tells the chat model when to use it and, where needed, the one style that has it. The buttons in Act and Moods, spoken commands, the chat instructions in `convex/http.ts` and the reactions in a call all read this file.
 
 Before this, five places kept their own copy and the chat model knew 13 moves and 10 moods.
 
@@ -26,7 +26,7 @@ Baymax and Lumi draw their own Act buttons, so a new move for either needs one t
 - **Calls:** when your friend talks for a while and pauses, your avatar nods, tilts its head or listens. It leans in during a long story. It waits at least 6 seconds between these. While the camera is following your face, it leaves this to you.
 - **Your words on a call:** open call settings and tap **React to my words too**. Say “do a head bob” or “I love this song” and your friend sees the move. Chrome does the recognition on the device. The code never falls back to an online speech service. A pause of 0.7 seconds ends a sentence, because Chrome never marks one as final on the device. The words are English only, and the button is hidden in browsers that can't do this.
 
-Cry, Bashful, Flirty, Smitten, Amazed, Indignant and Sleep only happen when someone asks.
+Cry, Bashful, Flirty, Smitten, Amazed, Indignant, the [ten newer moods](ten-moods.md) and Sleep only happen when someone asks.
 
 ## Auto off
 

@@ -24,6 +24,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ### Added
 - [Aumi](prds/aumi.md) joins Pick and the homepage cards. The yellow robot blinks through mechanical shutters and lights up its eyes and speaker slots as it talks. Try a mood, then add a wink or a nod in Act.
+- [Ten moods](prds/ten-moods.md) bring the tray to 33: Confused, Sleepy, Excited, Bored, Laughing, Proud, Relieved, Worried, Disgusted and Unimpressed. Tap one or ask for it by name. Moods now appear in alphabetical order, with every button the same size.
 - **Auto** lets avatars pick their own moods and moves in Talk and on calls. It starts on. Turn it off in Act or call settings. Bots can now name their moves when you ask, and every move works by voice, such as “do a head bob”. Call settings show every move your avatar has. See [Auto](prds/auto-moves.md).
 - [John](prds/people-john.md) joins People at 42. His age buttons show him clean-shaven at 26, with light stubble at 42 and with silver temples at 62. His Curtains haircut works on any portrait.
 - Body adds a V-neck, open collar and adjustable zip-up alongside the crew neck. Every portrait can wear a custom shirt color. Saved looks and links keep the style, color and zipper position.

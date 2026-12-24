@@ -97,6 +97,16 @@ const FORMS: Record<FeelingId, Form> = {
   smirk: form({ rise: .28, split: .75, lean: .28, jag: .2, pace: .9, wave: .9 }),
   amazed: form({ rise: .72, ring: .3, spread: .85, jag: .25, pace: 1.5, wave: 1.1, heat: .5 }),
   indignant: form({ rise: .5, spread: .55, lean: -.2, jag: .8, pace: 1.9, wave: .6, heat: .25 }),
+  confused: form({ rise: .32, split: .68, lean: -.35, jag: .6, pace: 1.1, wave: .45 }),
+  sleepy: form({ rise: .07, spread: 1.52, pulse: .32, jag: .05, pace: .22, wave: .25 }),
+  excited: form({ rise: .72, spread: 1.22, jag: .35, pace: 2.7, pulse: .8, wave: 1.65, heat: .5 }),
+  bored: form({ rise: .11, spread: 1.35, lean: .28, jag: .12, pace: .35, wave: .32 }),
+  laughing: form({ rise: .55, split: .43, spread: 1.3, pulse: 1, jag: .4, pace: 3, wave: 2 }),
+  proud: form({ rise: .64, spread: .58, jag: .08, pace: .85, wave: .25, heat: .35 }),
+  relieved: form({ rise: .22, ring: .55, spread: 1.31, pulse: .4, pace: .56, wave: .58 }),
+  worried: form({ rise: .27, split: .37, spread: .62, jag: .72, pace: 2.1, wave: .4 }),
+  disgusted: form({ rise: .4, spread: .88, lean: -.42, jag: .95, pace: 1.43, heat: -.3 }),
+  unimpressed: form({ rise: .18, split: .2, spread: .96, jag: .06, pace: .26, wave: .09 }),
   cry: form({ rise: .12, spread: 1.35, jag: .5, pace: .45, wave: .5, drip: 1, heat: -.2 }),
 };
 const FORM_KEYS = Object.keys(REST) as (keyof Form)[];

@@ -1,7 +1,7 @@
 // Duo view: the avatar as a small hologram that holds its place while you move your head. This file owns the controls,
 // the eye input (camera, pointer, touch, keys), the fold (segments, posture, motion sensor) and the on-page preview.
 // The drawing is in duo-stage.ts and the geometry in duo-math.ts.
-import { FEELINGS, STYLES } from "./engine";
+import { MOOD_OPTIONS, STYLES } from "./engine";
 import type { BroskiScene, FeelingId, StyleId } from "./engine";
 import type { CamHub, FLResult } from "./camhub";
 import { cameraMove, clamp, eyeFromIris, foldLine, restTilt } from "./duo-math";
@@ -470,7 +470,7 @@ export function initDuo(scene: BroskiScene, hub: CamHub, hooks: Hooks) {
   };
   for (const id of hooks.styles) picks.style.add(new Option(id === "person" ? "People" : STYLES.find(s => s.id === id)!.name, id));
   picks.mood.add(new Option("None", ""));
-  for (const f of FEELINGS) picks.mood.add(new Option(f.label, f.id));
+  for (const f of MOOD_OPTIONS) picks.mood.add(new Option(f.label, f.id));
   picks.style.onchange = () => hooks.chooseStyle(picks.style.value as StyleId);
   picks.mood.onchange = () => {
     const mood = picks.mood.value as FeelingId | "";

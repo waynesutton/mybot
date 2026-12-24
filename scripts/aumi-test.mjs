@@ -53,7 +53,7 @@ async function suite(width, height) {
   check("Room to turn", box.x-box.rx > 10 && box.x+box.rx < width-10);
   el("#wheelbtn").click(); await pause(650);
   const moods = all("#wheelstrip [data-feeling]");
-  check("All moods", moods.length === 23);
+  check("All moods", moods.length === 33);
   scene.setFeeling(null);
   const neutral = await sample(2);
   for (const b of moods) {

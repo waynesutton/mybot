@@ -78,7 +78,7 @@ function fixtures() {
   };
 }
 // Adding a mood, action or portrait is fine. Losing one of these, or listing one twice, is a break.
-const MOODS="calm warm listening curious thinking unsure delighted startled angry cry deflated stern furious scream skeptical afraid bashful flirty smitten softSmile smirk amazed indignant".split(" ");
+const MOODS="calm warm listening curious thinking unsure delighted startled angry cry deflated stern furious scream skeptical afraid bashful flirty smitten softSmile smirk amazed indignant confused sleepy excited bored laughing proud relieved worried disgusted unimpressed".split(" ");
 const ACTIONS="smile nod angry winkRight blink doubleBlink tilt shake lookAround surprised think squint listen leanIn".split(" ");
 const PORTRAITS="Robin Mei Mina Darius Zuri Vera Romy Imani Nia Amara Zola Sylvie Nola June Theo Kofi Miles Leon Ezra Andre Malik Iris Tess Noa Simone Dev Mara Jade Ellis Sam Hana Sienna John".split(" ");
 // Each size gets its own server, tab and sent messages, so both can run at once.
@@ -273,7 +273,7 @@ async function suite(phone){
       if(group==="quickacts"){
         if(phone){
           await click("morebtn");
-          await check("More","[...moremenu.children].filter(b=>b.offsetWidth).length===7 && vis('tiltbtn')");
+          await check("More","[...moremenu.children].filter(b=>b.offsetWidth).length===6 && vis('tiltbtn')");
           await shot("m2-more");
         }
         await click("gear");
@@ -345,7 +345,7 @@ async function suite(phone){
             ['portrait-grid','portraits'].every(id=>listsAll(names(id),${JSON.stringify(PORTRAITS)}) &&
               !names(id).some(name=>['Inez','Cora'].includes(name))) &&
             names('portrait-grid').sort().join()===names('portraits').sort().join() &&
-            visible('feelbtns')==='Calm,Warm,Curious,Delighted,Thinking,Startled,Angry,Bashful';
+            visible('feelbtns')==='Afraid,Amazed,Angry,Bashful,Bored,Calm,Confused,Cry';
         })()`);
         await check("folded lists retain an outside choice",`[
           ['portrait-toggle','portrait-grid','[data-model=Hana]'],

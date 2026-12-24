@@ -10,6 +10,15 @@ export function visiMood(mood: FeelingId | null): FeelingName | "rest" {
   if (mood === "smitten") return "delighted";
   if (mood === "amazed") return "delighted";
   if (mood === "indignant") return "angry";
+  if (mood === "confused") return "unsure";
+  if (mood === "sleepy") return "docile";
+  if (mood === "excited" || mood === "laughing") return "delighted";
+  if (mood === "bored") return "deflated";
+  if (mood === "proud") return "warm";
+  if (mood === "relieved") return "calm";
+  if (mood === "worried") return "afraid";
+  if (mood === "disgusted") return "disdainful";
+  if (mood === "unimpressed") return "skeptical";
   if (mood === "softSmile" || mood === "smirk") return "warm";
   return mood === "thinking" ? "curious" : mood === "listening" ? "warm" : mood ?? "rest";
 }

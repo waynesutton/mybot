@@ -48,6 +48,7 @@ export class TalkMotion {
 const LIVELY: Partial<Record<FeelingId, number>> = {
   delighted: 1.3, startled: 1.35, amazed: 1.35, angry: 1.3, indignant: 1.3, furious: 1.45, scream: 1.45, afraid: 1.3,
   curious: 1.15, flirty: 1.15, smitten: 1.15, stern: .85, deflated: .7,
+  sleepy: .46, excited: 1.4, bored: .55, laughing: 1.32, relieved: .78, unimpressed: .62,
 };
 export function liveliness(mix: Partial<Record<FeelingId, number>>): number {
   let size = 1;

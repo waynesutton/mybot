@@ -207,7 +207,7 @@ async function verify(browser, name) {
     ok("12 states differ from Idle", min(result.states) > 3, list(result.states));
     ok("every state differs from the others", result.least > 2, "closest: " + result.closest);
     ok("Error turns red", result.red > 60, result.red + " pixels");
-    ok("all 23 moods differ from each other in Sila Blue", result.leastMood > .5, "closest: " + result.closestMood);
+    ok("all 33 moods differ from each other in Sila Blue", result.leastMood > .5, "closest: " + result.closestMood);
     ok("Copy face moves the chamber and the light", min(result.copy) > 1, list(result.copy));
     ok("all three Party loops move Sila", result.loops === 3 && result.party === 3, `${result.party} of ${result.loops} ${result.still.join(", ")}`);
     ok("Party moves every style that danced before, and Sila", result.dances === 27, result.dances + " of 27");
