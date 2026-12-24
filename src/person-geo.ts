@@ -292,6 +292,7 @@ export function hairStyle(i: number, age: number): HairStyle | null {
   const rec = 0.12 * sstep(0.75, 1, age);
   const base = (o: Partial<HairStyle>): HairStyle => ({ line: { F: 0.62 + rec, S: 0.1, B: -0.5 }, T: 0.05, Ls: 0, Lb: 0, bang: 0.1, clumps: 30, curl: 0, tie: false, bun: false, ...o });
   switch (i) {
+    case 40: return base({ T: .079, Ls: .12, Lb: .32, bang: .24, clumps: 21 });
     case 2: return base({ T: 0.062, clumps: 17, bang: 0.13 });
     case 3: return base({ line: { F: 0.5 + rec, S: 0.04, B: -0.25 }, T: 0.055, Ls: 0.4, Lb: 0.46, bang: 0.14, clumps: 26 });
     case 4: return base({ line: { F: 0.68 + rec, S: 0.08, B: -0.25 }, T: 0.05, Ls: 0.92, Lb: 1.1, bang: 0.05, clumps: 24 });

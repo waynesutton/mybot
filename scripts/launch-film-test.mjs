@@ -127,7 +127,7 @@ async function checkPreview() {
   await check(`!dialog && !${hint}.hidden && !performance.getEntriesByType("resource").some(e=>e.name.includes("too-close"))`);
   await click("pick-start");
   await check(`${hint}.hidden && !document.getElementById("looktray").hidden`);
-  await check('document.querySelectorAll("#looktray [data-style]:not([data-style=alloy])").length===9');
+  await check('document.querySelectorAll("#looktray [data-style]:not([data-style=alloy])").length===10');
   await click("looktray [data-style=clay]");
   await check('window.broski.styleId==="clay" && !document.getElementById("panel").inert');
   setup = "";

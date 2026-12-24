@@ -15,6 +15,8 @@ mkdirSync(out, { recursive: true });
 const person = (name, extra) => clampPerson({ ...defaultPerson(), ...portraits[name], ...extra });
 // Zoom, then the top and sideways offset of a 480 x 640 view in CSS pixels.
 const cards = {
+  iris: { style: "person", crop: [1.45, 36, 0], person: person("Iris") },
+  imani: { style: "person", crop: [1.27, 0, 0], person: person("Imani") },
   robin: { style: "person", crop: [1.45, 36, 0], person: person("Robin") },
   andre: { style: "person", crop: [1.45, 36, 0], person: person("Andre", { shirt: 2 }) },
   broski: { crop: [1.24, 40, 0] }, visi: { crop: [1.5, 84, 0], wait: 1500 }, lumi: { crop: [1.3, 62, 0] },

@@ -25,6 +25,7 @@ import { initReplay } from "./replay";
 import { initPanelAvailability } from "./panel";
 import { initPortraitLight } from "./portrait-light";
 import { initPerson } from "./person-ui";
+import { STARTING_PORTRAIT } from "./person-params";
 import { applyFinish, applyLook, finishParams, initShareLook, sharedStyle } from "./share-look";
 import { initAbout } from "./about";
 import { initDuo } from "./duo";
@@ -42,6 +43,8 @@ try {
 }
 (window as unknown as { broski: BroskiScene }).broski = scene;
 initIntro();
+// The film covers the stage until the ring takes over. Wait to draw the portrait.
+scene.covered = !!document.querySelector("#intro[open]");
 // Shared links take precedence over the saved style. Keep the original IDs for compatibility.
 const STYLE_KEY = "broski-style";
 // 'orb' remains a valid saved look and link, but is now a colour of Feelings.
@@ -71,8 +74,8 @@ function restoreFinish(): void {
 function initialStyle(): StyleId {
   const style = sharedStyle(lookParams.get("style"));
   if (style) return style;
-  try { return sharedStyle(localStorage.getItem(STYLE_KEY)) ?? "feelings"; } catch { /* storage blocked */ }
-  return "feelings";
+  try { return sharedStyle(localStorage.getItem(STYLE_KEY)) ?? "person"; } catch { /* storage blocked */ }
+  return "person";
 }
 // Lumi remembers its own options. A shared link still wins, in applyLook below.
 const LUMI_KEY = "broski-lumi";
@@ -876,9 +879,9 @@ initRing({
   choose: ({ style, portrait, changes }) => {
     chooseStyle(style);
     // The first People card stands for your own look once you have edited one.
-    if (portrait && !(portrait === "Robin" && ownLook())) personEditor.wear(portrait, changes);
+    if (portrait && !(portrait === STARTING_PORTRAIT && ownLook())) personEditor.wear(portrait, changes);
   },
-  worn: ({ style, portrait, changes }) => style === scene.styleId && (!portrait || portrait === "Robin" && ownLook() || personEditor.wears(portrait, changes)),
+  worn: ({ style, portrait, changes }) => style === scene.styleId && (!portrait || portrait === STARTING_PORTRAIT && ownLook() || personEditor.wears(portrait, changes)),
   edit: keyboard => studio.pickLook({ detail: keyboard ? 0 : 1 }),
   ready: async style => {
     const frame = () => new Promise(resolve => requestAnimationFrame(resolve));

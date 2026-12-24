@@ -1088,6 +1088,7 @@ export class BroskiScene {
   private anchor = { x: 0, y: 0, unit: 100 };
   private framePan = 0;
   private frameRegion: { top: number; bottom: number } | null = null;
+  editingShirt = false;
   private frameMaxScale = 1;
   private sideInset = 0;
   private sideTarget = 0;
@@ -2489,6 +2490,14 @@ export class BroskiScene {
       const span = 5.2 * Math.tan(17 * Math.PI / 180);
       tS = Math.min(height / 2.95, width / 2.35) * 2 * span / ch;
       tY = 1 - 2 * (region.top + height * .5) / ch - .14 / span * tS;
+    } else if (this.editingShirt && this.styleId === "person" && this.focusId === "full" && !this.duoOn) {
+      // Fit the crown and the bottom of the zipper above the moving sheet.
+      // Keep the neutral camera distance here so manual zoom still works.
+      const region = this.frameRegion ?? { top: ch*.06, bottom: ch-Math.min(110,ch*.16) };
+      const height = Math.max(1,region.bottom-region.top);
+      const pixels = Math.min(height/2.84, Math.max(1,cw-this.sideInset)/2.36);
+      tS = pixels * 2 * 5.2 * Math.tan(17*Math.PI/180) / ch;
+      tY = 1 - (region.top + region.bottom) / ch;
     } else if (this.frameRegion) {
       const bq = xform(vpRaw, 0, -0.02, 0), bq1 = xform(vpRaw, 0, 0.98, 0);
       const by = (1 - (bq[1] / bq[3] * 0.5 + 0.5)) * H, bunit = Math.abs((1 - (bq1[1] / bq1[3] * 0.5 + 0.5)) * H - by) * K;

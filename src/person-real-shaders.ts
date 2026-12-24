@@ -1,3 +1,4 @@
+import { SHIRT_CUT, SHIRT_DETAIL } from "./person-shirt";
 import { ALLOY_FACE } from "./alloy-shaders";
 import { PARTS_GLSL } from "./parts";
 import { LIP_GLSL } from "./person-lip-shader";
@@ -88,6 +89,7 @@ layout(location=5) in vec3 aJ; layout(location=6) in vec3 aBL; layout(location=7
 layout(location=10) in vec3 aQ; layout(location=11) in vec3 aWL; layout(location=12) in vec3 aWR; layout(location=13) in vec3 aD; layout(location=14) in vec3 aF; layout(location=15) in vec3 aK;
 uniform vec4 uAng; uniform vec4 uFeat;   // 1.25.12 anger: x brow pulled down and in, y lips pressed; feat: eye x, eye y, mouth y
 uniform vec4 uExpr2; uniform vec2 uExpr3; uniform vec4 uSide1; uniform vec4 uSide2; uniform float uLX;   // 1.25.13 one-sided smile, frown, brow down and squint (factors per side, 1 = symmetric)   // 1.25.10: squint, wide+outer brow L/R, brow down; frown, pucker
+${SHIRT_CUT}
 uniform mat4 uVP; uniform mat4 uM; uniform mat4 uMb; uniform vec4 uExpr; uniform float uBrowUp; uniform float uSize;
 uniform float uAlloy; uniform vec4 uMouth; uniform vec3 uCam;
 uniform vec4 uSpeech;
@@ -429,7 +431,17 @@ vZ0=aZ0;vZ1=aZ1;vZ2=aZ2;
    vZ1.z=width/radius;
    vP=p;
  }
- vec3 q=p; q.x*=mix(1.0,uSize,1.0-smoothstep(-0.17,-0.12,aP.y));
+ vec3 q=p;
+ if(uAlloy<.5 && uOutfit.x>1.5 && aP.y<-.09){
+   // The folded fabric sits above the neck. Displace it before breathing and shoulder rotation.
+   vec3 at=aP*vec3(1000.,-1000.,1000.);
+   float band=smoothstep(98.,108.,at.y)*(1.-smoothstep(117.,139.,at.y));
+   float front=smoothstep(-16.,6.,at.z);
+   float lift=uOutfit.x<2.5 ? smoothstep(-7.,8.,collarFlap(at.xy)) : 0.;
+   float side=smoothstep(-6.,10.,at.y-neckline(at,-1000.*collar));
+   q+=aN*side*(.006*band+.007*front*lift);
+ }
+ q.x*=mix(1.0,uSize,1.0-smoothstep(-0.17,-0.12,aP.y));
  if(uAlloy<.5 && (uBreath.x>.001 || uBreath.y>.001)){
    float chestMask=1.-smoothstep(-0.185,-0.118,aP.y);
    float frontChest=smoothstep(-0.02,0.06,aP.z);
@@ -461,6 +473,8 @@ precision highp float;
 uniform float uAlloy; uniform vec4 uMouth;
 uniform sampler2D uPortrait; uniform float uComplexion; in vec2 vLipUV; in vec3 vNeutral; in vec3 vAction; in vec3 vGrain; in vec3 vRest; in vec3 vP; in vec3 vN; in vec4 vZ0; in vec4 vZ1; in vec4 vZ2;
 in vec2 vBeard; uniform vec3 uBeard; uniform vec3 uBeardHair;
+${SHIRT_CUT}
+${SHIRT_DETAIL}
 uniform vec3 uCam; uniform vec3 uSkin; uniform vec3 uBrow; uniform vec3 uShirt; uniform float uAge; uniform float uEyeR; uniform float uCry;
 uniform float uSilver; uniform float uWings;
 uniform vec3 uHair; uniform float uHairOn; uniform sampler2D uBrowAtlas; uniform sampler2D uDetail; uniform int uDebug; uniform vec4 uLip; uniform vec2 uGroom; uniform vec4 uSkinX; uniform vec4 uBrowS; uniform vec4 uBrowE;   // uBrowE: brow down, inner raise (sad), whole-brow raise L, R (surprise) (1.25.12: the painted brows follow the face)
@@ -580,7 +594,7 @@ void main(){
       float chin=(1.-smoothstep(.012,.044,abs(vRest.x)))*smoothstep(.035,.066,-vRest.y);
       float temple=smoothstep(.039,.064,abs(vRest.x));
       float cluster=.73+.27*sin(410.*vRest.x+2.*sin(vRest.y*196.));
-      float amount=(.1+.74*uAge)*(.42+chin+.63*temple)*cluster;
+      float amount=(.1+.74*uAge)*(.42+2.15*chin+.63*temple)*cluster;
       float seed=fract(vZ2.x*3.91+vZ2.y*7.37+r*.76);
       float silver=1.-smoothstep(amount*.46,amount,seed);
       pigment=mix(natural,vec3(.34,.33,.31)*(.45+.8*vZ2.y),silver);
@@ -612,7 +626,10 @@ void main(){
   float lipsW=max(lips,smoothstep(.025,.22,vZ0.x));
   float lid=vZ0.y, nose=vZ0.z, ears=vZ0.w;
   float cheek=vZ1.x, cav=vZ1.y*2.0-1.0, ao=vZ1.z, margin=vZ1.w, beard=vZ2.x, inner=vZ2.y;
-  float collar=-0.118-0.018*smoothstep(0.0,0.06,vP.z)+0.01*smoothstep(0.03,0.09,abs(vP.x));
+  vec3 chest=vP*vec3(1000.,-1000.,1000.);
+  float crew=118.+18.*smoothstep(0.,60.,chest.z)-10.*smoothstep(30.,90.,abs(chest.x));
+  float collar=-.001*neckline(chest,crew);
+  float clothAA=max(.3,.64*max(fwidth(chest.x),fwidth(chest.y)));
   float shirt=1.-smoothstep(collar-0.002,collar+0.002,vP.y);
   // skin tone: compress chroma (raw swatches are too saturated in linear light, esp. deep tones)
   float lumS=dot(uSkin,vec3(0.2126,0.7152,0.0722)); float darkS=1.0-smoothstep(0.05,0.4,lumS);
@@ -729,7 +746,11 @@ void main(){
   // Carry a little silver through to cropped stubble behind the strands.
   if(uSilver>0. && vBeard.x>0.){
     float roots=mix(.2,hairSpot,detail)*vBeard.x*(.08+.39*uAge);
+    // A flecked grey chin still reads at phone size, when most individual hairs are subpixel.
+    float silverChin=smoothstep(.041,.066,-vRest.y)*(1.-smoothstep(.019,.048,abs(vRest.x)));
     alb+=vec3(.16,.15,.14)*roots;
+    float grey=silverChin*smoothstep(.08,.46,uAge)*min(1.,vBeard.x*1.7)*uBeard.y;
+    alb=mix(alb,vec3(.38,.36,.33)*(.6+.76*hairSpot),grey);
   }
   // Eyeliner thickens towards the outer corner. The lower line stays thin.
   float linerW=(.10+.95*uGroom.y)*(.40+.75*smoothstep(-.8,.6,eyeT))*(1.-.7*smoothstep(.78,1.04,eyeT));
@@ -897,7 +918,8 @@ void main(){
   float crease=pow(0.5+0.5*cos(900.0*band),5.0);
   alb*=1.0-crease*folds*(0.12*uAge+0.14*lift);
   // Fine expressive relief in rest space. Leave the painted age detail intact at zero.
-  if(uWrinkles>0.){
+  float mature=smoothstep(.05,.68,uAge);
+  if(uWrinkles>0. || mature>0.){
     float side=smoothstep(-.008,.008,vRest.x*uLX);
     float knit=uBrowE.x*mix(uSide2.y,uSide2.x,side);
     float blink=mix(uExpr.z,uExpr.y,side);
@@ -907,7 +929,10 @@ void main(){
     float underEye=exp(-.64*arcY*arcY-.006*(pt.x-32.)*(pt.x-32.));
     float strain=crease*folds*lift+glabella*knit+smileLine*vAction.x+wrinkle*vAction.z;
     strain+=(rays+.6*underEye)*(1.-blink)*min(1.,vAction.y+.75*vAction.x);
-    strain*=uWrinkles*(.54+.95*uAge)*frontF*(1.-max(lid,lipsW))*(1.-bm)*(.85+.3*d1.z);
+    strain*=uWrinkles*(.54+.95*uAge);
+    // Resting lines soften toward the temples and deepen again during a smile.
+    strain+=mature*(1.14*crease*folds+.64*glabella+1.27*smileLine+.72*underEye+.68*rays);
+    strain*=frontF*(1.-max(lid,lipsW))*(1.-bm)*(.85+.3*d1.z);
     // A shallow groove follows the deformed surface even when the face turns.
     vec3 dx=dFdx(vP),dy=dFdy(vP);
     vec3 slope=dx*dFdx(strain)/max(1.e-9,dot(dx,dx))+dy*dFdy(strain)/max(1.e-9,dot(dy,dy));
@@ -967,14 +992,15 @@ void main(){
   // Ribbed neckline and tension folds follow the existing shoulder deformation.
   if(shirt>0.5){
     float depth=collar-vP.y;
-    float rib=1.0-smoothstep(0.009,0.011,depth);
-    float seam=exp(-pow(abs(depth-0.0105)*850.0,2.0));
+    float rib=(1.-step(1.5,uOutfit.x))*(1.0-smoothstep(0.009,0.011,depth));
+    float seam=(1.-step(1.5,uOutfit.x))*exp(-pow(abs(depth-0.0105)*850.0,2.0));
     float tension=abs(vP.x)+0.42*depth+0.006*sin(19.0*vP.x+10.0*depth)+0.003*sin(88.0*depth+vP.x*16.0);
     float fold=sin(165.0*tension+1.2*sin(75.0*tension))*smoothstep(0.05,0.12,tension)*exp(-depth*15.0);
     float stitch=exp(-pow(abs(abs(vP.x)-0.135-0.24*(vP.z+0.030))*540.,2.));
     float grain=vn(vP*vec3(950.0,520.0,900.0))-0.5;
     alb=uShirt*(0.98+0.24*grain+0.095*fold-0.12*stitch-0.17*rib-0.24*seam+rib*detail*0.14*cos(3700.0*vP.x));
-    rough=0.84; specAmt=0.23;
+    float metal=trimShirt(chest,clothAA,alb);
+    rough=mix(.84,.28,metal); specAmt=mix(.23,1.25,metal);
     N=normalize(Ng+vec3(0.065*fold*sign(vP.x),0.18*seam+0.05*grain,0.0));
     Nd=N; ao=mix(1.0,ao,0.6);
   }
@@ -1172,7 +1198,7 @@ void main(){vec3 p=aP;
 export const HAIR_FS = /* glsl */ `#version 300 es
 precision highp float;
 in vec3 vP; in vec3 vT; in vec2 vUV; flat in vec2 vM; in vec3 vLock; in vec4 vAcross; in vec3 vRest; in vec3 vBend; in float vRoot; uniform vec2 uRoots; uniform vec3 uRootHair; uniform float uGloss;
-uniform vec3 uCam; uniform vec3 uHair; uniform sampler2D uStr; uniform float uSolid; uniform vec4 uHi; uniform float uLong; uniform float uFringe; out vec4 o;
+uniform vec3 uCam; uniform vec3 uHair; uniform sampler2D uStr; uniform float uSolid; uniform vec4 uHi; uniform float uLong; uniform float uFringe; uniform float uGrey; out vec4 o;
 ${NOISE}
 // 1.25.15 two-lobe strand highlight: sin^128 (R, tight, white) and sin^32 (TRT, broad, pigment tinted) by squaring, no pow()
 vec2 lobes(float r,float trt){vec2 b=max(vec2(0.0),1.0-vec2(r*r,trt*trt)); b*=b; b*=b; b*=b; b*=b; b.x*=b.x; b.x*=b.x; return b;}
@@ -1374,6 +1400,12 @@ void main(){
   // Colour stops short of the scalp where the natural hair has grown in.
   float grown=uRoots.x*(1.-(1.-under)*smoothstep(uRoots.y*.35,uRoots.y,vRoot+11.*(n-.5)+7.*(bundle-.5)));
   pigment=mix(pigment,uRootHair,grown);
+  // Silver on the long guides starts beside the ears. Keep each strand stable through turns.
+  if(uGrey>0.){
+    float temple=smoothstep(.044,.078,abs(vRest.x))*(1.-smoothstep(.032,.105,vRest.y));
+    float grey=uGrey*(.23+.72*temple)*(.35+.65*smoothstep(.25,.8,fract(17.31*seed)));
+    pigment=mix(pigment,vec3(.82,.80,.77),grey);
+  }
   vec3 base=pigment*pigment;
   vec3 alb=base*shade*root*mix(1.,0.75,under);
   float lightHair=smoothstep(0.06,0.63,dot(uHair,vec3(0.27,0.62,0.11)));

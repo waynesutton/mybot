@@ -7,11 +7,11 @@ export const P_DEFS = [
   ["eyeColor", 10, 0], ["eyeSize", 100, 50], ["eyeSpacing", 100, 50], ["iris", 100, 50], ["eyeShape", 2, 0],
   ["brow", 5, 1], ["browColor", 32, 0], ["browThick", 100, 50], ["browHeight", 100, 50],
   ["noseSize", 100, 45], ["noseWidth", 100, 50], ["mouthWidth", 100, 50], ["lips", 100, 50], ["lipColor", 23, 0],
-  ["hair", 39, 2], ["hairColor", 32, 2], ["highlight", 10, 0],
+  ["hair", 40, 2], ["hairColor", 32, 2], ["highlight", 10, 0],
   ["glasses", 6, 0], ["frame", 7, 0], ["tint", 5, 0],
   ["hat", 4, 0], ["hatColor", 7, 0],
   ["age", 100, 35],
-  ["shoulders", 100, 50], ["shirt", 9, 7],
+  ["shoulders", 100, 50], ["shirt", 10, 7],
   ["hatTurn", 1, 0],   // 1.25.1: Baseball cap worn Forward (0) or Backward (1). Appended last, so older share links still decode.
   ["stubble", 100, 0], ["liner", 100, 0], ["complexion", 100, 38],
   ["beard", 8, 0], ["beardLength", 100, 50], ["ridge", 100, 50], ["bridge", 100, 50], ["jawAngle", 100, 50],
@@ -35,6 +35,8 @@ export const P_DEFS = [
   ["hairShine", 100, 50], ["hairRoots", 100, 0], ["beardColor", 32, 0], ["hairRed", 255, 96], ["hairGreen", 255, 32], ["hairBlue", 255, 48],
   ["earrings", 4, 0],
   ["eyeRed", 255, 63], ["eyeGreen", 255, 125], ["eyeBlue", 255, 122],
+  ["shirtStyle", 3, 0], ["zip", 100, 55],
+  ["shirtRed", 255, 38], ["shirtGreen", 255, 50], ["shirtBlue", 255, 79],
 ] as const;
 export type PKey = (typeof P_DEFS)[number][0];
 export type PersonParams = Record<PKey, number>;
@@ -100,11 +102,12 @@ export function randomPerson(rnd: () => number = Math.random): PersonParams {
   r("ridge", 24, 76); r("bridge", 20, 80); r("jawAngle", 18, 82);
   o.glasses = rnd() < 0.4 ? 1 + Math.floor(rnd() * MAX.glasses) : 0; r("frame"); o.tint = o.glasses === 4 ? 1 + Math.floor(rnd() * 5) : 0;
   o.hat = rnd() < 0.3 ? 1 + Math.floor(rnd() * 4) : 0; r("hatColor");
-  r("age", MIN_AGE, 95); r("shirt");
+  r("age", MIN_AGE, 95); r("shirt", 0, SHIRT.length - 1);
   if (o.age > 75 && rnd() < 0.6) o.hairColor = 9;
   o.earrings = rnd() < 0.3 ? 1 + Math.floor(rnd() * 4) : 0;
   // Last, so the rest of a seeded look stays the same.
   if (o.skin < 6 && rnd() < 0.4) o.lipNatural = pick(LIP_TONES[lipToneFor(o.skin)].shades);
+  r("shirtStyle");
   return o;
 }
 
@@ -179,17 +182,23 @@ export const HATC = ["#23314f", "#b83a32", "#d49a2a", "#2f5a3c", "#1c1c1e", "#ee
 export const HATC_NAMES = ["Navy", "Red", "Mustard", "Forest", "Black", "Cream", "Leather", "Sky"];
 export const SHIRT = ["#f1efe9", "#9a9ca1", "#2a2a2d", "#26324f", "#c43d34", "#d6a032", "#3a6b4a", "#79aee0", "#a896d8", "#f08b6e"];
 export const SHIRT_NAMES = ["White", "Grey", "Black", "Navy", "Red", "Mustard", "Forest", "Sky", "Lavender", "Coral"];
+export const CUSTOM_SHIRT = SHIRT.length;
+export const SHIRT_STYLES = ["Crew neck", "V-neck", "Open collar", "Zip-up"];
+export const ZIP_UP = SHIRT_STYLES.indexOf("Zip-up");
+export function shirtHex(p: Pick<PersonParams, "shirt" | "shirtRed" | "shirtGreen" | "shirtBlue">): string {
+  return p.shirt === CUSTOM_SHIRT ? mixed(p.shirtRed, p.shirtGreen, p.shirtBlue) : SHIRT[p.shirt] ?? SHIRT[7];
+}
 export const HAIR_STYLES = ["Bald", "Buzz", "Short", "Bob", "Long", "Ponytail", "Bun", "Curly", "Waves", "Low fade", "Coil fade", "Shag", "Side part", "Cascade", "Pixie", "Tucked", "Low pony", "Low bun", "Long fringe", "Blunt fringe", "Sleek fringe",
   "Short afro", "Afro", "Round afro", "Picked-out afro", "Side-part afro", "Cornrows and afro", "Afro puff", "High-top fade", "Tapered curls", "Cropped coils", "360 waves",
-  "Twist-out", "Blowout", "Silk press", "Cornrows", "Box braids", "Locs", "Quiff", "Layered curls"];
+  "Twist-out", "Blowout", "Silk press", "Cornrows", "Box braids", "Locs", "Quiff", "Layered curls", "Curtains"];
 /** The renderer's name for each style, in the same order. */
 export const HAIR_KEYS = ["bald", "buzz", "short", "bob", "long", "ponytail", "bun", "curly", "waves", "fade", "coils", "shag", "swept", "cascade", "pixie", "tucked", "lowpony", "lowbun", "fringe", "blunt", "sleek",
-  "shortfro", "afro", "roundfro", "pickfro", "sidefro", "cornfro", "puff", "hightop", "tapered", "crop", "waves360", "twistout", "blowout", "silk", "cornrows", "boxbraids", "locs", "quiff", "layered"];
+  "shortfro", "afro", "roundfro", "pickfro", "sidefro", "cornfro", "puff", "hightop", "tapered", "crop", "waves360", "twistout", "blowout", "silk", "cornrows", "boxbraids", "locs", "quiff", "layered", "curtains"];
 const group = (...keys: string[]) => keys.map(key => HAIR_KEYS.indexOf(key));
 const curls = { label: "Afros and curls", styles: group("shortfro", "afro", "roundfro", "pickfro", "sidefro", "cornfro", "puff", "curly", "coils", "tapered", "twistout", "blowout", "layered") };
 const closeCuts = { label: "Close cuts", styles: group("bald", "buzz", "fade", "waves360", "crop", "hightop") };
 const braids = { label: "Braids and locs", styles: group("cornrows", "boxbraids", "locs") };
-const straight = { label: "Straight and wavy", styles: group("silk", "short", "swept", "pixie", "quiff", "bob", "long", "waves", "shag", "cascade", "tucked", "fringe", "blunt", "sleek") };
+const straight = { label: "Straight and wavy", styles: group("silk", "short", "swept", "pixie", "quiff", "bob", "long", "waves", "shag", "cascade", "tucked", "fringe", "blunt", "sleek", "curtains") };
 const tied = { label: "Tied back", styles: group("ponytail", "lowpony", "bun", "lowbun") };
 export const HAIR_GROUPS = [closeCuts, straight, tied, braids, curls];
 // Shuffle has its own order so moving a group never changes a seeded look.
@@ -201,7 +210,7 @@ export const LINED = [...FADED, "buzz", "crop", "shortfro"];
 const COILY = ["shortfro", "afro", "roundfro", "pickfro", "sidefro", "cornfro", "puff", "hightop", "tapered", "crop", "curly", "coils", "twistout", "blowout", "layered"];
 /** Which cuts each control changes. */
 export const HAIR_USES: Partial<Record<PKey, (cut: string) => boolean>> = {
-  hairVolume: cut => COILY.includes(cut) || ["quiff", "buzz", "fade", "waves360", "boxbraids", "locs"].includes(cut),
+  hairVolume: cut => COILY.includes(cut) || ["quiff", "curtains", "buzz", "fade", "waves360", "boxbraids", "locs"].includes(cut),
   curlSize: cut => COILY.includes(cut),
   lineUp: cut => LINED.includes(cut),
   fade: cut => FADED.includes(cut),
@@ -218,6 +227,13 @@ export const EYE_SHAPES = ["Round", "Almond", "Soft"];
 export const GLASSES = ["None", "Round", "Rectangle", "Aviator", "Sunglasses", "Cat-eye", "Oval"];
 export const EARRINGS = ["None", "Pearl studs", "Gold hoops", "Drops", "Jeweled"];
 export const HATS = ["None", "Baseball cap", "Beanie", "Flight cap", "Sun hat"];
+
+// Only age and grooming change. A shirt, glasses or a new eye color survive the comparison.
+export const JOHN_AGES = {
+  26: { age: 26, hair: 40, hairVolume: 12, hairColor: 2, highlight: 10, beard: 0, stubble: 0, beardLength: 18, beardFullness: 40 },
+  42: { age: 42, hair: 40, hairVolume: 53, hairColor: 2, highlight: 1, beard: 8, stubble: 26, beardLength: 23, beardFullness: 47 },
+  62: { age: 62, hair: 40, hairVolume: 86, hairColor: 2, highlight: SILVER_HIGHLIGHT, beard: 2, stubble: 38, beardLength: 34, beardFullness: 78 },
+} satisfies Record<number, Partial<PersonParams>>;
 
 // Keep preset values independent of saved slots, and create a fresh editable copy on selection.
 export const portraits: Record<string, Partial<PersonParams>> = {
@@ -500,9 +516,25 @@ export const portraits: Record<string, Partial<PersonParams>> = {
     mouthWidth: 42, lips: 34, lipColor: 10, lipCoverage: 46,
     upperLip: 52, lowerLip: 56, cupidBow: 56, lipGloss: 30, mouthCorners: 46, shirt: 4,
   },
+  John: {
+    ...JOHN_AGES[42], skin: 3, under: 53, blush: 29, stylize: 21, complexion: 80,
+    width: 59, length: 51, jaw: 78, jawAngle: 73, chin: 67, cheeks: 48, ears: 48,
+    hairRoots: 18, hairShine: 46, beardCurl: 22, brow: 0, browThick: 72, browColor: 3, browHeight: 34, ridge: 78,
+    eyeColor: CUSTOM_EYE, eyeRed: 92, eyeGreen: 129, eyeBlue: 150, eyeSize: 37, eyeSpacing: 49, eyeShape: 1, iris: 41,
+    lashLength: 34, lashVolume: 32, eyeShine: 58, noseSize: 56, noseWidth: 47, bridge: 66, bridgeWidth: 51,
+    noseProfile: 56, tipAngle: 43, tipDepth: 55, tipSize: 51, nostrils: 50, noseWings: 53,
+    mouthWidth: 70, lips: 44, lipNatural: 14, upperLip: 42, lowerLip: 60, cupidBow: 43, mouthCorners: 54, lipGloss: 21,
+    lipTone: 49, lipWarmth: 38, lipLines: 54, smileWidth: 63, smileCurve: 46, shoulders: 85, shirt: 2, shirtStyle: 2,
+  },
 };
 
+// Share links contain sliders, not names. Match John's sculpt independently of his age and styling.
+export function hasJohnFace(p: PersonParams): boolean {
+  return (["jaw", "chin", "ridge", "noseProfile", "jawAngle"] as const).every(k => p[k] === portraits.John[k]);
+}
+
 // Keep link decoding and other presets independent of the opening portrait.
+export const STARTING_PORTRAIT = "Iris";
 export function startingPerson(): PersonParams {
-  return { ...defaultPerson(), ...portraits.Robin };
+  return { ...defaultPerson(), ...portraits[STARTING_PORTRAIT] };
 }

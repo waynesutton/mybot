@@ -21,7 +21,7 @@ import { CARD_FS, CARD_VS, COIL_FS, COIL_VS, CORE_FS, CORE_VS, CROP_FS, CROP_VS 
 import { PAINT_FS, PAINT_VS, paintCurls } from "./person-curl-paint";
 import { NOISE, SKIN_VS, SKIN_FS, HAIR_VS, HAIR_FS, EYE_VS, EYE_FS } from "./person-real-shaders";
 import type { PersonParams } from "./person-params";
-import { BARE_LIPS, SKIN, eyeHex, FADED, HAIR_KEYS, HAIR_USES, hairHex, LINED, SHIRT, LIPS, HIGHLIGHT, SILVER_HIGHLIGHT } from "./person-params";
+import { BARE_LIPS, SKIN, eyeHex, FADED, HAIR_KEYS, HAIR_USES, hairHex, LINED, shirtHex, LIPS, HIGHLIGHT, SILVER_HIGHLIGHT } from "./person-params";
 import type { PersonFrame } from "./person-gl";
 import { lensFront } from "./person-geo";
 
@@ -584,7 +584,7 @@ function pushOut(p: V3, minLift: number) { const d = [(p[0]-HC[0])/HR[0], (p[1]-
 // (research/astra-hair-notes.md), rewritten here: a scalp flow field, clump guides that strands converge to, a fine dark under-layer, and a
 // head-turn sway spring. All CPU work runs only on rebuild; motion is applied to the guides on the GPU.
 const TIED = ["ponytail", "bun", "lowbun", "puff"];
-const LONGS = ["bob", "long", "fringe", "blunt", "sleek", "silk", "waves", ...TIED, "shag", "swept", "cascade", "pixie", "tucked", "lowpony", "quiff"];
+const LONGS = ["bob", "long", "fringe", "blunt", "sleek", "silk", "waves", ...TIED, "shag", "swept", "cascade", "pixie", "tucked", "lowpony", "quiff", "curtains"];
 function flowDir(p: V3, nn: V3, style: string): V3 {
   const x = p[0], y = p[1], z = p[2];
   const tied = TIED.includes(style), long = LONGS.includes(style);
@@ -646,7 +646,7 @@ function makeUnder(style: string, R: () => number) {
 }
 type Under = ReturnType<typeof makeUnder>;
 // The tie and bun stay pinned. Only the loose temple curls can move.
-const SWAY_AMT: Record<string, number> = { bald: 0, buzz: 0, short: .085, curly: .12, bob: .85, long: .96, waves: 1, ponytail: 1, bun: .26, fade: 0, coils: .075, shag: .59, swept: .66, cascade: 1, pixie: .24, quiff: .2, tucked: .79, lowpony: .87, lowbun: .33, shortfro: .05, afro: .17, roundfro: .15, pickfro: .24, sidefro: .20, cornfro: .16, puff: .22, hightop: .05, tapered: .12, crop: 0, waves360: 0, twistout: .62, blowout: .52, layered: .36, cornrows: .6, boxbraids: .8, locs: .72, fringe: .94, blunt: .84, sleek: .9, silk: .94 };
+const SWAY_AMT: Record<string, number> = { bald: 0, buzz: 0, short: .085, curly: .12, bob: .85, long: .96, waves: 1, ponytail: 1, bun: .26, fade: 0, coils: .075, shag: .59, swept: .66, cascade: 1, pixie: .24, curtains: .39, quiff: .2, tucked: .79, lowpony: .87, lowbun: .33, shortfro: .05, afro: .17, roundfro: .15, pickfro: .24, sidefro: .20, cornfro: .16, puff: .22, hightop: .05, tapered: .12, crop: 0, waves360: 0, twistout: .62, blowout: .52, layered: .36, cornrows: .6, boxbraids: .8, locs: .72, fringe: .94, blunt: .84, sleek: .9, silk: .94 };
 // How the skin under each cut is painted: bare, full, stubble, faded, faded under coils, or parted for braids.
 const SCALP_PAINT: Record<string, number> = { bald: 0, buzz: 2, fade: 3, coils: 4, hightop: 3, tapered: 3, waves360: 3, shortfro: 2, crop: 2, quiff: 2, cornrows: 5, cornfro: 5, boxbraids: 5, locs: 5 };
 const motion = hairMotion();
@@ -795,7 +795,7 @@ function buildCards(p: PersonParams) {
   const LONG = LONGS.includes(hairStyle);
   const clumps = makeClumps(hairStyle, rng(8173)), under = makeUnder(hairStyle, rng(5197));
   if (hairStyle === "bob" || hairStyle === "waves" || hairStyle === "long" || hairStyle === "fringe" || hairStyle === "blunt" || hairStyle === "sleek" || hairStyle === "silk" || hairStyle === "swept" || hairStyle === "shag" ||
-      hairStyle === "cascade" || hairStyle === "pixie" || hairStyle === "tucked" || hairStyle === "lowpony" || hairStyle === "quiff") {
+      hairStyle === "cascade" || hairStyle === "pixie" || hairStyle === "tucked" || hairStyle === "lowpony" || hairStyle === "curtains" || hairStyle === "quiff") {
     const rim: V3[] = [];
     if (hairStyle === "quiff") for (let i = 0; i < NF; i++) if (fpos[i*3+2] > .03 && Math.abs(hairline(fp3(i), ey)) < .0022) rim.push(fp3(i));
     // Hats press the top flat.
@@ -1043,7 +1043,8 @@ function buildCards(p: PersonParams) {
     gl.uniform4f(pSkin.u("uSkinX"), p.blush / 100, p.freckles / 100, sgn(p.stylize), HAIR_USES.edges?.(hairStyle) ? p.edges / 100 : 0); gl.uniform1f(pSkin.u("uSize"), 1 + 0.1 * sgn(p.shoulders));
     const br = F.breath ?? [0, 0, 0, 0];
     gl.uniform4f(pSkin.u("uBreath"), br[0], br[1], br[2], br[3]);
-    gl.uniform3fv(pSkin.u("uSkin"), skin); gl.uniform3fv(pSkin.u("uBrow"), brow); gl.uniform3fv(pSkin.u("uShirt"), hexLin(SHIRT[p.shirt] ?? SHIRT[7]));
+    gl.uniform3fv(pSkin.u("uSkin"), skin); gl.uniform3fv(pSkin.u("uBrow"), brow); gl.uniform3fv(pSkin.u("uShirt"), hexLin(shirtHex(p)));
+    gl.uniform2f(pSkin.u("uOutfit"), p.shirtStyle, p.zip/100);
     gl.uniform1f(pSkin.u("uTempleScale"), P.templeScale);
     gl.uniform1f(pSkin.u("uAge"), Math.max(0, P.age ?? 0));
     // Clipped sides are all new growth, so dark roots color them right through.
@@ -1193,6 +1194,7 @@ function buildCards(p: PersonParams) {
     gl.uniformMatrix4fv(pHair.u("uHeadToBody"), false, mul(inv4(Mb),Mh));
     gl.uniform1f(pHair.u("uLong"), LONGS.includes(hairStyle) ? 1 : 0);
     gl.uniform1f(pHair.u("uFringe"), hairStyle === "silk" ? 2 : hairStyle === "fringe" || hairStyle === "blunt" || hairStyle === "sleek" ? 1 : 0);
+    gl.uniform1f(pHair.u("uGrey"), p.highlight === SILVER_HIGHLIGHT ? Math.min(1, Math.max(0, (p.age-35)/32)) : 0);
     gl.uniform1f(pHair.u("uGloss"), (hairStyle === "silk" ? .9 : 1)*p.hairShine/50);
     // A quiff shows its roots all along the forehead, where black would look painted on.
     if (undercut) { gl.uniform2f(pHair.u("uRoots"), Math.min(.95, p.hairRoots/40), 11 + .3*p.hairRoots); gl.uniform3f(pHair.u("uRootHair"), .285, .215, .160); }

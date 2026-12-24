@@ -37,10 +37,14 @@ async function test(look, ranges) {
     const builds = scene.personStats().builds;
     const change = JSON.stringify(scene.getPerson()) !== JSON.stringify(data);
     scene.setPerson(data);
+    // Background tabs can suspend animation frames before the renderer sees the edit.
+    scene.pump();
     for (let i=0; change && i<100 && scene.personStats().builds===builds; i++) await wait(25);
     if (change && scene.personStats().builds===builds) throw Error(key+" did not rebuild");
     if (key==="speech" || key==="smile" || key==="lipsApart") scene.debugAdvance(2);
-    const image = await scene.capture();
+    const pending = scene.capture();
+    scene.pump();
+    const image = await pending;
     if (scene.canvas.getContext("webgl2").getError()) throw Error("WebGL error on "+key);
     return image.px;
   }
@@ -49,6 +53,7 @@ async function test(look, ranges) {
     beardLength:{beard:3}, beardCurl:{beard:3}, beardFullness:{beard:3}, beardColor:{beard:3}, hairColor:{hair:2}, highlight:{hair:2},
     hairVolume:{hair:22}, curlSize:{hair:22}, lineUp:{hair:31}, fade:{hair:31}, hairPart:{hair:22}, edges:{hair:27}, hairShine:{hair:22}, hairRoots:{hair:22,hairColor:7},
     hairRed:{hair:22,hairColor:32}, hairGreen:{hair:22,hairColor:32}, hairBlue:{hair:22,hairColor:32},
+    zip:{shirtStyle:3}, shirtRed:{shirt:10}, shirtGreen:{shirt:10}, shirtBlue:{shirt:10},
     eyeRed:{eyeColor:10}, eyeGreen:{eyeColor:10}, eyeBlue:{eyeColor:10}};
   const tongue = ["tongueLength","tongueWidth","tongueTip","tongueColor","mouthShine"];
   const smiling = ["smileWidth","smileCurve","teethSize","teethShape","teethEven","teeth","teethLength","teethGap","gums","lowerTeeth"];
@@ -160,6 +165,16 @@ async function test(look, ranges) {
       expect(got.eyeColor===10 && got.eyeRed===58 && got.eyeGreen===123 && got.eyeBlue===213,"custom eye color");
       seen.push(...ranges.map(r=>r[0]).filter(k=>eyeMix.includes(k)));
     }
+    const shirtMix = ["shirtRed","shirtGreen","shirtBlue"];
+    if (keys.includes("shirt") && ranges.some(r=>shirtMix.includes(r[0]))) {
+      ui.set({...base,shirt:0});
+      const input = editor.querySelector(".pc-custom input");
+      input.value = "#305347";
+      input.dispatchEvent(new win.Event("change"));
+      const got = scene.getPerson();
+      expect(got.shirt===10 && got.shirtRed===48 && got.shirtGreen===83 && got.shirtBlue===71,"custom shirt color");
+      seen.push(...ranges.map(r=>r[0]).filter(k=>shirtMix.includes(k)));
+    }
     for (const key of keys) {
       const range = ranges.find(r=>r[0]===key);
       if (!range) continue;
@@ -174,7 +189,7 @@ async function test(look, ranges) {
       ui.set({...base,...context[key]});
       expect(!row().hidden && !row().querySelector(":disabled"),key+" disabled with its feature");
       for (const value of values(lo,hi)) {
-        if ((key==="hairColor" && value===32) || (key==="eyeColor" && value===10)) continue;   // the custom colors above
+        if ((key==="hairColor" && value===32) || ((key==="eyeColor" || key==="shirt") && value===10)) continue;   // the custom colors above
         const slider = row().querySelector("input");
         if (slider) {
           slider.value = value;

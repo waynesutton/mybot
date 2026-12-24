@@ -10,6 +10,7 @@ import type { PKey, PersonParams } from "./person-params";
 /** A palette with one extra place for a color of your own, saved as red, green and blue. */
 type Mix = { k: PKey; at: number; rgb: [PKey, PKey, PKey]; hex: (p: PersonParams) => string };
 const HAIR_MIX: Mix = { k: "hairColor", at: P.CUSTOM_HAIR, rgb: ["hairRed", "hairGreen", "hairBlue"], hex: p => P.hairHex(p) };
+const SHIRT_MIX: Mix = { k: "shirt", at: P.CUSTOM_SHIRT, rgb: ["shirtRed", "shirtGreen", "shirtBlue"], hex: P.shirtHex };
 const EYE_MIX: Mix = { k: "eyeColor", at: P.CUSTOM_EYE, rgb: ["eyeRed", "eyeGreen", "eyeBlue"], hex: P.eyeHex };
 type Ctl =
   | { t: "slider"; k: PKey; label: string; ends?: [string, string] }
@@ -138,8 +139,11 @@ const TABS: { id: string; label: string; ctl: Ctl[] }[] = [
     { t: "choice", k: "hatTurn", label: "Cap direction", names: ["Forward", "Backward"] },
     { t: "swatch", k: "hatColor", label: "Color", colors: P.HATC, names: P.HATC_NAMES }] },
   { id: "body", label: "Body", ctl: [
-    { t: "slider", k: "shoulders", label: "Size" },
-    { t: "swatch", k: "shirt", label: "Shirt", colors: P.SHIRT, names: P.SHIRT_NAMES }] },
+    { t: "choice", k: "shirtStyle", label: "Shirt style", names: P.SHIRT_STYLES },
+    { t: "slider", k: "zip", label: "Zipper", ends: ["Open", "Closed"] },
+    { t: "swatch", k: "shirt", label: "Shirt color", colors: P.SHIRT, names: P.SHIRT_NAMES },
+    { t: "custom", label: "Custom color", mix: SHIRT_MIX },
+    { t: "slider", k: "shoulders", label: "Shoulders", ends: ["Narrow", "Broad"] }] },
 ];
 const SHAPE = new Set<PKey>(["head", "width", "length", "jaw", "chin", "cheeks", "ears", "stylize", "eyeSize", "eyeSpacing", "noseSize", "noseWidth", "mouthWidth", "lips", "upperLip", "lowerLip", "cupidBow", "lipDepth", "mouthCorners", "age", "shoulders", "ridge", "bridge", "jawAngle", "bridgeWidth", "noseProfile", "tipSize", "tipAngle", "tipDepth", "nostrils", "noseWings"]);
 /** These only show with the mouth open, so moving one puts the tongue out. */
@@ -221,21 +225,59 @@ export function initPerson(scene: BroskiScene): PersonDebug {
   }
   // Both pickers share a preset, an undo point and the sprite coordinates.
   const library = document.getElementById("portrait-grid")!;
-  const featured = ["Robin", "Mei", "Mina", "Darius", "Zuri", "Vera"];
+  const featured = [P.STARTING_PORTRAIT, "Robin", "Mei", "Mina", "Darius", "Zuri", "Vera"];
   const rank = (name: string) => featured.includes(name) ? featured.indexOf(name) : featured.length;
   const tiles = [...buttons].sort((a,b) => rank(a.name) - rank(b.name)).map(item => item.tile);
   library.style.setProperty("--portrait-rows", String(sheets));
   library.append(...tiles);
   const refreshLibrary = compactPicker(document.getElementById("portrait-toggle")!, tiles, 5, "portraits");
+  // Keep the quick comparison next to the picker and the fine adjustment on Face.
+  function ageChoices() {
+    const group = document.createElement("div");
+    group.className = "john-ages";
+    group.setAttribute("role", "group");
+    group.setAttribute("aria-label", "John’s age and grooming");
+    group.append("John at");
+    for (const values of Object.values(P.JOHN_AGES)) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = String(values.age);
+      b.setAttribute("aria-label", "John at " + values.age);
+      b.onclick = () => {
+        apply({ ...cur, ...values }, "age", false);
+        const age = pane.querySelector<HTMLElement>('[data-key="age"]');
+        if (age) syncRow(age, "age");
+        renderSlots();
+      };
+      group.append(b);
+    }
+    return group;
+  }
+  const pickerAges = ageChoices(), faceAges = ageChoices();
+  library.after(pickerAges);
+  function syncAges() {
+    const show = P.hasJohnFace(cur);
+    for (const row of [pickerAges, faceAges]) {
+      row.hidden = !show;
+      if (!show) continue;
+      Object.values(P.JOHN_AGES).forEach((values,i) => {
+        const match = Object.entries(values).every(([k,v]) => cur[k as PKey] === v);
+        row.children[i].setAttribute("aria-pressed", String(match));
+      });
+    }
+    return show;
+  }
   function toggleGallery(show: boolean) {
     gallery.hidden = !show;
     browse.setAttribute("aria-expanded", String(show));
     if (show) syncPortraits();
   }
   function syncPortraits() {
+    const john = syncAges();
     let custom = true, changed = false;
     for (const { button, tile, preset } of buttons) {
-      const selected = P.P_KEYS.every(key => preset[key] === cur[key]);
+      const selected = button.dataset.portrait === "John" && john
+        ? Object.values(P.JOHN_AGES).some(values => same({ ...preset, ...values })) : same(preset);
       if (selected) custom = false;
       if (tile.getAttribute("aria-pressed") === String(selected)) continue;
       changed = true;
@@ -447,9 +489,11 @@ export function initPerson(scene: BroskiScene): PersonDebug {
     }
   }
   function renderPane(): void {
+    scene.editingShirt = !el.hidden && tab === "body";
     for (const [id, b] of tabBtns) { const on = id === tab; b.classList.toggle("on", on); b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; }
     const t = TABS.find((x) => x.id === tab)!;
     pane.replaceChildren(); pane.dataset.tab = tab;
+    if (tab === "face") pane.append(faceAges);
     if (tab === "mouth" || tab === "nose") {
       const label = document.createElement("div");
       label.className = "pc-lab"; label.textContent = tab === "nose" ? "Nose view" : "Mouth view";
@@ -473,7 +517,7 @@ export function initPerson(scene: BroskiScene): PersonDebug {
         const inp = document.createElement("input"); inp.type = "range"; inp.min = String(P.pMin(c.k)); inp.max = String(P.pMax(c.k)); inp.value = String(cur[c.k]); inp.setAttribute("aria-label", c.label);
         const show = (): void => {
           const v = cur[c.k];
-          if (c.k === "lipCoverage" || c.k === "lipGloss") {
+          if (c.k === "lipCoverage" || c.k === "lipGloss" || c.k === "zip") {
             out.textContent = v + "%";
             inp.setAttribute("aria-valuetext", out.textContent);
           } else {
@@ -481,6 +525,7 @@ export function initPerson(scene: BroskiScene): PersonDebug {
           }
         };
         show();
+        inp.addEventListener("person-sync", show);
         inp.addEventListener("input", () => { apply({ ...cur, [c.k]: +inp.value }, c.k, true); show(); if (TONGUE.has(c.k)) scene.previewTongue(); else if (SMILE.has(c.k) || TEETH.has(c.k)) scene.holdSmile(TEETH.has(c.k)); });
         inp.addEventListener("change", () => {
           apply({ ...cur, [c.k]: +inp.value }, c.k, false);
@@ -504,7 +549,7 @@ export function initPerson(scene: BroskiScene): PersonDebug {
             apply({ ...cur, [c.k]: i }, c.k, false);
             syncRow(row, c.k);
             // Keep focus and scroll position while comparing shades.
-            for (const mix of [HAIR_MIX, EYE_MIX]) if (c.k === mix.k) syncCustom(mix);
+            for (const mix of [HAIR_MIX, EYE_MIX, SHIRT_MIX]) if (c.k === mix.k) syncCustom(mix);
             if (c.k === "lipColor") for (const k of ["lipCoverage", "lipFinish"] as const) syncRow($('[data-key="' + k + '"]'), k);
             renderSlots();
           });
@@ -529,7 +574,7 @@ export function initPerson(scene: BroskiScene): PersonDebug {
             if (c.k === "glasses" && i !== 4 && cur.glasses === 4 && cur.tint === 1) next.tint = 0;
             apply(next, c.k, false);
             // Keep the selected button focused while comparing expressions.
-            if (c.k === "hair" || c.k === "hairPart" || c.k === "beard") {
+            if (c.k === "hair" || c.k === "hairPart" || c.k === "beard" || c.k === "shirtStyle") {
               for (const r of pane.querySelectorAll<HTMLElement>("[data-key]")) syncRow(r, r.dataset.key as PKey);
               syncGroups();
               renderSlots();
@@ -593,8 +638,8 @@ export function initPerson(scene: BroskiScene): PersonDebug {
   function syncRow(row: HTMLElement, k: PKey): void {
     const reason = unavailable(k);
     // Most cuts use only a few of these, so the others stay out of the way.
-    row.hidden = P.HAIR_USES[k]?.(P.HAIR_KEYS[cur.hair]) === false;
-    const shades: Partial<Record<PKey, string>> = { lipColor: P.LIP_NAMES[cur.lipColor], lipNatural: P.BARE_LIP_NAMES[cur.lipNatural],
+    row.hidden = k === "zip" ? cur.shirtStyle !== P.ZIP_UP : P.HAIR_USES[k]?.(P.HAIR_KEYS[cur.hair]) === false;
+    const shades: Partial<Record<PKey, string>> = { shirt: P.SHIRT_NAMES[cur.shirt] ?? "Custom", lipColor: P.LIP_NAMES[cur.lipColor], lipNatural: P.BARE_LIP_NAMES[cur.lipNatural],
       hairColor: P.HAIR_NAMES[cur.hairColor] ?? "Custom", eyeColor: P.EYE_NAMES[cur.eyeColor] ?? "Custom", beardColor: P.HAIR_NAMES[cur.beardColor-1] ?? "Match hair", highlight: P.HIGHLIGHT_NAMES[cur.highlight], hair: P.HAIR_STYLES[cur.hair] };
     if (shades[k]) {
       const lab = row.querySelector(".pc-lab")!;
@@ -687,6 +732,7 @@ export function initPerson(scene: BroskiScene): PersonDebug {
     el.dispatchEvent(new Event("editoropen"));
   }
   function close(): void {
+    scene.editingShirt = false;
     scene.stopSpeechPreview();
     clearTimeout(previewTimer);
     toggleGallery(false);

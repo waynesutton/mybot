@@ -8,22 +8,23 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - Your friend now sees the avatar you set up when you start or join a call, including People portraits, custom colors and Visi characters. Your own look comes back when the call ends. People embeds also show the right portrait again. See [Your avatar in a call](prds/call-relay.md#your-avatar-in-a-call-2026-12-24).
 
 ### Changed
+- New visitors start on Iris. Pick and Reset use the same portrait. The homepage cards show Iris, Imani, Andre and Robin by name, with at least two bots between portraits. Saved looks and links still take priority. See [Homepage portraits](prds/homepage-portraits.md).
 - Stop in Act and Moods is now a small button with a stop icon instead of underlined text.
 - Bots can lean in by themselves in Talk when you share something personal or they want to hear more. With Still on, a reply only moves the face. See [Shared movement](prds/shared-movement.md#lean-in).
 - Every bot's head now follows its voice in Talk. It dips on louder words, tips a little with each phrase and settles in the pauses, instead of nodding on a timer. See [Shared movement](prds/shared-movement.md).
 - Visi options now sit above Mood in Edit → Look. Moods use one set of buttons, with resting mood, hold and transition folded underneath, and they work from the dock too. Follow pointer, Ball while working and Speech accents moved to Act. Edit colours follows the mood you pick. See [Visi controls](prds/visi-controls.md#look-mood-and-act).
 - Reset view no longer covers the top of the avatar. Double-tap the avatar to recenter it. On People you can also pick **Full** in Edit → Look → Camera view, which now recenters Tilt and Duo view too. See [Close zoom](prds/close-zoom.md#reset-view-removed-2026-12-24).
-- The People picture in Pick shows Robin, the new starting portrait.
 - A People wink now brings a grin, a lowered brow and a raised cheek with it. Other avatars wink as before. See [New expressions](prds/people-expressions.md).
 - Background moved from Edit → Settings to Edit → Look, above Camera view. Turn it on to see the 13 backdrops, options and seed. Customize your bot has the same switch, backdrops and options. See [Editor placement](prds/editor-interact.md).
-- People now opens on Robin instead of Mei. Saved looks and links stay as they are. See [Starting portrait](prds/people-mei.md).
 - Talk and Call mode no longer hold Delighted as a waiting face (Talk starts in calm and relaxes delighted replies to warm once speech ends; Call clears Delighted while waiting and stops live camera smiles from saving into your resting look). People Delighted now uses a softer candid smile with clear lower-lid smiling eyes and smoother cheeks. See [People lips, teeth and smiles](prds/people-lips-and-teeth.md#sixth-pass).
 
 ### Added
+- [John](prds/people-john.md) joins People at 42. His age buttons show him clean-shaven at 26, with light stubble at 42 and with silver temples at 62. His Curtains haircut works on any portrait.
+- Body adds a V-neck, open collar and adjustable zip-up alongside the crew neck. Every portrait can wear a custom shirt color. Saved looks and links keep the style, color and zipper position.
 - Pick has a new bot, 2x: a home robot in a knit suit with camera lenses for eyes and ear rings that light up when it speaks. Choose from eight knit colors, a knit or black glass face and three ear ring lights in Edit → Look. See [2x](prds/2x.md).
 - [Sienna](prds/people-sienna.md) joins People with copper curls, black oval glasses and a calm, closed mouth. You can use **Layered curls** and **Oval** glasses on any portrait.
 - Act has **Still** for every bot. It stops swaying, breathing and glancing around, and starts on if your device asks for reduced motion. **Lean in** brings the bot closer for a moment. Say “lean in” in Talk or tap it in Act. See [Shared movement](prds/shared-movement.md).
-- Pick has **Cards**, which opens the homepage ring again on the bot you have on, without the film. An edited People look is safe when you pick the People card. See [Homepage ring](prds/homepage-ring.md#open-the-cards-again).
+- Pick has **Cards**, which opens the homepage ring again on the bot you have on, without the film. An edited People look is safe when you pick the first card. See [Homepage ring](prds/homepage-ring.md#open-the-cards-again).
 - Moods has **Amazed** and **Indignant**. People can also puff out their cheeks: pick **Puff cheeks** in Act or say “puff out your cheeks” in Talk. See [New expressions](prds/people-expressions.md).
 - People can pucker. Pick **Pucker** in Act or say “pucker up” or “duck face” in Talk. The lips gather and push forward, the brows lift and your mood comes back. See [Pucker](prds/people-pucker.md).
 - After the homepage film, every bot appears as a card in a ring you can spin. Swipe, scroll, drag or use the arrow keys, then tap a card or press Enter to edit that bot. See [Homepage ring](prds/homepage-ring.md).

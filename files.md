@@ -1,4 +1,6 @@
 # files.md
+- [John and shirt styles](prds/people-john.md) covers John's ages in `src/person-params.ts`, the Curtains cut in `src/person-hair.ts` and the shared collar and zipper shaders in `src/person-shirt.ts`. `src/person-ui.ts` handles the age and Body controls. `scripts/people-john-test.mjs` checks them at phone and desktop widths, including saved looks and older links.
+- [Homepage portraits](prds/homepage-portraits.md) covers the starting look in `src/person-params.ts`, the People tile in `public/styles/person.webp` and the Iris and Imani cards in `public/ring/`.
 - [2x](prds/2x.md) covers the knit robot. `src/twox.ts` holds its options, colors, motion and meshes, and the `src/twox-*.glsl` shaders draw the knit, glass, lenses and ear rings. `scripts/twox-test.mjs` checks it on desktop and phone sizes.
 - [Sienna](prds/people-sienna.md) covers the portrait in `src/person-params.ts`, layered curls in `src/person-coils.ts` and oval frames and reflections in `src/person-geo.ts` and `src/person-gl.ts`. `scripts/people-portrait-test.mjs` checks her resting mouth before and after speech.
 - [Homepage ring](prds/homepage-ring.md) covers the bot cards after the film and in Pick → Cards, in `src/ring.ts`. `scripts/ring-cards.mjs` renders the pictures in `public/ring` and `scripts/ring-test.mjs` checks the ring at five screen sizes.

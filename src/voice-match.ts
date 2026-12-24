@@ -1,8 +1,8 @@
 import type { StyleId } from "./engine";
-import { P_DEFS, clampPerson, defaultPerson, portraits, type PersonParams, type PKey } from "./person-params";
+import { P_DEFS, hasJohnFace, clampPerson, defaultPerson, portraits, type PersonParams, type PKey } from "./person-params";
 import { defaultVoice, type VoiceId } from "../shared/voices";
 
-const men = new Set(["Darius", "Theo", "Kofi", "Miles", "Leon", "Ezra", "Andre", "Malik", "Dev", "Ellis", "Sam"]);
+const men = new Set(["John", "Darius", "Theo", "Kofi", "Miles", "Leon", "Ezra", "Andre", "Malik", "Dev", "Ellis", "Sam"]);
 const others: Record<string, VoiceId> = {
   Mei: "jessica", Mina: "jessica", Hana: "jessica", Imani: "jessica", Nola: "jessica",
   Iris: "laura", Amara: "laura", Jade: "laura", Robin: "laura", Sienna: "laura",
@@ -20,6 +20,7 @@ const examples = Object.entries(portraits).map(([name, changes]) => ({ name, loo
 
 /** The starting portrait a look is closest to. Links and saved looks carry no name. */
 export function nearestPortrait(p: PersonParams): string {
+  if (hasJohnFace(p)) return "John";
   let best = "Mei", least = Infinity;
   for (const { name, look } of examples) {
     const distance = SHAPE.reduce((sum, k) => sum + ((p[k] - look[k]) / max[k]) ** 2, 0);

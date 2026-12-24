@@ -1,5 +1,5 @@
 import type { StyleId } from "./engine";
-import type { PersonParams } from "./person-params";
+import { STARTING_PORTRAIT, type PersonParams } from "./person-params";
 
 interface Card {
   /** File name in public/ring. scripts/ring-cards.mjs renders them. */
@@ -15,16 +15,22 @@ interface Card {
   changes?: Partial<PersonParams>;
 }
 
-// The two People sit opposite each other, never side by side.
+function portraitCard(portrait: string, color: string, changes?: Partial<PersonParams>): Card {
+  return { id: portrait.toLowerCase(), style: "person", name: portrait, color, portrait, changes };
+}
+
+// Space portraits around the whole ring, including the gap from last to first.
 export const CARDS: Card[] = [
-  { id: "robin", style: "person", name: "People", color: "#f3cdbd", portrait: "Robin" },
+  portraitCard(STARTING_PORTRAIT, "#cce7df"),
   { id: "broski", style: "broski", name: "Gloss", color: "#2b1745" },
   { id: "visi", style: "visi", name: "Visi", color: "#05060f" },
+  portraitCard("Imani", "#f7d790"),
   { id: "lumi", style: "lumi", name: "Lumi", color: "#b5ebff", inside: true },
   { id: "clay", style: "clay", name: "Clay", color: "#f0e0cb" },
-  { id: "andre", style: "person", name: "People", color: "#eebb4d", portrait: "Andre", changes: { shirt: 2 } },
+  portraitCard("Andre", "#eebb4d", { shirt: 2 }),
   { id: "feelings", style: "feelings", name: "Feelings", color: "#e4f2a4" },
   { id: "sila", style: "sila", name: "Sila", color: "#060a13", still: true, inside: true },
+  portraitCard("Robin", "#f3cdbd"),
   { id: "visor", style: "visor", name: "Visor", color: "#d3d8df" },
   { id: "baymax", style: "baymax", name: "Baymax", color: "#ad1024" },
   { id: "2x", style: "2x", name: "2x", color: "#9db0c4" },
@@ -34,7 +40,7 @@ const SHEET: Record<number, [number, number, boolean?]> = {
   4: [0, 0], 5: [1, 0], 7: [2, 0], 8: [3, 0], 1: [0, 1], 11: [1, 1],
   0: [4, 2, true], 2: [5, 2, true], 3: [6, 2, true], 9: [4, 3, true], 10: [5, 3, true], 12: [6, 3, true],
 };
-const N = CARDS.length, ANGLE = 32, FRONT = 6, WIDE = 648, TALL = 864, VERSION = "?v=1";
+const N = CARDS.length, ANGLE = 32, FRONT = 6, WIDE = 648, TALL = 864, VERSION = "?v=2";
 
 interface Hooks {
   /** Rest the live scene while the ring covers it. */
@@ -417,7 +423,7 @@ function build() {
     if (style) {
       e.preventDefault();
       e.stopImmediatePropagation();
-      // Both portraits are People, so stay on the one in front.
+      // All portraits share the People button. Stay on the one in front.
       if (style !== CARDS[current].style || raf) {
         const nearest = CARDS.map((c, i) => c.style === style ? gap(i, pos) : N).reduce((a, b) => Math.abs(b) < Math.abs(a) ? b : a);
         go(pos + nearest);

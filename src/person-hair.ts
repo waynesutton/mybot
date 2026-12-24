@@ -2,7 +2,7 @@
 // curves to each morphed skull. Every ribbon retains its own root and UVs.
 type Point = number[];
 export type HairCard = (points: Point[], sides: Point[], widths: number[], seed: number, layer: number) => void;
-type PortraitCut = "cascade" | "pixie" | "tucked" | "lowpony";
+type PortraitCut = "cascade" | "pixie" | "tucked" | "lowpony" | "curtains";
 type Cut = "quiff" | "bob" | "blunt" | "sleek" | "silk" | "fringe" | "long" | "waves" | "shag" | "swept" | PortraitCut;
 const { sin, cos, PI } = Math;
 function ease(a: number, b: number, x: number): number {
@@ -63,7 +63,7 @@ export function looseHair(cut: Cut, skull: Float32Array, random: () => number, e
   const jitter = () => random() - 0.5;
   const shag = cut === "shag", swept = cut === "swept";
   const quiff = cut === "quiff";
-  const portrait = quiff || cut === "cascade" || cut === "pixie" || cut === "tucked" || cut === "lowpony";
+  const portrait = quiff || cut === "cascade" || cut === "pixie" || cut === "tucked" || cut === "lowpony" || cut === "curtains";
   const bob = cut === "bob" || shag || swept, wave = cut === "waves" || swept;
   // Sleek hair hangs under its own weight. Scale the combing rather than
   // skip it, so every cut still draws the same random sequence.
@@ -272,7 +272,7 @@ export function looseHair(cut: Cut, skull: Float32Array, random: () => number, e
       return a ? Math.max(start[6]-.16, a+(b-a)*(at-i)) : .5;
     });
   }
-  if (portrait) return portraitGuides(cut as PortraitCut, random, ribbon);
+  if (portrait) return portraitGuides(cut as PortraitCut, random, ribbon, volume);
 
   for (const sign of [-1,1]) {
     // Overlapping foundations follow the skull. In the outer layers, a
@@ -495,11 +495,13 @@ export function looseHair(cut: Cut, skull: Float32Array, random: () => number, e
 // hair on either side of that part, fanning over the temple then the nape.
 // Coordinates are distances in mm before fitting to the sculpt.
 function portraitGuides(cut: PortraitCut, random: () => number,
-  ribbon: (path: Point[], width: number, layer: number, angle: number, phase: number, pair: number, fringe?: boolean) => void) {
-  const pixie = cut === "pixie", pony = cut === "lowpony", loose = cut === "cascade";
+  ribbon: (path: Point[], width: number, layer: number, angle: number, phase: number, pair: number, fringe?: boolean) => void,
+  volume: number) {
+  const curtains = cut === "curtains", pixie = cut === "pixie" || curtains, pony = cut === "lowpony", loose = cut === "cascade";
+  const liftPart = ease(0, 100, volume);
   const jitter = () => random() - .5;
   for (const sign of [-1,1]) {
-    const part = (pixie ? -30 : loose ? 5 : pony ? 0 : 23) * sign;
+    const part = (curtains ? 12 : pixie ? -30 : loose ? 5 : pony ? 0 : 23) * sign;
     const rise = (pixie ? -8 : loose ? -5 : pony ? 0 : -4) * (part < 0 ? 1 : .32);
     const edge = [[part,99,89],[part*.78+16,99+rise*.4,89],[part*.42+42,91+rise,79],
       [57,74+rise*.69,68],[68,55+rise*.43,49],[74,34,27],[77,34,0],[73,24,-33]];
@@ -573,6 +575,15 @@ function portraitGuides(cut: PortraitCut, random: () => number,
             guide.push([sign*(66*l+47*s-2*r)/norm,y*.32,(-53*l-89*s-103*r)/norm],
               [sign*(58*l+36*s-2*r)/norm,y,(-62*l-79*s-83*r)/norm],
               [sign*(53*l+25*s-2*r)/norm,y-19,(-50*l-66*s-68*r)/norm]);
+            if (curtains) {
+              // Longer ends curl out behind the ears without touching the collar.
+              for (const [i,p] of guide.entries()) {
+                const fall = ease(6,10,i);
+                p[0] += sign*fall*(11+9*wave+7*liftPart)*(l+s);
+                p[1] += (liftPart*9-4)*sin(i*.45)-fall*(16+13*liftPart);
+                p[2] -= fall*(7+5*wave);
+              }
+            }
           } else if (pony) {
             guide.push([sign*(59*l+42*s-2*r)/norm,-6-12*l,(-69*l-92*s-99*r)/norm],
               [sign*(35*l+23*s),-32-3*l,-93+h*.8],[sign*(7+6*wave),-44,-99],
@@ -623,7 +634,27 @@ function portraitGuides(cut: PortraitCut, random: () => number,
       // Layer 1.3 marks fine translucent hairs, separate from silhouette wisps.
       ribbon(guide,i%3 ? .99+.46*jitter() : .49,1.3,sign,phase,i);
     }
-    if (pixie || loose) {
+    if (curtains) {
+      // Start on either side of the part. At low volume a few locks drop
+      // toward the brow. Lifting the roots combs those same tips back.
+      for (let g=0; g<18; g++) {
+        const phase = g*2.38+sign, wave = sin(phase);
+        for (let i=0; i<6; i++) {
+          const t = (g+(i+random())/6)/18, loose = 1-ease(.09,sign<0 ? .82 : .63,t);
+          const back = 1-loose*(1-liftPart), spread = 6*jitter();
+          const h = 4*wave+spread+liftPart*12, d = 3*jitter()+4*cos(phase);
+          const x = (n: number) => sign*(n+spread);
+          const guide = [[x(part+1),115+32*t,69-55*t],
+            [x(part+8),132+14*t+h,82-46*t+d],
+            [x(32+.7*part),120+21*t+h,99-39*t+d],
+            [x(42+.55*part+17*back),93+25*t+h,106-35*t-12*back+d],
+            [x(41+36*back),66+26*t+h,106-38*t-31*back+d],
+            [x(36+47*back+5*wave),47+20*t+.6*h,108-22*t-58*back+d],
+            [x(23+59*back+12*wave),37-17*back+17*t+11*wave+4*sign,108-14*t-101*back+d]];
+          ribbon(guide,i===5 ? .65 : 4.3+2*jitter(),i===5 ? 1.15 : .84,sign*(.37+.86*back),phase,i>>1,true);
+        }
+      }
+    } else if (pixie || loose) {
       // A lifted, asymmetrical forelock folds back above the ear. The
       // longest sweep tips across the forehead on the wide side of a part.
       const high = part < 0;

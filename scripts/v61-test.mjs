@@ -80,7 +80,7 @@ function fixtures() {
 // Adding a mood, action or portrait is fine. Losing one of these, or listing one twice, is a break.
 const MOODS="calm warm listening curious thinking unsure delighted startled angry cry deflated stern furious scream skeptical afraid bashful flirty smitten softSmile smirk amazed indignant".split(" ");
 const ACTIONS="smile nod angry winkRight blink doubleBlink tilt shake lookAround surprised think squint listen leanIn".split(" ");
-const PORTRAITS="Robin Mei Mina Darius Zuri Vera Romy Imani Nia Amara Zola Sylvie Nola June Theo Kofi Miles Leon Ezra Andre Malik Iris Tess Noa Simone Dev Mara Jade Ellis Sam Hana".split(" ");
+const PORTRAITS="Robin Mei Mina Darius Zuri Vera Romy Imani Nia Amara Zola Sylvie Nola June Theo Kofi Miles Leon Ezra Andre Malik Iris Tess Noa Simone Dev Mara Jade Ellis Sam Hana Sienna John".split(" ");
 // Each size gets its own server, tab and sent messages, so both can run at once.
 const serve=sent=>createServer(async (req,res)=>{
   try {
@@ -203,10 +203,10 @@ async function suite(phone){
     await outer("localStorage.clear(); app.src='"+(phone?"/?taptalk&legacyMic":"/?legacyMic")+"'");
     if(!await until("window.broskiLive && window.el && document.fonts.status==='loaded'")) throw Error("Studio not ready");
     await sleep(800);
-    await check("fresh visitor","broski.styleId==='feelings'");
-    await check("reselecting Feelings preserves the current mood and background",`(()=>{
+    await check("fresh visitor","broski.styleId==='person' && broskiPerson.wears('Iris')");
+    await check("reselecting People preserves the current mood and background",`(()=>{
       const mood=broski.selectedMood, bg=broski.bgOn;
-      el('styles').querySelector('[data-style=feelings]').click();
+      el('styles').querySelector('[data-style=person]').click();
       return broski.selectedMood===mood && broski.bgOn===bg && !vis('tray');
     })()`);
     await check("dock",`[...dock.children].filter(b=>b.offsetWidth).map(b=>b.id).join()==='lookbtn,${phone?"wheelbtn,actbtn,livemic,callbtn,morebtn":"wheelbtn,actbtn,livemic,callbtn,scopebtn,cambtn,gear"},dockhide'`);
@@ -238,7 +238,7 @@ async function suite(phone){
     })`);
     await shot(phone?"m1-rest":"d1-rest");
     await click("lookbtn");
-    await check("all styles at launch","styles.closest('#looktray') && styles.children.length===10 && [...styles.children,lookedit].every(b=>b.dataset.style==='alloy' ? !b.offsetParent : canTap(b))");
+    await check("all styles at launch","styles.closest('#looktray') && styles.children.length===11 && [...styles.children,lookedit].every(b=>b.dataset.style==='alloy' ? !b.offsetParent : canTap(b))");
     await check("finish names",`[['broski','Gloss'],['lumi','Lumi'],['visor','Visor'],['baymax','Baymax']].every(([id,name])=>{
       const button=styles.querySelector('[data-style='+id+']');
       return button.textContent===name && button.getAttribute('aria-label')===name;
@@ -320,7 +320,7 @@ async function suite(phone){
     await act("click('bgopt')"); await check("background options","document.body.classList.contains('bgo-open')");
     await act("click('bgswitch')");
     await check("turning Background off closes its options","!document.body.classList.contains('bgo-open') && !vis('bgpick')");
-    for (const style of ["broski","visi","lumi","person","clay","sila","alloy","visor","baymax","feelings"]){
+    for (const style of ["broski","visi","lumi","person","clay","sila","alloy","visor","baymax","2x","feelings"]){
       await act(`click("style-toggle");document.querySelector('[data-style="${style}"]').click();click("style-toggle")`,350);
       await check(style,`broski.styleId==='${style}'`);
       if(style==="visi"){
@@ -341,7 +341,7 @@ async function suite(phone){
         await check("featured portraits and moods",`(()=>{
           const visible=id=>[...el(id).children].filter(b=>!b.hidden).map(b=>b.textContent).join();
           const names=id=>[...el(id).children].map(b=>b.textContent.trim());
-          return visible('portrait-grid')==='Robin,Mei,Mina,Darius,Zuri' &&
+          return visible('portrait-grid')==='Iris,Robin,Mei,Mina,Darius' &&
             ['portrait-grid','portraits'].every(id=>listsAll(names(id),${JSON.stringify(PORTRAITS)}) &&
               !names(id).some(name=>['Inez','Cora'].includes(name))) &&
             names('portrait-grid').sort().join()===names('portraits').sort().join() &&

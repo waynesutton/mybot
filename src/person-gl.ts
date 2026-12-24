@@ -5,8 +5,9 @@
 import type { PersonParams } from "./person-params";
 import { hairMotion } from "./person-hair-motion";
 import { PARTS_GLSL } from "./parts";
-import { eyeHex, FRAMES, hairHex, HATC, HIGHLIGHT, LIPS, SHIRT, SKIN, TINTS } from "./person-params";
+import { eyeHex, FRAMES, hairHex, HATC, HIGHLIGHT, LIPS, shirtHex, SKIN, TINTS } from "./person-params";
 import * as G from "./person-geo";
+import { SHIRT_CUT, SHIRT_DETAIL } from "./person-shirt";
 
 const VS = `#version 300 es
 precision highp float;
@@ -51,6 +52,8 @@ uniform vec3 uBrowC;
 uniform vec4 uNose;                           // noseY, noseZ, noseW, noseS
 uniform vec4 uHairLine;                       // F, S, B, buzz on
 uniform vec3 uHair; uniform vec4 uHi;         // highlight colour, a on
+${SHIRT_CUT}
+${SHIRT_DETAIL}
 uniform vec3 uShirt; uniform vec3 uFrame; uniform vec4 uTintL; uniform float uMetal; uniform vec3 uHatC; uniform vec4 uBrim;   // baseball cap bill over the face: on, y where it meets the forehead, z, half width
 uniform vec4 uTint; uniform float uDim; uniform vec4 uOrb; uniform vec4 uRing; uniform float uRingA; uniform float uMask;
 
@@ -183,6 +186,8 @@ void main(){
     vec3 Nd = N;
     if (body) {
       float collar = -0.67 - 0.075 * max(0.0, 1.0 - pow(p.x / 0.2, 2.0)) * smoothstep(-0.02, 0.08, p.z);
+      vec3 chest=p*vec3(192.,-192.,192.)-vec3(0.,22.,0.);
+      collar=-(neckline(chest,-192.*collar-22.)+22.)/192.;
       float dC = p.y - collar;                       // >0 skin, <0 shirt
       float sm = fill(dC);
       shirt = sm > 0.5;
@@ -194,6 +199,7 @@ void main(){
       sh *= 0.985 + 0.03 * weave;
       // the shirt gets a little darker toward the rounded base, so the bust sits in the frame instead of ending in a cut
       sh *= 1.0 - 0.16 * smoothstep(-1.35, -1.8, p.y);
+      trimShirt(chest,max(.3,.64*max(fwidth(chest.x),fwidth(chest.y))),sh);
       alb = mix(skin, sh, sm);
       // the head shades the top of the neck
       ao *= mix(1.0, 0.55, smoothstep(-0.7, -0.42, p.y) * (1.0 - sm));
@@ -531,7 +537,7 @@ export class PersonRenderer {
   private put(k: string, mesh: G.PMesh | null): void { this.drop(k); this.m[k] = mesh ? this.upload(mesh) : null; }
   /** coarse = a lighter head mesh while a slider is being dragged; the full mesh follows 250 ms after the last change. */
   setParams(p: PersonParams, coarse = false): void {
-    if (p.hair >= 8) p = { ...p, hair: [4, 1, 7, 3, 3, 4, 2, 4, 5, 6, 4, 4, 4, 7, 7, 7, 7, 7, 7, 6, 7, 7, 1, 1, 7, 4, 4, 1, 4, 4][p.hair - 8] ?? 2 };   // Match the closest cut on the fallback mesh.
+    if (p.hair >= 8 && p.hair !== 40) p = { ...p, hair: [4, 1, 7, 3, 3, 4, 2, 4, 5, 6, 4, 4, 4, 7, 7, 7, 7, 7, 7, 6, 7, 7, 1, 1, 7, 4, 4, 1, 4, 4][p.hair - 8] ?? 2 };   // Match the closest cut on the fallback mesh.
     this.p = { ...p };
     const shapeSig = SHAPE_KEYS.map((k) => p[k]).join(",");
     const t0 = performance.now();
@@ -594,7 +600,8 @@ export class PersonRenderer {
     const lip = LIPS[p.lipColor]; const lc = lip ? hexRgb(lip) : [0, 0, 0]; this.v4("uLip", lc[0], lc[1], lc[2], lip ? p.lipCoverage / 100 : 0);
     this.f("uLipGloss", p.lipGloss / 100);
     this.v3("uEyeC", hexRgb(eyeHex(p)));
-    this.v3("uShirt", hexRgb(SHIRT[p.shirt])); this.v3("uFrame", hexRgb(FRAMES[p.frame])); this.f("uMetal", p.frame === 2 || p.frame === 3 ? 1 : 0);
+    this.gl.uniform2f(this.l("uOutfit"), p.shirtStyle, p.zip/100);
+    this.v3("uShirt", hexRgb(shirtHex(p))); this.v3("uFrame", hexRgb(FRAMES[p.frame])); this.f("uMetal", p.frame === 2 || p.frame === 3 ? 1 : 0);
     const tint = hexRgb(TINTS[p.tint]);
     const tA = p.tint === 0 ? 0.028 : p.glasses === 4 ? 0.94 : 0.42;
     this.v4("uTintL", tint[0], tint[1], tint[2], tA);
