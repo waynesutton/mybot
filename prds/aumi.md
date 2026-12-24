@@ -29,3 +29,9 @@ All 194 Aumi checks passed at 390 and 1280 pixels. They cover 23 moods, 18 share
 2026-12-24 23:19 UTC
 
 Keep the 23 mood IDs and the features on mybot.wtf at release fd0c7d9c. Only Aumi and its integration ship in this change. The ten extra moods, wider tracking, People age changes and planned removals stay separate.
+
+## Release
+
+2026-12-24 23:23 UTC
+
+[Aumi](https://mybot.wtf/?style=aumi) went live in static release `743a45ad` from commit `0adeef3` after the backend accepted the new style. The editor kept all 23 mood IDs in order. The 194 Aumi checks passed on both the release build and the live site at browser widths of 390 and 1280 pixels. The release build passed 385 homepage checks across five sizes. All 20 changed files matched on mybot.wtf and the Convex origin.

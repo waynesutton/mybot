@@ -5,7 +5,7 @@
 ## In Progress
 
 ## Completed
-- [x] 2026-12-24 22:02 UTC Added [Aumi](prds/aumi.md) to Pick and the homepage locally. All 194 Aumi checks and 355 homepage checks passed. Iris still opens the 14 cards. Aumi supports every mood, 18 shared gestures and three breathing levels.
+- [x] 2026-12-24 23:23 UTC Released [Aumi](prds/aumi.md) in Pick and third among 14 homepage cards on mybot.wtf. Static release `743a45ad` from `0adeef3` kept all 23 moods. All 194 live checks passed and both domains matched all 20 changed files.
 - [x] 2026-12-24 Released Auto, Mouth in Edit → Look, Stubble in Hair → Facial hair, the Customize button and the open-once editor in static release `fd0c7d9c` from `6314f68`. All 63 assets matched the tested build. Talk, a call and both editor changes passed on mybot.wtf. See [Auto](prds/auto-moves.md).
 - [x] 2026-12-24 21:26 UTC Released [John and shirt styles](prds/people-john.md) with the [Iris homepage](prds/homepage-portraits.md) on mybot.wtf. Static release `3a75831d` from `b58c387` matched all 21 changed files on both domains. Verified all three John links and a custom zip-up on the live site.
 - [x] 2026-12-24 20:13 UTC Added [John and shirt styles](prds/people-john.md) locally. Checked both pickers, all three ages and saved outfits at 390 and 1280 pixels. All 34 earlier portraits kept their original shirt in older links. All 391 WebGL comparisons passed.
