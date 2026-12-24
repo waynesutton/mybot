@@ -5,6 +5,7 @@
 ## In Progress
 
 ## Completed
+- [x] 2026-12-24 17:48 UTC Added [Cards to Pick](prds/homepage-ring.md#open-the-cards-again), which opens the homepage ring again without the film, and deployed static release `a542e54c`. All 310 ring checks passed at five sizes, and opening the cards three times worked in Safari on Apple’s iPhone simulator. Verified 85 of 86 files. The home screen icon is still an old cached copy. Not yet tried on a real phone.
 - [x] 2026-12-24 Added [Amazed, Indignant, Puff cheeks and a fuller People wink](prds/people-expressions.md). Expression, Pucker, smile, mood, speech, lip, ring and embed tests passed.
 - [x] 2026-12-24 09:46 UTC Released the [homepage ring](prds/homepage-ring.md) to mybot.wtf in static release `8826bc2f`. All 230 ring checks and 107 film checks passed, and swipe and tap worked in Safari on Apple’s iPhone simulator. Verified 85 of 86 files. The home screen icon is still an old cached copy. Not yet tried on a real phone.
 - [x] 2026-12-24 09:35 UTC Added [Pucker](prds/people-pucker.md) to Act for People. Pucker, speech, Copy face, lip, smile shape, embed, call, tap and all 116 setting tests passed.
