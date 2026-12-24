@@ -48,7 +48,8 @@ async function test(look, ranges) {
   const context = {lipCoverage:{lipColor:11},lipFinish:{lipColor:11},frame:{glasses:2}, tint:{glasses:2}, hatColor:{hat:1}, hatTurn:{hat:1},
     beardLength:{beard:3}, beardCurl:{beard:3}, beardFullness:{beard:3}, beardColor:{beard:3}, hairColor:{hair:2}, highlight:{hair:2},
     hairVolume:{hair:22}, curlSize:{hair:22}, lineUp:{hair:31}, fade:{hair:31}, hairPart:{hair:22}, edges:{hair:27}, hairShine:{hair:22}, hairRoots:{hair:22,hairColor:7},
-    hairRed:{hair:22,hairColor:32}, hairGreen:{hair:22,hairColor:32}, hairBlue:{hair:22,hairColor:32}};
+    hairRed:{hair:22,hairColor:32}, hairGreen:{hair:22,hairColor:32}, hairBlue:{hair:22,hairColor:32},
+    eyeRed:{eyeColor:10}, eyeGreen:{eyeColor:10}, eyeBlue:{eyeColor:10}};
   const tongue = ["tongueLength","tongueWidth","tongueTip","tongueColor","mouthShine"];
   const smiling = ["smileWidth","smileCurve","teethSize","teethShape","teethEven","teeth","teethLength","teethGap","gums","lowerTeeth"];
   // These read best on lips at rest.
@@ -149,6 +150,16 @@ async function test(look, ranges) {
       expect(!editor.querySelector('[data-key="hairColor"] [aria-checked=true]'),"custom color should clear the swatches");
       seen.push(...ranges.map(r=>r[0]).filter(k=>mix.includes(k)));
     }
+    const eyeMix = ["eyeRed","eyeGreen","eyeBlue"];
+    if (keys.includes("eyeColor") && ranges.some(r=>eyeMix.includes(r[0]))) {
+      ui.set({...base,eyeColor:0});
+      const input = editor.querySelector(".pc-custom input");
+      input.value = "#3a7bd5";
+      input.dispatchEvent(new win.Event("change"));
+      const got = scene.getPerson();
+      expect(got.eyeColor===10 && got.eyeRed===58 && got.eyeGreen===123 && got.eyeBlue===213,"custom eye color");
+      seen.push(...ranges.map(r=>r[0]).filter(k=>eyeMix.includes(k)));
+    }
     for (const key of keys) {
       const range = ranges.find(r=>r[0]===key);
       if (!range) continue;
@@ -163,13 +174,16 @@ async function test(look, ranges) {
       ui.set({...base,...context[key]});
       expect(!row().hidden && !row().querySelector(":disabled"),key+" disabled with its feature");
       for (const value of values(lo,hi)) {
-        if (key==="hairColor" && value===32) continue;   // the custom color above
+        if ((key==="hairColor" && value===32) || (key==="eyeColor" && value===10)) continue;   // the custom colors above
         const slider = row().querySelector("input");
         if (slider) {
           slider.value = value;
           slider.dispatchEvent(new win.Event("input"));
         } else {
-          row().querySelector('[data-v="'+value+'"]').click();
+          const swatch = () => row().querySelector('[data-v="'+value+'"]');
+          // A long palette shows one family at a time.
+          for (const family of row().querySelectorAll(".pc-tones button")) { if (swatch()) break; family.click(); }
+          swatch().click();
           expect(row().querySelector('[aria-checked=true]')?.dataset.v===String(value),key+" selection "+value);
         }
         expect(ui.get()[key]===value && scene.getPerson()[key]===value,key+" assignment "+value);

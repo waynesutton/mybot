@@ -166,6 +166,8 @@ export function initVisi(scene: BroskiScene, panel: HTMLElement, takeFaceControl
     renderer.destroy();
     store = next;
     renderer = mount(scene.canvas, store);
+    watchOutline();
+    scene.onChange?.();   // a call sends the new colours on
   }
   section("Speech accents", "Preview a silent gesture. This does not change your voice or how Visi moves in Talk.");
   const accents = group!;
@@ -278,11 +280,13 @@ export function initVisi(scene: BroskiScene, panel: HTMLElement, takeFaceControl
     store.feel(point);
   });
   // A new character has a new outline, so Duo view's Auto has to measure it again.
+  // A call sends it on as well.
   let outline = "";
-  store.subscribe(() => {
+  function watchOutline() { store.subscribe(() => {
     const { head, body, form, spikiness } = store.state, now = [head, body, form, spikiness].join();
-    if (now !== outline) { outline = now; scene.duo?.refit(); }
-  });
+    if (now !== outline) { outline = now; scene.duo?.refit(); scene.onChange?.(); }
+  }); }
+  watchOutline();
   scene.visi = (width, height, level, mouth, pose, projection) => {
     const a = scene.assist;
     const current = scene.isTalking() ? "speaking" : a === "listening" || a === "thinking" ? a :

@@ -1,18 +1,21 @@
 // Run with a local Vite port. Lip styles, natural shades, lipstick, facial hair, the resting gap and older links.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { BARE_LIPS, BARE_LIP_NAMES, LIPS, LIP_FINISHES, LIP_LOOKS, LIP_NAMES, P_KEYS, decodePerson, defaultPerson, encodePerson, pMax, portraits } from "../src/person-params.ts";
+import { BARE_LIPS, BARE_LIP_NAMES, LIPS, LIP_FINISHES, LIP_LOOKS, LIP_NAMES, LIP_TONES, P_KEYS, decodePerson, defaultPerson, encodePerson, pMax, portraits } from "../src/person-params.ts";
 
 // A link saved before the lip controls stops after Lower teeth.
 // The natural shades and the facial hair settings came later still.
 const saved = { ...defaultPerson(), ...portraits.Andre };
-for (const first of ["lipTwoTone", "lipNatural"]) {
+for (const first of ["lipTwoTone", "lipNatural", "eyeRed"]) {
   const before = P_KEYS.indexOf(first);
   const old = decodePerson(btoa(atob(encodePerson(saved).replace(/-/g, "+").replace(/_/g, "/")).slice(0, 1 + before)));
   for (const [i, k] of P_KEYS.entries()) assert.equal(old[k], i < before ? saved[k] : defaultPerson()[k], k + " in an older link");
 }
 assert.equal(BARE_LIPS.length, BARE_LIP_NAMES.length);
 assert.equal(BARE_LIPS.length - 1, pMax("lipNatural"));
+assert.equal(new Set(BARE_LIP_NAMES).size, BARE_LIP_NAMES.length);
+// Every shade has a family, or nobody could pick it.
+assert.deepEqual([...new Set(LIP_TONES.flatMap(t => t.shades))].sort((a, b) => a - b), BARE_LIPS.slice(1).map((_, i) => i + 1));
 assert.equal(LIPS.length, LIP_NAMES.length);
 assert.equal(new Set(LIP_NAMES).size, LIP_NAMES.length);
 const lipKeys = Object.keys(LIP_LOOKS.Natural).sort();
@@ -40,18 +43,41 @@ async function verify(width) {
       check(ui.get().lipColor === lipstick, b.textContent + " keeps the lipstick");
       check(+q("[data-key=upperLip] input").value === ui.get().upperLip, b.textContent + " moves the sliders");
     }
-    const shades = [...w.document.querySelectorAll("[data-key=lipNatural] button")];
-    for (const b of shades) {
-      check(b.offsetHeight >= 44 || b.offsetWidth >= 40, b.title + " fits");
-      b.click();
-      check(ui.get().lipNatural === +b.dataset.v && b.ariaChecked === "true", b.title + " selected");
-      check(ui.get().lipColor === lipstick, b.title + " keeps the lipstick");
-      check(q("[data-key=lipNatural] output").textContent === b.title, b.title + " named");
-      check(!+b.dataset.v || b.querySelector("i"), b.title + " shows both shades");
+    const seen = new Set();
+    for (const [skin, tone] of [[1, 0], [5, 1], [10, 2]]) {
+      ui.set({ skin, lipNatural: 0 });
+      check(q(".pc-tones").children[tone].ariaPressed === "true", "opens on the shades for skin " + skin);
     }
+    for (const t of [0, 1, 2]) {
+      const chip = q(".pc-tones").children[t];
+      chip.click();
+      check(chip.ariaPressed === "true" && chip.offsetHeight >= 44 && chip.scrollWidth <= chip.clientWidth + 1, chip.textContent + " fits");
+      for (const b of w.document.querySelectorAll("[data-key=lipNatural] .pc-sw button")) {
+        check(b.offsetHeight >= 44 || b.offsetWidth >= 40, b.title + " fits");
+        b.click();
+        seen.add(b.dataset.v);
+        check(ui.get().lipNatural === +b.dataset.v && b.ariaChecked === "true", b.title + " selected");
+        check(ui.get().lipColor === lipstick, b.title + " keeps the lipstick");
+        check(q("[data-key=lipNatural] .pc-lab output").textContent === b.title, b.title + " named");
+        check(!+b.dataset.v || b.querySelector("i"), b.title + " shows both shades");
+      }
+    }
+    ui.set({ skin: 1, lipNatural: 1 });
+    check(q('[data-key=lipNatural] [data-v="1"]')?.ariaChecked === "true", "a saved shade shows on any skin");
+    // Mix an eye color, then go back to a named one.
+    ui.tab("eyes");
+    const eye = q(".pc-custom input");
+    eye.value = "#ff2da0"; eye.dispatchEvent(new w.Event("input")); eye.dispatchEvent(new w.Event("change"));
+    const got = ui.get();
+    check(got.eyeColor === 10 && got.eyeRed === 255 && got.eyeGreen === 45 && got.eyeBlue === 160, "custom eye color");
+    check(!q("[data-key=eyeColor] [aria-checked=true]") && q("[data-key=eyeColor] output").textContent === "Custom", "custom eye clears the swatches");
+    check(q(".pc-custom").scrollWidth <= q(".pc-custom").clientWidth + 1, "custom eye row fits");
+    q('[data-key=eyeColor] [data-v="4"]').click();
+    check(ui.get().eyeColor === 4 && eye.value === "#4f7d3a" && !q(".pc-custom.on"), "back to Green");
+    ui.tab("mouth"); await wait(100);
     const slider = q("[data-key=lipPads] input");
     slider.value = 3; slider.dispatchEvent(new w.Event("input"));
-    check(!looks.some(b => b.ariaPressed === "true"), "a moved slider clears the style");
+    check(![...w.document.querySelectorAll("[data-look]")].some(b => b.ariaPressed === "true"), "a moved slider clears the style");
     q('[data-key=lipColor] [data-v="0"]').click();
     check(q("[data-key=lipFinish] button").disabled && !q("[data-key=lipLiner] input").disabled, "bare lips keep the liner");
     q('[data-key=lipColor] [data-v="23"]').click();
@@ -87,16 +113,16 @@ async function verify(width) {
     scene.setTracking({ yaw: 0, pitch: 0, roll: 0, blinkL: 0, blinkR: 0, jaw: 0 }); scene.setRawFace({ jawOpen: 0 });
     check(pose(3).jawOpen < .02, "Copy face can close them");
     check(!scene.gl.getError(), "WebGL");
-    return looks.length + shades.length;
+    return looks.length + seen.size;
   } finally {
     frame.remove();
     for (const [k, v] of saved) if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v);
   }
 }
 const bear = (...args) => execFileSync("browserbear", [...args, "--profile", "agent"], { encoding: "utf8", timeout: 60000 }).trim();
-for (const width of [320, 390, 1280]) {
+for (const width of process.argv[3] ? [+process.argv[3]] : [320, 390, 1280]) {
   const tab = bear("open", "http://127.0.0.1:" + Number(process.argv[2] || 5391) + "/visi-license.txt", "--id");
   try { assert.equal(+bear("eval", tab, `(${verify})(${width})`), Object.keys(LIP_LOOKS).length + BARE_LIPS.length); }
   finally { bear("close", tab); }
 }
-console.log(`${Object.keys(LIP_LOOKS).length} lip styles, ${BARE_LIPS.length - 1} natural shades, ${LIPS.length - 1} lipsticks, ${LIP_FINISHES.length} finishes, the resting gap and older links passed at 320, 390 and 1280 px`);
+console.log(`${Object.keys(LIP_LOOKS).length} lip styles, ${BARE_LIPS.length - 1} natural shades, ${LIPS.length - 1} lipsticks, ${LIP_FINISHES.length} finishes, the resting gap and older links passed at ${process.argv[3] ?? "320, 390 and 1280"} px`);

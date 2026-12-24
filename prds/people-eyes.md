@@ -39,3 +39,9 @@ Pupil, White of the eye, Eye shine, Lash length, Lash fullness, Lash curl and Ma
 ## Release
 
 2026-12-22 07:44 UTC. Live in static release `8dd9cb73-e63a-4ac6-bf3d-ea63b0d12a34`. It adds the eye work to `b5e95d12`. All 67 files plus `/` and `/admin` matched the build. The portrait sheet moved to `?v=26` so returning visitors get the new eyes in Pick.
+
+## Custom eye color (2026-12-24)
+
+**Eyes → Custom color** opens the browser's own color picker, like the one for hair. The color is saved with the look and travels in links, embeds and calls. `eyeRed`, `eyeGreen` and `eyeBlue` are at the end of `P_DEFS`, and `eyeColor` 10 means custom, so older links still open.
+
+The iris shader mutes a color slightly, as it does for the ten named ones, so fibres and depth stay visible.

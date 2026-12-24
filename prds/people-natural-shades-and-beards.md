@@ -47,6 +47,14 @@ At 1,400 px on Wayne's Mac, a bearded portrait takes about 5 ms a frame, the sam
 - Wayne confirmed the shades and beard sliders look right and move smoothly on his iPhone on 2026-12-23.
 - Not checked in Copy face with a live camera.
 
+## More shades and a skin tone switch (2026-12-24)
+
+Wayne asked for more natural shades, sorted so people see the ones that suit their skin. There are now 30, up from 11. **Light skin**, **Medium skin** and **Deep skin** show one family at a time, and a few shades appear in two. The list opens on the shade in use, or on the family for the portrait's skin. Nothing is locked: any shade works on any skin.
+
+Shuffle now gives lighter skin a natural shade some of the time. The first 11 shades keep their numbers, so saved looks do not change.
+
+`node scripts/people-lips-closeup.mjs <port> /tmp/out light-soft-rose medium-sienna deep-umber` renders a shade on the skin it is meant for.
+
 ## Release
 
 Live since 2026-12-24 01:15 UTC in static release `30eecbc0`, from commit `212d516` on GitHub main. All 67 files matched the build on the server. On mybot.wtf the home screen icon is still an older cached copy, as before this release. The lips and embed tests pass on the live site.

@@ -21,7 +21,7 @@ import { CARD_FS, CARD_VS, COIL_FS, COIL_VS, CORE_FS, CORE_VS, CROP_FS, CROP_VS 
 import { PAINT_FS, PAINT_VS, paintCurls } from "./person-curl-paint";
 import { NOISE, SKIN_VS, SKIN_FS, HAIR_VS, HAIR_FS, EYE_VS, EYE_FS } from "./person-real-shaders";
 import type { PersonParams } from "./person-params";
-import { BARE_LIPS, SKIN, EYES, FADED, HAIR_KEYS, HAIR_USES, hairHex, LINED, SHIRT, LIPS, HIGHLIGHT, SILVER_HIGHLIGHT } from "./person-params";
+import { BARE_LIPS, SKIN, eyeHex, FADED, HAIR_KEYS, HAIR_USES, hairHex, LINED, SHIRT, LIPS, HIGHLIGHT, SILVER_HIGHLIGHT } from "./person-params";
 import type { PersonFrame } from "./person-gl";
 import { lensFront } from "./person-geo";
 
@@ -1170,7 +1170,7 @@ function buildCards(p: PersonParams) {
       gl.depthMask(true);
     }
     const eye = F.alloy ? (pOptic ??= prog(EYE_VS, EYE_FS)) : pEye;
-    gl.useProgram(eye.p); common(eye); gl.uniform1f(eye.u("uCry"), F.cryTime ?? 0); gl.uniform3fv(eye.u("uIris"), hexLin(EYES[p.eyeColor] ?? EYES[0])); gl.uniform1f(eye.u("uIrisS"), 1 + 0.2 * sgn(p.iris));
+    gl.useProgram(eye.p); common(eye); gl.uniform1f(eye.u("uCry"), F.cryTime ?? 0); gl.uniform3fv(eye.u("uIris"), hexLin(eyeHex(p))); gl.uniform1f(eye.u("uIrisS"), 1 + 0.2 * sgn(p.iris));
     lidEdges(eye);
     gl.uniform3f(eye.u("uLook"), .37 * (.62 + .76 * p.pupil / 100), p.eyeWhite / 100, p.eyeShine / 100);
     gl.bindVertexArray(eyeVao);

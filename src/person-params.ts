@@ -4,7 +4,7 @@ export const currentPersonKey = "broski-person";
 export const P_DEFS = [
   ["skin", 11, 4], ["under", 100, 55], ["blush", 100, 35], ["freckles", 100, 0],
   ["head", 100, 50], ["width", 100, 50], ["length", 100, 50], ["jaw", 100, 45], ["chin", 100, 50], ["cheeks", 100, 55], ["ears", 100, 50], ["stylize", 100, 60],
-  ["eyeColor", 9, 0], ["eyeSize", 100, 50], ["eyeSpacing", 100, 50], ["iris", 100, 50], ["eyeShape", 2, 0],
+  ["eyeColor", 10, 0], ["eyeSize", 100, 50], ["eyeSpacing", 100, 50], ["iris", 100, 50], ["eyeShape", 2, 0],
   ["brow", 5, 1], ["browColor", 32, 0], ["browThick", 100, 50], ["browHeight", 100, 50],
   ["noseSize", 100, 45], ["noseWidth", 100, 50], ["mouthWidth", 100, 50], ["lips", 100, 50], ["lipColor", 23, 0],
   ["hair", 38, 2], ["hairColor", 32, 2], ["highlight", 10, 0],
@@ -30,10 +30,11 @@ export const P_DEFS = [
   ["teeth", 3, 0], ["teethLength", 100, 50], ["teethGap", 100, 0], ["gums", 100, 35], ["lowerTeeth", 100, 50],
   ["lipTwoTone", 100, 40], ["lipWarmth", 100, 50], ["lipPads", 100, 50], ["lipBorder", 100, 35], ["lipSides", 100, 50],
   ["philtrum", 100, 45], ["lipsApart", 100, 0], ["lipLiner", 100, 0], ["lipFinish", 4, 0],
-  ["lipNatural", 11, 0], ["beardCurl", 100, 45], ["beardFullness", 100, 60],
+  ["lipNatural", 30, 0], ["beardCurl", 100, 45], ["beardFullness", 100, 60],
   ["hairVolume", 100, 50], ["curlSize", 100, 50], ["lineUp", 100, 70], ["fade", 100, 50], ["hairPart", 3, 0], ["edges", 100, 0],
   ["hairShine", 100, 50], ["hairRoots", 100, 0], ["beardColor", 32, 0], ["hairRed", 255, 96], ["hairGreen", 255, 32], ["hairBlue", 255, 48],
   ["earrings", 4, 0],
+  ["eyeRed", 255, 63], ["eyeGreen", 255, 125], ["eyeBlue", 255, 122],
 ] as const;
 export type PKey = (typeof P_DEFS)[number][0];
 export type PersonParams = Record<PKey, number>;
@@ -55,6 +56,8 @@ export function encodePerson(p: PersonParams): string {
   return btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 export function decodePerson(s: string): PersonParams | null {
+  // Room to add settings. A tighter cap once dropped People from calls and embeds as the code grew.
+  if (s.length > 1024) return null;
   try {
     const raw = atob(s.replace(/-/g, "+").replace(/_/g, "/"));
     if (raw.length < 2 || raw.charCodeAt(0) !== 1) return null;
@@ -68,7 +71,7 @@ export function randomPerson(rnd: () => number = Math.random): PersonParams {
   const r = (k: PKey, lo = 0, hi = MAX[k]): void => { o[k] = Math.round(lo + rnd() * (hi - lo)); };
   r("skin"); r("under", 20, 80); r("blush", 10, 70); o.freckles = rnd() < 0.35 ? Math.round(30 + rnd() * 60) : 0;
   for (const k of ["head", "width", "length", "jaw", "chin", "cheeks", "ears", "eyeSize", "eyeSpacing", "iris", "browThick", "browHeight", "noseSize", "noseWidth", "mouthWidth", "lips", "shoulders"] as PKey[]) r(k, 20, 80);
-  r("stylize", 35, 90); r("eyeColor"); r("eyeShape"); r("brow"); o.browColor = 0; o.lipColor = rnd() < 0.45 ? 0 : 1 + Math.floor(rnd() * MAX.lipColor);
+  r("stylize", 35, 90); r("eyeColor", 0, EYES.length - 1); r("eyeShape"); r("brow"); o.browColor = 0; o.lipColor = rnd() < 0.45 ? 0 : 1 + Math.floor(rnd() * MAX.lipColor);
   // Coily cuts, braids and locs come up most on deeper skin, and on anyone sometimes.
   const pick = (list: number[]) => list[Math.floor(rnd() * list.length)];
   o.hair = rnd() < 0.15 + 0.065 * o.skin ? pick(TEXTURED) : pick(OTHER_CUTS);
@@ -100,6 +103,8 @@ export function randomPerson(rnd: () => number = Math.random): PersonParams {
   r("age", MIN_AGE, 95); r("shirt");
   if (o.age > 75 && rnd() < 0.6) o.hairColor = 9;
   o.earrings = rnd() < 0.3 ? 1 + Math.floor(rnd() * 4) : 0;
+  // Last, so the rest of a seeded look stays the same.
+  if (o.skin < 6 && rnd() < 0.4) o.lipNatural = pick(LIP_TONES[lipToneFor(o.skin)].shades);
   return o;
 }
 
@@ -108,6 +113,12 @@ export const SKIN = ["#f7dccb", "#f2c9ac", "#e9b793", "#dfa57f", "#d39566", "#c1
 export const SKIN_NAMES = ["Porcelain", "Fair", "Light", "Beige", "Golden", "Tan", "Olive", "Caramel", "Bronze", "Brown", "Deep", "Ebony"];
 export const EYES = ["#6b3e1f", "#3b2314", "#8a6a2e", "#b27a1f", "#4f7d3a", "#2f7f7a", "#3f74c4", "#7fb0e6", "#7f8a94", "#7a5aa8"];
 export const EYE_NAMES = ["Brown", "Dark brown", "Hazel", "Amber", "Green", "Teal", "Blue", "Light blue", "Grey", "Violet"];
+/** One past the palette, like CUSTOM_HAIR. */
+export const CUSTOM_EYE = EYES.length;
+const mixed = (...rgb: number[]) => "#" + rgb.map(v => v.toString(16).padStart(2, "0")).join("");
+export function eyeHex(p: Pick<PersonParams, "eyeColor" | "eyeRed" | "eyeGreen" | "eyeBlue">): string {
+  return p.eyeColor === CUSTOM_EYE ? mixed(p.eyeRed, p.eyeGreen, p.eyeBlue) : EYES[p.eyeColor] ?? EYES[0];
+}
 // Append only: saved looks store the position.
 export const HAIR = ["#1d1714", "#3b2619", "#5e3a22", "#8a5a34", "#8e3b1f", "#c0562a", "#d4935a", "#e0b86a", "#efe2c4", "#b8b4ae",
   "#0c0b0d", "#2a211d", "#392316", "#4a2a1b", "#6b3a22", "#a06a3a", "#7a4a24", "#b9813f", "#d3b593", "#9c3a18", "#6e2a40", "#3f1420",
@@ -119,7 +130,7 @@ export const HAIR_NAMES = ["Black", "Dark brown", "Brown", "Light brown", "Aubur
 export const CUSTOM_HAIR = HAIR.length;
 export function hairHex(p: Pick<PersonParams, "hairColor" | "hairRed" | "hairGreen" | "hairBlue">, index = p.hairColor): string {
   if (index !== CUSTOM_HAIR) return HAIR[index] ?? HAIR[2];
-  return "#" + [p.hairRed, p.hairGreen, p.hairBlue].map(v => v.toString(16).padStart(2, "0")).join("");
+  return mixed(p.hairRed, p.hairGreen, p.hairBlue);
 }
 export const HIGHLIGHT = ["", "#f0c878", "#d0703a", "#f2ead8", "#ff7aa8", "#b48cff", "#5c9cff", "#3cc8b4", "#e0403a", "#d8d8dc", "#c08850"];
 export const HIGHLIGHT_NAMES = ["None", "Honey", "Copper", "Platinum", "Pink", "Lilac", "Blue", "Teal", "Red", "Silver", "Caramel"];
@@ -132,8 +143,22 @@ export const LIP_NAMES = ["Natural", "Rose", "Berry", "Coral", "Nude", "Red", "P
 /** Bare lips as [upper, lower]. The upper lip carries more pigment and the pink sits inside the lower one. */
 export const BARE_LIPS: [string, string][] = [["", ""],
   ["#3d2721", "#5f3c34"], ["#4a2f29", "#7b4c43"], ["#4a2e35", "#80505a"], ["#5b382a", "#9c6250"], ["#5c4037", "#b07a6c"], ["#644a42", "#cb9088"],
-  ["#644543", "#a87271"], ["#6d4a3d", "#ad6d5e"], ["#7d5340", "#ad7860"], ["#94644e", "#c58d78"], ["#a5786a", "#d3a096"]];
-export const BARE_LIP_NAMES = ["Match skin", "Espresso", "Mahogany", "Fig", "Chestnut", "Cocoa", "Cocoa and pink", "Mauve brown", "Clay", "Caramel", "Toffee", "Almond"];
+  ["#644543", "#a87271"], ["#6d4a3d", "#ad6d5e"], ["#7d5340", "#ad7860"], ["#94644e", "#c58d78"], ["#a5786a", "#d3a096"],
+  ["#cd9a94", "#d49c97"], ["#b97f7a", "#c5847f"], ["#ab7a77", "#b98581"], ["#c3957f", "#cd9a85"], ["#b58d79", "#c09380"], ["#97706a", "#a97971"], ["#a07a7e", "#ad858a"], ["#b0706a", "#c27f78"],
+  ["#a0685a", "#bf8676"], ["#96594f", "#b4766b"], ["#a57a62", "#b88a70"], ["#86605f", "#9c7170"], ["#8a5240", "#ab7259"],
+  ["#33201d", "#54332e"], ["#38262a", "#5b3d43"], ["#523026", "#865040"], ["#533433", "#9c5f5f"], ["#43302f", "#6a4a4b"], ["#4a302b", "#b87a76"]];
+export const BARE_LIP_NAMES = ["Match skin", "Espresso", "Mahogany", "Fig", "Chestnut", "Cocoa", "Cocoa and pink", "Mauve brown", "Clay", "Caramel", "Toffee", "Almond",
+  "Ballet pink", "Soft rose", "Dusty pink", "Peach beige", "Warm beige", "Rosy brown", "Cool mauve", "Flushed",
+  "Honey rose", "Warm rose", "Golden beige", "Dusk mauve", "Sienna",
+  "Cacao", "Black fig", "Umber", "Rose umber", "Raisin", "Deep and pink"];
+const lips = (...names: string[]) => names.map(name => BARE_LIP_NAMES.indexOf(name));
+/** The natural shades by the skin they suit, lightest first. A few suit two. Any shade still works on any skin. */
+export const LIP_TONES = [
+  { label: "Light skin", shades: lips("Ballet pink", "Soft rose", "Peach beige", "Warm beige", "Almond", "Dusty pink", "Cool mauve", "Flushed", "Rosy brown") },
+  { label: "Medium skin", shades: lips("Golden beige", "Almond", "Honey rose", "Toffee", "Warm rose", "Caramel", "Dusk mauve", "Sienna", "Clay", "Mauve brown", "Cocoa") },
+  { label: "Deep skin", shades: lips("Clay", "Mauve brown", "Cocoa and pink", "Cocoa", "Chestnut", "Deep and pink", "Rose umber", "Umber", "Mahogany", "Fig", "Raisin", "Espresso", "Black fig", "Cacao") },
+];
+export const lipToneFor = (skin: number): number => skin < 4 ? 0 : skin < 7 ? 1 : 2;
 export const LIP_FINISHES = ["Satin", "Matte", "Metallic", "Vinyl", "Ombré"];
 /** Starting points for the lip sliders. They leave the lipstick, the mouth width and the resting gap alone. */
 export const LIP_LOOKS: Record<string, Partial<PersonParams>> = {

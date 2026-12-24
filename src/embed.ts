@@ -8,7 +8,7 @@ async function render(scene: AvatarScene): Promise<void> {
   scene.setStyle(sharedStyle(params.get("style")) ?? "feelings");
   if (scene.styleId === "person") {
     const code = new URLSearchParams(location.hash.slice(1)).get("p");
-    const person = code && code.length <= 128 ? decodePerson(code) : null;
+    const person = code ? decodePerson(code) : null;
     if (person) scene.setPerson(person);
   }
   applyLook(scene, params);

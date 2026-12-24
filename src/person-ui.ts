@@ -7,11 +7,15 @@ import { toast } from "./modes";
 import * as P from "./person-params";
 import type { PKey, PersonParams } from "./person-params";
 
+/** A palette with one extra place for a color of your own, saved as red, green and blue. */
+type Mix = { k: PKey; at: number; rgb: [PKey, PKey, PKey]; hex: (p: PersonParams) => string };
+const HAIR_MIX: Mix = { k: "hairColor", at: P.CUSTOM_HAIR, rgb: ["hairRed", "hairGreen", "hairBlue"], hex: p => P.hairHex(p) };
+const EYE_MIX: Mix = { k: "eyeColor", at: P.CUSTOM_EYE, rgb: ["eyeRed", "eyeGreen", "eyeBlue"], hex: P.eyeHex };
 type Ctl =
   | { t: "slider"; k: PKey; label: string; ends?: [string, string] }
-  | { t: "swatch"; k: PKey; label: string; colors: string[]; names: string[]; lower?: string[]; offset?: number; none?: string }
+  | { t: "swatch"; k: PKey; label: string; colors: string[]; names: string[]; lower?: string[]; offset?: number; none?: string; tones?: { label: string; shades: number[] }[] }
   | { t: "choice"; k: PKey; label: string; names: string[]; groups?: { label: string; styles: number[] }[] }
-  | { t: "custom"; label: string }
+  | { t: "custom"; label: string; mix: Mix }
   | { t: "looks"; label: string; looks: Record<string, Partial<PersonParams>> }
   | { t: "group"; label: string };
 const TABS: { id: string; label: string; ctl: Ctl[] }[] = [
@@ -29,6 +33,7 @@ const TABS: { id: string; label: string; ctl: Ctl[] }[] = [
     { t: "slider", k: "jaw", label: "Jaw" }, { t: "slider", k: "chin", label: "Chin" }, { t: "slider", k: "cheeks", label: "Cheeks" }, { t: "slider", k: "ears", label: "Ears" }] },
   { id: "eyes", label: "Eyes", ctl: [
     { t: "swatch", k: "eyeColor", label: "Color", colors: P.EYES, names: P.EYE_NAMES },
+    { t: "custom", label: "Custom color", mix: EYE_MIX },
     { t: "choice", k: "eyeShape", label: "Shape", names: P.EYE_SHAPES },
     { t: "slider", k: "liner", label: "Eyeliner" },
     { t: "slider", k: "eyeSize", label: "Size" }, { t: "slider", k: "eyeSpacing", label: "Spacing" }, { t: "slider", k: "iris", label: "Iris" },
@@ -57,7 +62,7 @@ const TABS: { id: string; label: string; ctl: Ctl[] }[] = [
   { id: "mouth", label: "Mouth", ctl: [
     { t: "group", label: "Lips" },
     { t: "looks", label: "Lip style", looks: P.LIP_LOOKS },
-    { t: "swatch", k: "lipNatural", label: "Natural lip shade", colors: P.BARE_LIPS.map(pair => pair[0]), lower: P.BARE_LIPS.map(pair => pair[1]), names: P.BARE_LIP_NAMES, none: "Match skin" },
+    { t: "swatch", k: "lipNatural", label: "Natural lip shade", colors: P.BARE_LIPS.map(pair => pair[0]), lower: P.BARE_LIPS.map(pair => pair[1]), names: P.BARE_LIP_NAMES, none: "Match skin", tones: P.LIP_TONES },
     { t: "slider", k: "mouthWidth", label: "Mouth width" }, { t: "slider", k: "lips", label: "Lip fullness" },
     { t: "slider", k: "upperLip", label: "Upper lip", ends: ["Thin", "Full"] },
     { t: "slider", k: "lowerLip", label: "Lower lip", ends: ["Thin", "Full"] },
@@ -112,7 +117,7 @@ const TABS: { id: string; label: string; ctl: Ctl[] }[] = [
     { t: "slider", k: "edges", label: "Baby hairs", ends: ["None", "Laid"] },
     { t: "group", label: "Hair color" },
     { t: "swatch", k: "hairColor", label: "Color", colors: P.HAIR, names: P.HAIR_NAMES },
-    { t: "custom", label: "Custom color" },
+    { t: "custom", label: "Custom color", mix: HAIR_MIX },
     { t: "slider", k: "hairRoots", label: "Dark roots", ends: ["None", "Grown in"] },
     { t: "swatch", k: "highlight", label: "Highlights", colors: P.HIGHLIGHT, names: P.HIGHLIGHT_NAMES, none: "None" },
     { t: "slider", k: "hairShine", label: "Shine", ends: ["Matte", "Glossy"] },
@@ -384,29 +389,48 @@ export function initPerson(scene: BroskiScene): PersonDebug {
     row.append(lab, g);
     return row;
   }
-  /** Any hair color, mixed with the browser's own picker. It is saved with the look. */
-  function customColor(label: string): HTMLElement {
+  /** Any color, mixed with the browser's own picker. It is saved with the look. */
+  function customColor(label: string, mix: Mix): HTMLElement {
     const row = document.createElement("label"); row.className = "pc-row pc-custom";
     row.innerHTML = '<span class="pc-lab"></span><span class="pc-mix"><input type="color"><output></output></span>';
     row.querySelector(".pc-lab")!.textContent = label;
     const input = row.querySelector("input")!;
     const pick = (live: boolean) => {
-      const [hairRed, hairGreen, hairBlue] = [1,3,5].map(i => parseInt(input.value.slice(i, i+2), 16));
-      apply({ ...cur, hairColor: P.CUSTOM_HAIR, hairRed, hairGreen, hairBlue }, "hairColor", live);
-      syncRow($('[data-key="hairColor"]'), "hairColor"); syncCustom();
+      const next = { ...cur, [mix.k]: mix.at };
+      mix.rgb.forEach((k, i) => { next[k] = parseInt(input.value.slice(1 + 2*i, 3 + 2*i), 16); });
+      apply(next, mix.k, live);
+      syncRow($(`[data-key="${mix.k}"]`), mix.k); syncCustom(mix, row);
       if (!live) renderSlots();
     };
     input.addEventListener("input", () => pick(true)); input.addEventListener("change", () => pick(false));
-    syncCustom(row);
+    syncCustom(mix, row);
     return row;
   }
-  function syncCustom(row = pane.querySelector<HTMLElement>(".pc-custom")): void {
+  function syncCustom(mix: Mix, row = pane.querySelector<HTMLElement>(".pc-custom")): void {
     if (!row) return;
-    const on = cur.hairColor === P.CUSTOM_HAIR, input = row.querySelector("input")!;
+    const on = cur[mix.k] === mix.at, input = row.querySelector("input")!;
     // Start from the shade in use, so mixing is a small step away from it.
-    input.value = P.hairHex(cur);
+    input.value = mix.hex(cur);
     row.classList.toggle("on", on);
     row.querySelector("output")!.textContent = on ? input.value.toUpperCase() : "Mix your own";
+  }
+  /** Shows one family of a long palette at a time. It opens on the shade in use, or on the portrait's skin. */
+  function toneSwitch(label: string, tones: { label: string; shades: number[] }[], swatches: HTMLElement, k: PKey): HTMLElement {
+    const bar = document.createElement("div"); bar.className = "pc-ch pc-tones";
+    bar.setAttribute("role", "group"); bar.setAttribute("aria-label", label + ", by skin tone");
+    const all = [...swatches.children] as HTMLElement[];
+    const show = (at: number) => {
+      [...bar.children].forEach((b, i) => { b.classList.toggle("on", i === at); b.setAttribute("aria-pressed", String(i === at)); });
+      // The first swatch follows the skin, so it belongs to every family.
+      swatches.replaceChildren(all[0], ...tones[at].shades.map(i => all[i]));
+    };
+    tones.forEach((tone, i) => {
+      const b = document.createElement("button"); b.type = "button"; b.textContent = tone.label; b.onclick = () => show(i);
+      bar.append(b);
+    });
+    const skin = P.lipToneFor(cur.skin);
+    show(!cur[k] || tones[skin].shades.includes(cur[k]) ? skin : tones.findIndex(tone => tone.shades.includes(cur[k])));
+    return bar;
   }
   function syncLooks(): void {
     for (const b of pane.querySelectorAll<HTMLButtonElement>("[data-look]")) {
@@ -433,7 +457,7 @@ export function initPerson(scene: BroskiScene): PersonDebug {
         continue;
       }
       if (c.t === "looks") { pane.append(lookRow(c.label, c.looks)); continue; }
-      if (c.t === "custom") { pane.append(customColor(c.label)); continue; }
+      if (c.t === "custom") { pane.append(customColor(c.label, c.mix)); continue; }
       const row = document.createElement("div"); row.className = "pc-row pc-" + c.t; row.dataset.key = c.k;
       const lab = document.createElement("div"); lab.className = "pc-lab"; lab.textContent = c.label; row.appendChild(lab);
       if (c.t === "slider") {
@@ -472,12 +496,13 @@ export function initPerson(scene: BroskiScene): PersonDebug {
             apply({ ...cur, [c.k]: i }, c.k, false);
             syncRow(row, c.k);
             // Keep focus and scroll position while comparing shades.
-            if (c.k === "hairColor") syncCustom();
+            for (const mix of [HAIR_MIX, EYE_MIX]) if (c.k === mix.k) syncCustom(mix);
             if (c.k === "lipColor") for (const k of ["lipCoverage", "lipFinish"] as const) syncRow($('[data-key="' + k + '"]'), k);
             renderSlots();
           });
           g.appendChild(b);
         });
+        if (c.tones) row.append(toneSwitch(c.label, c.tones, g, c.k));
         row.appendChild(g);
       } else {
         const g = document.createElement("div"); g.className = "pc-ch"; g.setAttribute("role", "radiogroup"); g.setAttribute("aria-label", c.label);
@@ -562,7 +587,7 @@ export function initPerson(scene: BroskiScene): PersonDebug {
     // Most cuts use only a few of these, so the others stay out of the way.
     row.hidden = P.HAIR_USES[k]?.(P.HAIR_KEYS[cur.hair]) === false;
     const shades: Partial<Record<PKey, string>> = { lipColor: P.LIP_NAMES[cur.lipColor], lipNatural: P.BARE_LIP_NAMES[cur.lipNatural],
-      hairColor: P.HAIR_NAMES[cur.hairColor] ?? "Custom", beardColor: P.HAIR_NAMES[cur.beardColor-1] ?? "Match hair", highlight: P.HIGHLIGHT_NAMES[cur.highlight], hair: P.HAIR_STYLES[cur.hair] };
+      hairColor: P.HAIR_NAMES[cur.hairColor] ?? "Custom", eyeColor: P.EYE_NAMES[cur.eyeColor] ?? "Custom", beardColor: P.HAIR_NAMES[cur.beardColor-1] ?? "Match hair", highlight: P.HIGHLIGHT_NAMES[cur.highlight], hair: P.HAIR_STYLES[cur.hair] };
     if (shades[k]) {
       const lab = row.querySelector(".pc-lab")!;
       const shade = lab.querySelector("output") ?? document.createElement("output");

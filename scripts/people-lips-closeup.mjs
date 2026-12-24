@@ -1,7 +1,7 @@
 // Node 24. Saves matched close-ups of People lips from a local dev or preview server.
 //   node scripts/people-lips-closeup.mjs <port|url> <out dir> [--size=700] [view ...]
 import { captureAll } from "./people-eye-closeup.mjs";
-import { BARE_LIPS, LIP_FINISHES, LIP_LOOKS, LIP_NAMES, defaultPerson, portraits } from "../src/person-params.ts";
+import { BARE_LIPS, BARE_LIP_NAMES, LIP_TONES, LIP_FINISHES, LIP_LOOKS, LIP_NAMES, defaultPerson, portraits } from "../src/person-params.ts";
 
 const look = (name, extra) => ({ ...defaultPerson(), ...portraits[name], ...extra });
 const mouth = { zoom: 7.5, mouth: 62 }, apart = { jawOpen: .11 };
@@ -23,6 +23,9 @@ export const views = {
   ...Object.fromEntries(Object.entries(LIP_LOOKS).flatMap(([name, set]) => ["Mara", "Zuri", "Tess"].map(who =>
     [who.toLowerCase() + "-look-" + name.split(" ")[0].toLowerCase(), { person: look(who, { lipColor: 0, lipsApart: 0, ...set }), ...mouth }]))),
   ...Object.fromEntries(BARE_LIPS.map((_, i) => ["bare-" + i, { person: look(i < 9 ? "Zuri" : "Nola", { lipNatural: i, lipColor: 0, lipsApart: 0 }), ...mouth }])),
+  // Each family on skin it is meant for.
+  ...Object.fromEntries(LIP_TONES.flatMap((tone, t) => tone.shades.map(i =>
+    [["light", "medium", "deep"][t] + "-" + BARE_LIP_NAMES[i].toLowerCase().replaceAll(" ", "-"), { person: look("Mara", { ...plain, skin: [1, 5, 10][t], lipNatural: i, lipColor: 0, lipsApart: 0 }), ...mouth }]))),
   ...Object.fromEntries(["Length", "Curl", "Fullness"].flatMap(k => [0, 100].map(v =>
     ["beard-" + k.toLowerCase() + "-" + v, { person: look("Andre", { ["beard" + k]: v }), ...mouth, zoom: 5 }]))),
   "zuri-gap": { person: look("Zuri", { lipsApart: 60 }), ...mouth },

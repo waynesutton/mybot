@@ -5,6 +5,7 @@
 ## In Progress
 
 ## Completed
+- [x] 2026-12-24 Added a [custom eye color](prds/people-eyes.md#custom-eye-color-2026-12-24) and [30 natural lip shades by skin tone](prds/people-natural-shades-and-beards.md#more-shades-and-a-skin-tone-switch-2026-12-24), and fixed [your avatar in calls](prds/call-relay.md#your-avatar-in-a-call-2026-12-24). Call, lip, eye, hair, portrait, editor, Visi and embed tests passed.
 - [x] 2026-12-24 08:11 UTC Released [Breathing in Act](prds/breathing.md), the Talk and Call waiting-face fix and the softer Delighted smile to mybot.wtf in static release `1ae6d210` with the Convex backend deployed from the shared checkout. Verified 66 of 67 live files (home screen icon remains Cloudflare's cached copy), live People breathing and smiles, and `/admin`.
 - [x] 2026-12-24 07:37 UTC Tightened [per-visitor limits](prds/admin-usage.md) and deployed the backend. Verified guest sessions, speech and chat live.
 - [x] 2026-12-24 07:01 UTC Released the [warmer Delighted and Smile](prds/people-lips-and-teeth.md#fifth-pass) and [Romy, Quiff and earrings](prds/people-quiff-and-earrings.md) to mybot.wtf in static release `1e0af068`. Smile, portrait, quiff and editor checks passed on the live site. The home screen icon is still an old cached copy. Wayne asked for no commit.

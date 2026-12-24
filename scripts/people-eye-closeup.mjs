@@ -9,7 +9,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { defaultPerson, portraits } from "../src/person-params.ts";
+import { CUSTOM_EYE, defaultPerson, portraits } from "../src/person-params.ts";
 
 const run = promisify(execFile);
 const bear = async (...args) => (await run("browserbear", [...args, "--profile", "agent"],
@@ -28,6 +28,8 @@ const ginger = look("Hana", { hairColor: 5, eyeColor: 2, skin: 4, iris: 50, eyeS
 // position, so a wider face or a turn never moves it out of the frame.
 export const views = {
   "ginger-open": { person: ginger, zoom: 14 },
+  ...Object.fromEntries(["ff2da0", "18d0c0", "e02020", "7a3cff", "f2c200", "101010", "ffffff"].map(hex => ["mix-" + hex, { zoom: 12,
+    person: look("Mara", { eyeColor: CUSTOM_EYE, ...Object.fromEntries(["eyeRed", "eyeGreen", "eyeBlue"].map((k, i) => [k, parseInt(hex.slice(2 * i, 2 * i + 2), 16)])) }) }])),
   "ginger-half": { person: ginger, zoom: 14, weights: { eyeBlinkLeft: .5, eyeBlinkRight: .5 } },
   "ginger-shut": { person: ginger, zoom: 14, weights: { eyeBlinkLeft: 1, eyeBlinkRight: 1 } },
   "ginger-other-eye": { person: ginger, zoom: 14, eye: -1 },

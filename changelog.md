@@ -4,10 +4,15 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+### Fixed
+- Your friend now sees the avatar you set up when you start or join a call, including People portraits, custom colors and Visi characters. Your own look comes back when the call ends. People embeds also show the right portrait again. See [Your avatar in a call](prds/call-relay.md#your-avatar-in-a-call-2026-12-24).
+
 ### Changed
 - Talk and Call mode no longer hold Delighted as a waiting face (Talk starts in calm and relaxes delighted replies to warm once speech ends; Call clears Delighted while waiting and stops live camera smiles from saving into your resting look). People Delighted now uses a softer candid smile with clear lower-lid smiling eyes and smoother cheeks. See [People lips, teeth and smiles](prds/people-lips-and-teeth.md#sixth-pass).
 
 ### Added
+- People eyes have a Custom color, mixed the same way as hair. See [Custom eye color](prds/people-eyes.md#custom-eye-color-2026-12-24).
+- Natural lip shade now has 30 shades for light, medium and deep skin, with a switch between them. See [More shades](prds/people-natural-shades-and-beards.md#more-shades-and-a-skin-tone-switch-2026-12-24).
 - Act now has a dedicated Breathing row (Light, Mid and Heavy workout) in both the dock tray and Edit → Act. People models asymmetric inhale and exhale timing, early nostril flare, chest and shoulder lift, lagged head bob and nasal-to-oral transitions; other styles pulse their chest and posture to the same pace. See [Breathing in Act](prds/breathing.md).
 - People has a new portrait, Romy, with a blonde quiff over clipped sides, matte red lips and gold earrings. The Quiff cut is under Hair, and Glasses has four earring styles for any portrait. See [Quiff, earrings and Romy](prds/people-quiff-and-earrings.md).
 - People portraits speak with a voice that suits them. A voice button in Talk opens 11 voices for women, men and a neutral voice, from young to older. Each avatar remembers its own choice. See [Voices](prds/voices.md).

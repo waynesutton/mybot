@@ -1652,6 +1652,8 @@ export class BroskiScene {
   setPerson(p: PersonParams, coarse = false): void { this.personP = clampPerson(p); this.personDirty = true; this.realDirty = true; this.personCoarse = coarse; this.duo?.refit(); this.onChange?.(); }
   getPerson(): PersonParams { return { ...this.personP }; }
   visi?: (width: number, height: number, voice: number | null, mouth: MouthFrame, pose: Pick<BroskiScene["pose"], "yaw" | "pitch" | "roll" | "blinkL" | "blinkR" | "smile">, frame: Float32Array) => void;
+  /** A friend's Visi during a call. It draws in place of the editor's own. */
+  guestVisi?: BroskiScene["visi"];
   private realR: RealisticRenderer | null = null; private realLoading = false; private realDirty = true;
   private realFailed = false;
   /** Load the shared portrait rig on first use of People or Alloy. */
@@ -2471,7 +2473,7 @@ export class BroskiScene {
         open: this.bgOn, parts: this.material.parts, mask: this.debugMask });
     } else if (this.styleId === "visi") {
       gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
-      this.visi?.(useFbo ? rw : W, useFbo ? rh : H, this.voiceLevel, this.fx, p, F);
+      (this.guestVisi ?? this.visi)?.(useFbo ? rw : W, useFbo ? rh : H, this.voiceLevel, this.fx, p, F);
     } else if (this.isPortrait) {
       this.preparePeople();
       if (this.realR && this.realDirty) { this.realR.setParams(this.portrait, this.styleId === "alloy"); this.realDirty = false; }
@@ -2544,7 +2546,7 @@ export class BroskiScene {
     if (duo) {
       // The eye moves and the avatar stays put, so its lights and hair see a camera that never orbits.
       duo.draw({ buffer: useFbo ? this.fbo!.fb : null, w: useFbo ? rw : W, h: useFbo ? rh : H, clear: this.bgOn ? null : L.c.bg, room: sila,
-        visi: this.styleId === "visi" ? (w, h, frame) => this.visi?.(w, h, this.voiceLevel, this.fx, p, frame) : undefined,
+        visi: this.styleId === "visi" ? (w, h, frame) => (this.guestVisi ?? this.visi)?.(w, h, this.voiceLevel, this.fx, p, frame) : undefined,
         avatar: v => avatar(v.vp, v.eye, v.right, v.up, { yaw: 0, pitch: 0 }) });
     } else avatar(vp, eyePos, [view[0], view[4], view[8]], [view[1], view[5], view[9]], cam);
     if (useFbo) {

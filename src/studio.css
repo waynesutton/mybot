@@ -754,6 +754,7 @@ body.emote-on #hud,body.kb-open :is(#dock,#dockshow) {display:none}
 #person .pc-sw button {min-width:44px;min-height:44px}
 #person :is([data-key=lipColor],[data-key=lipNatural],[data-key=hairColor],[data-key=beardColor]) .pc-sw {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px 3px;justify-items:center}
 #person :is([data-key=lipColor],[data-key=lipNatural],[data-key=hairColor],[data-key=beardColor]) .pc-sw button {width:min(100%,44px);height:auto;aspect-ratio:1;min-width:0;padding:0;border-radius:50%}
+#person .pc-row>.pc-tones {grid-template-columns:repeat(3,minmax(0,1fr))}
 #person .pc-sw button i {position:absolute;inset:50% 0 0;border-radius:0 0 50vmax 50vmax;pointer-events:none}
 #person .pc-sw button svg {position:relative}
 #person .pc-pane>[hidden] {display:none}

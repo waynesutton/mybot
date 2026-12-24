@@ -7,6 +7,9 @@ import type { CamHub, FLResult } from "./camhub";
 import { Mimic, RAW_KEYS, alignFace, lipGap, type CameraSample } from "./mimic";
 import { claimMode, registerMode, toast } from "./modes";
 import { applyLookSnapshot, serializeLook } from "./share-look";
+import { createCallVisi } from "./call-visi";
+import { encodePerson } from "./person-params";
+import { silaParams } from "./sila";
 import { setAudioSession } from "./voice";
 
 export interface DuoBridge {
@@ -287,6 +290,12 @@ export function initCall(scene: BroskiScene, hub: CamHub, hooks: CallHooks): Cal
   const selfWrap = $("call-self");
   const selfCanvas = $<HTMLCanvasElement>("call-self-view");
   let selfScene: BroskiScene | null = null;
+  const stageVisi = createCallVisi(scene);
+  let selfVisi: ReturnType<typeof createCallVisi> | null = null;
+  // The stage borrows these settings to draw a friend. Keep ours to send and to put back.
+  const settings = () => ({ person: scene.getPerson(), lumi: scene.lumiOptions, sila: scene.silaOptions });
+  let mine = settings();
+  let borrowed = false;
 
   // Remote + local audio loudness samplers for live voice lip sync.
   const remoteAudio = document.createElement("audio");
@@ -446,7 +455,7 @@ export function initCall(scene: BroskiScene, hub: CamHub, hooks: CallHooks): Cal
 
   function ensureSelfScene(on: boolean): void {
     if (!on) {
-      if (selfScene) { selfScene.dispose(); selfScene = null; }
+      if (selfScene) { selfVisi?.(null); selfVisi = null; selfScene.dispose(); selfScene = null; }
       selfWrap.hidden = true;
       document.body.classList.remove("call-split");
       dispatchEvent(new Event("resize"));
@@ -457,6 +466,7 @@ export function initCall(scene: BroskiScene, hub: CamHub, hooks: CallHooks): Cal
     if (!selfScene) {
       try {
         selfScene = new BroskiScene(selfCanvas);
+        selfVisi = createCallVisi(selfScene);
       } catch {
         selfWrap.hidden = true;
         document.body.classList.remove("call-split");
@@ -465,6 +475,7 @@ export function initCall(scene: BroskiScene, hub: CamHub, hooks: CallHooks): Cal
       }
     }
     applyLookSnapshot(selfScene, myLook);
+    selfVisi?.(myLook);
     if (selfScene.feeling === "delighted" || selfScene.selectedMood === "delighted") selfScene.setFeeling("calm");
     applyVoiceBinding();
     dispatchEvent(new Event("resize"));
@@ -482,9 +493,20 @@ export function initCall(scene: BroskiScene, hub: CamHub, hooks: CallHooks): Cal
     if (target.feeling === "delighted" || target.selectedMood === "delighted") target.setFeeling("calm");
   }
 
-  function applyStageLook(look: string): void {
+  function saveMine(): void {
+    myLook = serializeLook(scene, hooks.shareVisi());
+    mine = settings();
+  }
+
+  function applyStageLook(look: string, friend = false): void {
     applyingRemote = true;
     try {
+      if (friend) borrowed = true;
+      else if (borrowed) {
+        borrowed = false;
+        scene.setPerson(mine.person); scene.setLumi(mine.lumi); scene.setSila(mine.sila);
+      }
+      stageVisi(friend ? look : null);
       applyLookSnapshot(scene, look);
       if (scene.feeling === "delighted" || scene.selectedMood === "delighted") scene.setFeeling("calm");
       hooks.sync();
@@ -495,18 +517,18 @@ export function initCall(scene: BroskiScene, hub: CamHub, hooks: CallHooks): Cal
 
   function setViewTarget(target: ViewTarget): void {
     if (target === "peer" && !peerLook && !peerConnected) return;
-    if (viewTarget === "me" && !scene.feelingMix()) myLook = serializeLook(scene, hooks.shareVisi());
+    if (viewTarget === "me" && !scene.feelingMix()) saveMine();
     viewTarget = target;
     scene.setTracking(null);
     scene.setRawFace(null);
     clearWaitingDelighted(scene);
     if (target === "split") {
-      if (peerLook) applyStageLook(peerLook);
+      if (peerLook) applyStageLook(peerLook, true);
       else applyStageLook(myLook);
       ensureSelfScene(true);
     } else {
       ensureSelfScene(false);
-      if (target === "peer" && peerLook) applyStageLook(peerLook);
+      if (target === "peer" && peerLook) applyStageLook(peerLook, true);
       else applyStageLook(myLook);
     }
     applyVoiceBinding();
@@ -539,14 +561,17 @@ export function initCall(scene: BroskiScene, hub: CamHub, hooks: CallHooks): Cal
     if (viewTarget === "me") {
       scene.clearPreview();
       scene.setStyle(id);
-      myLook = serializeLook(scene, hooks.shareVisi());
+      saveMine();
     } else {
-      const [qs, hash = ""] = myLook.split("#");
-      const params = new URLSearchParams(qs);
-      const def = STYLES.find((s) => s.id === id)!;
-      params.set("style", id === "person" ? "people" : def.name.toLowerCase());
-      myLook = id === "person" && hash ? params.toString() + "#" + hash : params.toString();
-      if (selfScene) applyLookSnapshot(selfScene, myLook);
+      // The stage is showing a friend, so build the look from our own settings. The old style's colors stay behind.
+      const old = new URLSearchParams(myLook.split("#")[0]), params = new URLSearchParams();
+      params.set("style", id === "person" ? "people" : STYLES.find((s) => s.id === id)!.name.toLowerCase());
+      for (const key of ["mood", "mouth"]) { const v = old.get(key); if (v) params.set(key, v); }
+      if (id === "visi") hooks.shareVisi()?.(params);
+      if (id === "lumi") { const { shape, colour, glow } = mine.lumi; params.set("shape", shape); params.set("colour", colour); params.set("edge", glow ? "on" : "off"); }
+      if (id === "sila") silaParams(params, mine.sila);
+      myLook = params.toString() + (id === "person" ? "#p=" + encodePerson(mine.person) : "");
+      if (selfScene) { applyLookSnapshot(selfScene, myLook); selfVisi?.(myLook); }
     }
     broadcastLook();
     syncUi();
@@ -576,7 +601,7 @@ export function initCall(scene: BroskiScene, hub: CamHub, hooks: CallHooks): Cal
       lookDebounce = window.setTimeout(() => {
         const next = serializeLook(scene, hooks.shareVisi());
         if (next !== myLook) {
-          myLook = next;
+          saveMine();
           broadcastLook();
           syncUi();
         }
@@ -711,7 +736,7 @@ export function initCall(scene: BroskiScene, hub: CamHub, hooks: CallHooks): Cal
     try { msg = JSON.parse(raw) as DataMsg; } catch { return; }
     if (msg.t === "look" && typeof msg.v === "string") {
       peerLook = msg.v;
-      if (viewTarget === "peer" || viewTarget === "split") applyStageLook(peerLook);
+      if (viewTarget === "peer" || viewTarget === "split") applyStageLook(peerLook, true);
       else if (peerConnected && !recvPoses) setViewTarget("peer");
       syncUi();
     } else if (msg.t === "pose" && Array.isArray(msg.k) && msg.k.length === 6) {
@@ -817,7 +842,7 @@ export function initCall(scene: BroskiScene, hub: CamHub, hooks: CallHooks): Cal
         if (peerLook) setViewTarget("peer");
         else { viewTarget = "peer"; applyVoiceBinding(); }
       } else if (viewTarget !== "me" && peerLook) {
-        applyStageLook(peerLook);
+        applyStageLook(peerLook, true);
       }
       syncUi();
     };
@@ -976,7 +1001,7 @@ export function initCall(scene: BroskiScene, hub: CamHub, hooks: CallHooks): Cal
     }
     if (res.peerLook && res.peerLook !== peerLook) {
       peerLook = res.peerLook;
-      if (viewTarget === "peer" || viewTarget === "split") applyStageLook(peerLook);
+      if (viewTarget === "peer" || viewTarget === "split") applyStageLook(peerLook, true);
       syncUi();
     }
     if (role === "guest" && res.offer && (res.gen > gen || !pc)) {
@@ -1103,7 +1128,7 @@ export function initCall(scene: BroskiScene, hub: CamHub, hooks: CallHooks): Cal
     hideInvite();
     scene.clearPreview();
     clearWaitingDelighted(scene);
-    myLook = serializeLook(scene, hooks.shareVisi());
+    saveMine();
     viewTarget = "me";
     uiHidden = false;
     drawerOpen = false;
@@ -1166,7 +1191,7 @@ export function initCall(scene: BroskiScene, hub: CamHub, hooks: CallHooks): Cal
     hideInvite();
     scene.clearPreview();
     clearWaitingDelighted(scene);
-    myLook = serializeLook(scene, hooks.shareVisi());
+    saveMine();
     viewTarget = "me";
     uiHidden = false;
     drawerOpen = false;

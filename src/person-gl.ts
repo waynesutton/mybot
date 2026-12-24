@@ -5,7 +5,7 @@
 import type { PersonParams } from "./person-params";
 import { hairMotion } from "./person-hair-motion";
 import { PARTS_GLSL } from "./parts";
-import { EYES, FRAMES, hairHex, HATC, HIGHLIGHT, LIPS, SHIRT, SKIN, TINTS } from "./person-params";
+import { eyeHex, FRAMES, hairHex, HATC, HIGHLIGHT, LIPS, SHIRT, SKIN, TINTS } from "./person-params";
 import * as G from "./person-geo";
 
 const VS = `#version 300 es
@@ -587,7 +587,7 @@ export class PersonRenderer {
     const browGrey = Math.max(0, (age - 0.7) / 0.3) * 0.6; this.v3("uBrowC", browC.map((c) => c + (0.6 - c) * browGrey));
     const lip = LIPS[p.lipColor]; const lc = lip ? hexRgb(lip) : [0, 0, 0]; this.v4("uLip", lc[0], lc[1], lc[2], lip ? p.lipCoverage / 100 : 0);
     this.f("uLipGloss", p.lipGloss / 100);
-    this.v3("uEyeC", hexRgb(EYES[p.eyeColor]));
+    this.v3("uEyeC", hexRgb(eyeHex(p)));
     this.v3("uShirt", hexRgb(SHIRT[p.shirt])); this.v3("uFrame", hexRgb(FRAMES[p.frame])); this.f("uMetal", p.frame === 2 || p.frame === 3 ? 1 : 0);
     const tint = hexRgb(TINTS[p.tint]);
     const tA = p.tint === 0 ? 0.028 : p.glasses === 4 ? 0.94 : 0.42;

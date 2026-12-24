@@ -49,3 +49,17 @@ Old route cut mid-call, as when Wi-Fi changes to cellular: the site before this 
 Reconnecting went live on 2026-12-24 02:00 UTC as `c177442f`. Relay, drop, switch, stale, burst and late mic all passed on mybot.wtf. A cut route was live again in 11 seconds.
 
 Call totals and the new Talk greeting went live on 2026-12-24 02:09 UTC as `78757812`. Three real calls on production gave 3 created, 3 connected, 3 relayed and 2 reconnects. The signed-in live admin was not opened. Both views were checked with sample data under the live security policy at 320 to 1,280 px.
+
+## Your avatar in a call (2026-12-24)
+
+Wayne asked that the avatar you set up is the one your friend sees. Three things got in the way:
+
+- A People look had grown to 152 characters, and calls dropped any over 128. The friend saw their own saved portrait or the default one. Embeds had the same cap. The limit is now 1,024 and lives in `decodePerson`.
+- A look lists only what differs from its style. Without a reset, a friend's default Gloss took on the viewer's colors. Each look now starts from the style's own colors.
+- Visi drew the viewer's character for both people. `src/call-visi.ts` now draws the friend's.
+
+Your own portrait, Lumi and Sila settings come back when you return to Me or end the call. Trying another style during a call and going back to People keeps your portrait.
+
+`node scripts/call-look-test.mjs <preview url>` runs four real calls and checks both sides, during and after.
+
+Colors set on styles other than People are not saved in the browser, so opening an invite link starts that style with its default colors.

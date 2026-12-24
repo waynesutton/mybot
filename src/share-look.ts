@@ -143,10 +143,12 @@ export function applyLookSnapshot(scene: AvatarScene, raw: string): void {
   const [qs, hash = ""] = raw.split("#");
   const params = new URLSearchParams(qs);
   const style = sharedStyle(params.get("style"));
-  if (style && scene.savedStyle !== style) scene.setStyle(style);
+  // A snapshot lists only what differs from the style, so start from the style's own colors and surface.
+  if (style && (style !== "person" || scene.savedStyle !== style)) scene.setStyle(style);
+  if (params.get("view") !== "full") scene.showBody(false);
   if (style === "person") {
     const m = hash.match(/(?:^|&)p=([A-Za-z0-9_-]+)/);
-    const person = m && m[1].length <= 128 ? decodePerson(m[1]) : null;
+    const person = m ? decodePerson(m[1]) : null;
     if (person) scene.setPerson(person);
   }
   applyLook(scene, params);
