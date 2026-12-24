@@ -375,6 +375,8 @@ export function initBackgrounds(scene: BroskiScene): BgLayer {
   document.getElementById("bgo-reset")!.addEventListener("click", () => { layer.resetOpts(); build(); });
   document.getElementById("bgo-close")!.addEventListener("click", () => setPanel(false));
   optBtn.addEventListener("click", togglePanel);
+  // The options belong to this section, so folding it away closes them too.
+  row.closest("details")?.addEventListener("toggle", (e) => { if (!(e.currentTarget as HTMLDetailsElement).open) setPanel(false); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && open) { setPanel(false); (btns[layer.mode] as HTMLElement | undefined)?.focus(); } });
   sw.addEventListener("click", () => apply(!layer.on));
   let saved: string | null = null; try { saved = localStorage.getItem(KEY); } catch { /* storage blocked */ }
@@ -396,7 +398,7 @@ export function initBackgrounds(scene: BroskiScene): BgLayer {
   // named palette tooltips
   const patchNames = (): void => { const n = PAL_NAMES[layer.def.id]; if (!n) return; body.querySelectorAll('.bgo-row[data-k="pal"] button').forEach((b, i) => { b.setAttribute("aria-label", n[i]); (b as HTMLElement).title = n[i]; }); };
   new MutationObserver(patchNames).observe(body, { childList: true });
-  // ---------------- 1.16.0 seed field (gear settings, under Background) ----------------
+  // ---------------- 1.16.0 seed field (Edit → Look → Background) ----------------
   const seedIn = document.getElementById("bgseed") as HTMLInputElement | null;
   const seedRand = document.getElementById("bgseedrand") as HTMLButtonElement | null;
   const seedClear = document.getElementById("bgseedclear") as HTMLButtonElement | null;

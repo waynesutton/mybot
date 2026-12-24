@@ -185,7 +185,7 @@ export function initStudio(scene: BroskiScene, editor: PersonDebug) {
     // Move the live buttons so long presses, camera status and focus stay intact.
     if (mobile.matches) more.append(gear,tilt,byId("scopebtn"),byId("cambtn"),...shortcuts);
     else {
-      byId("bgrow").after(tilt);
+      byId("mouthnote").after(tilt);
       byId("morebtn").before(byId("scopebtn"),byId("cambtn"),gear);
     }
     settle(snap);

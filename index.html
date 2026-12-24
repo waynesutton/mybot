@@ -241,6 +241,20 @@
     <p class="note" id="moodnote" hidden></p>
     <div id="feelbtns" role="group" aria-label="Mood"></div>
   </section>
+  <details id="look-background">
+  <summary><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M3.5 15l4.5-4.5 4 4 3-3 5.5 5.5"/></svg>Background<span id="bgname" aria-live="polite">Off</span></summary>
+  <div id="bgrow" class="off" role="group" aria-label="Background">
+      <div id="bghead"><button id="bgswitch" type="button" aria-pressed="false" title="Turn the background on or off"><span class="mt-l">Show background</span><span class="mt-sw" aria-hidden="true"><span></span></span></button><button id="bgopt" type="button" aria-controls="bgopts" aria-expanded="false" aria-label="Background options" title="Background options" disabled></button></div>
+      <h2>Choose a background</h2><div id="bgpick" role="radiogroup" aria-label="Background style"></div>
+    </div>
+  <div class="seedrow" role="group" aria-label="Background seed">
+        <label class="seed-l" for="bgseed">Seed</label>
+        <input id="bgseed" type="text" maxlength="64" placeholder="Any name or word" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" />
+        <button id="bgseedrand" type="button" title="Pick a random seed">Random</button>
+        <button id="bgseedclear" type="button" title="Back to the default background" disabled>Clear</button>
+      </div>
+      <p id="seedstat" class="seedstat" role="status" aria-live="polite">No seed. Default background.</p>
+  </details>
   <section id="look-camera" hidden>
     <h2>Camera view</h2>
     <div id="views" role="group" aria-label="Camera view"></div>
@@ -304,7 +318,7 @@
       <button type="button" data-chamber="minimal">Minimal</button>
       <button type="button" data-chamber="off">Off</button>
     </div>
-    <p class="note" id="sila-note" hidden>Your background replaces the chamber walls. Turn it off in Settings to see them.</p>
+    <p class="note" id="sila-note" hidden>Your background replaces the chamber walls. Turn it off under Background to see them.</p>
     <h2 id="sila-palette">Palette</h2>
     <div role="group" aria-labelledby="sila-palette">
       <button type="button" data-palette="silaBlue">Sila Blue</button>
@@ -417,10 +431,6 @@
   <button type="button" id="tiltbtn" aria-pressed="false" title="Turn the avatar by tilting your phone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><g transform="rotate(24 12 12)"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></g><path d="M3 10a9 9 0 0 1 5-7M21 14a9 9 0 0 1-5 7"/></svg>Tilt</button>
   <button id="mouthtoggle" type="button" aria-pressed="true" aria-label="Mouth" title="Show or hide the mouth"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 11.5c1.6 2.6 3.4 3.7 5.5 3.7s3.9-1.1 5.5-3.7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span class="mt-l">Mouth</span><span class="mt-sw" aria-hidden="true"><span></span></span></button>
   <p id="mouthnote" class="note" hidden>People always shows the mouth.</p>
-  <div id="bgrow" class="off" role="group" aria-label="Background">
-      <div id="bghead"><button id="bgswitch" type="button" aria-pressed="false" aria-label="Background on or off" title="Turn the background on or off"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 15l4.5-4.5 4 4 3-3 5.5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg><span class="mt-l">Background</span><span class="mt-sw" aria-hidden="true"><span></span></span></button><span id="bgname" aria-live="polite">Off</span><button id="bgopt" type="button" aria-controls="bgopts" aria-expanded="false" aria-label="Background options" title="Background options" disabled></button></div>
-      <h2>Choose a background</h2><div id="bgpick" role="radiogroup" aria-label="Background style"></div>
-    </div>
   <h2>Stage tools</h2>
   <div class="utility"><button id="emotebtn" aria-pressed="false" aria-controls="emote" aria-label="Type"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V4h16v3m-8-3v16m-4 0h8"/></svg><span class="tb-l">Type</span></button><button id="resetbtn" aria-label="Reset" title="Reset view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V2L7 6l5 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z" fill="currentColor"/></svg><span class="tb-l">Reset</span></button><button id="demobtn" class="livebtn" aria-pressed="false" aria-controls="demobar" aria-label="Demo"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12 2.8a9.2 9.2 0 1 0 0 18.4 9.2 9.2 0 0 0 0-18.4Zm-2.2 5.6v7.2l6-3.6-6-3.6Z"/></svg><span class="tb-l">Demo</span></button><button id="info" role="link" aria-label="Docs"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="7.6" r="1.4"/><rect x="10.9" y="10.4" width="2.2" height="7" rx="1.1"/></svg><span class="tb-l">Docs</span></button><button id="movebtn" type="button" aria-controls="joywrap" aria-pressed="false" aria-expanded="false">Move</button></div>
   <div class="utility"><button id="recordbtn" aria-label="Record" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="5" fill="currentColor"/></svg><span class="tb-l">Record</span></button><button id="cleanbtn" type="button" aria-pressed="false" aria-label="Clean view: hide all controls" title="Clean view: hide all controls. Everything keeps running."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/></svg>Clean view</button><button id="pipbtn" type="button" aria-pressed="false" aria-label="Picture in picture" title="Picture in picture (P)" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="11.5" y="11" width="7" height="5" rx="1.4" fill="currentColor"/></svg>Picture in picture</button></div>
@@ -465,15 +475,6 @@
         <li><a href="./interview-scope-SKILL.md" target="_blank" rel="noopener">The skill file</a>: open it in a tab</li>
         <li><a href="https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker" target="_blank" rel="noopener">MediaPipe Face Landmarker</a>: face signals in the live scope</li>
       </ul></details>
-  </details>
-  <details><summary><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h4m4 0h10M3 17h10m4 0h4M11 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0ZM17 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z"/></svg>Background seed</summary>
-  <div class="seedrow" role="group" aria-label="Background seed">
-        <label class="seed-l" for="bgseed">Seed</label>
-        <input id="bgseed" type="text" maxlength="64" placeholder="Any name or word" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" />
-        <button id="bgseedrand" type="button" title="Pick a random seed">Random</button>
-        <button id="bgseedclear" type="button" title="Back to the default background" disabled>Clear</button>
-      </div>
-      <p id="seedstat" class="seedstat" role="status" aria-live="polite">No seed. Default background.</p>
   </details>
 </section>
   </div>

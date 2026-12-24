@@ -13,3 +13,7 @@ Drag the inside edge to resize either side panel. Keep the selected width when s
 2026-12-23 21:55 UTC
 
 Add Duo view to Edit → Look as a switch. Turning it on opens the controls. Adjust Duo view folds them away. Keep Interact unchanged. Both tabs share one set of controls, which moves to the open tab. A Duo link starts with the controls folded in Look. Live in static release `d4aeeead`.
+
+2026-12-24
+
+Move Background from Settings to Look, folded above Camera view. Include its switch, backdrops, options and seed, which was a separate row in Settings. The folded row names the current background. It starts folded on every visit. On styles without Camera view it sits above Duo view.

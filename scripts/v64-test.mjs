@@ -248,7 +248,8 @@ async function verify(browser, name) {
     for (const state of ["thinking", "error", "listening"]) { await page.evaluate(s => broski.setAssist(s), state); await page.waitForTimeout(1300); await shot(page, state); }
     await page.evaluate(() => broski.setAssist(null));
 
-    await panel(page, "settings");
+    await panel(page, "look");
+    await tap(page, "#look-background > summary");
     await tap(page, "#bgswitch");
     ok("a background replaces the walls, and the panel says so", await page.evaluate(() => broski.bgOn && !document.querySelector("#sila-note").hidden));
     ok("entering Sila turns off the previous background", await page.evaluate(() => {

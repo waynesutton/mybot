@@ -466,7 +466,7 @@ canvas#view{z-index:1}
 .recal[aria-pressed="true"]{background:var(--acc);color:var(--bg);border-color:var(--acc);box-shadow:inset 0 2px 5px rgba(0,0,0,.35);transform:translateY(1px)}
 .recal:disabled{opacity:.5;cursor:default}
 
-/* 1.16.0 seeded backgrounds: Seed field in the gear settings. The field is inset (pressed in), buttons press in on tap,
+/* 1.16.0 seeded backgrounds: Seed field in Edit → Look → Background. The field is inset (pressed in), buttons press in on tap,
    and while a seed is active Clear reads as the way back and the status line names the seed. */
 .seedrow{display:flex;align-items:center;gap:6px;margin-top:6px}
 .seedrow .seed-l{font-size:13px;font-weight:600;flex:0 0 auto}

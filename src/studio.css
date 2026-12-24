@@ -300,7 +300,7 @@ body.fit-page:not(.typing) {
 /* Style radios move between Look and Edit. Keep their preview art intact. */
 #panel #style-toggle {width:100%;min-height:48px;gap:10px;padding:0 6px 0 4px}
 #style-name {margin-left:auto}
-#panel #style-toggle::after,#panel .picker-title button::after,#pane-settings>details>summary::after,#visi-options summary::after,#panel #look-duo-adjust::after,#duo-options>#duo-fine::after {
+#panel #style-toggle::after,#panel .picker-title button::after,#pane-settings>details>summary::after,#look-background>summary::after,#visi-options summary::after,#panel #look-duo-adjust::after,#duo-options>#duo-fine::after {
   content:"";width:7px;height:7px;border:solid currentColor;border-width:0 1.5px 1.5px 0;
   transform:rotate(45deg) translate(-1px,-1px);flex:none;
 }
@@ -402,11 +402,11 @@ body.fit-page:not(.typing) {
 #bgrow {padding:0}
 #bghead {position:static;display:flex;align-items:center;gap:8px;padding:0}
 #bgrow.off>:not(#bghead),#bgrow.off #bghead>:not(#bgswitch) {display:none}
-#panel #mouthtoggle,#panel #bgswitch,#pane-settings>details>summary {
+#panel #mouthtoggle,#panel #bgswitch,#pane-settings>details>summary,#look-background>summary {
   display:flex; flex:1 0 auto; width:100%; min-height:48px; align-items:center; justify-content:flex-start;
   gap:12px; padding:0 4px; color:var(--ink); font-size:15px; font-weight:400;
 }
-#pane-settings>details {border:none;margin:0;padding:0}
+#pane-settings>details,#look-background {border:none;margin:0;padding:0}
 #panel summary {list-style:none}
 #panel summary::-webkit-details-marker {display:none}
 #panel summary svg {width:20px;height:20px;flex:none}
@@ -415,8 +415,11 @@ body.fit-page:not(.typing) {
 #panel .utility button {flex-direction:column;gap:6px;padding:4px 2px;min-height:72px;line-height:1.15}
 
 #panel .mt-l {font:inherit;color:inherit}
-#panel #bgswitch {width:auto}
-#bgname {flex:0 1 auto;font-size:13px;font-weight:400;color:var(--mut);white-space:normal;text-align:right;overflow-wrap:anywhere}
+#panel #bgswitch {width:auto;background:none;box-shadow:none}
+#panel #look-background>summary::after {margin-left:0}
+#look-background[open] {padding-bottom:12px}
+#look-background .seedrow {margin-top:16px}
+#bgname {flex:0 1 auto;margin-left:auto;font-size:13px;font-weight:400;color:var(--mut);white-space:normal;text-align:right;overflow-wrap:anywhere}
 #panel #bgopt {flex:none;width:44px;height:44px;background:var(--fill)}
 #panel .mt-sw {background:var(--selection);box-shadow:none; width:40px;height:24px;border-radius:24px;position:relative;margin-left:auto}
 #panel .mt-sw span {position:absolute;left:3px;top:3px;background:white;width:18px;height:18px;border-radius:50%;box-shadow:0 1px 3px rgb(24 25 23 / .18);transition:var(--slide);transform:none}
@@ -574,7 +577,7 @@ body.emote-on #hud,body.kb-open :is(#dock,#dockshow) {display:none}
 @media (hover:hover) and (pointer:fine) {
   :is(#hud,#panel,#livebar) button:where(:not(:disabled,.on,.lit,.playing,.sel,.held,[aria-pressed=true])):hover {background-color:var(--fill-hover)}
   #hud #dock button:not(:disabled):not([aria-pressed=true]):not(.held):not([data-ptt=live]):not([data-ptt=latched]):hover {background-color:var(--fill)}
-  #panel :is(#style-toggle,#studio-light,.picker-title button):hover,#pane-settings>details>summary:hover {background-color:var(--fill)}
+  #panel :is(#style-toggle,#studio-light,.picker-title button):hover,#pane-settings>details>summary:hover,#look-background>summary:hover {background-color:var(--fill)}
   #panel #personedit:hover {background:color-mix(in srgb,var(--ink) 86%,white)}
   #panel #tabs [aria-selected=true]:hover {background-color:var(--paper)}
 }
