@@ -149,7 +149,7 @@ const SMILE = new Set<PKey>(["smileWidth", "smileCurve"]);
 const TEETH = new Set<PKey>(["enamel", "teethSize", "teethShape", "teethEven", "teethLength", "teethGap", "gums", "lowerTeeth"]);
 const K_CUR = P.currentPersonKey, K_SLOTS = "broski-person-slots";
 const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-export interface PersonDebug { get(): PersonParams; set(p: Partial<PersonParams>): void; link(): string; open(): void; close(): void; isOpen(): boolean; slots(): (string | null)[]; tab(id: string): void }
+export interface PersonDebug { get(): PersonParams; set(p: Partial<PersonParams>): void; link(): string; open(): void; close(): void; isOpen(): boolean; slots(): (string | null)[]; tab(id: string): void; wear(name: string, changes?: Partial<PersonParams>): void }
 
 export function initPerson(scene: BroskiScene): PersonDebug {
   const ls = { get: (k: string): string | null => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k: string, v: string): void => { try { localStorage.setItem(k, v); } catch { /* storage blocked */ } } };
@@ -206,16 +206,17 @@ export function initPerson(scene: BroskiScene): PersonDebug {
     image.className = "portrait-image";
     image.style.backgroundPosition = button.style.backgroundPosition;
     tile.append(image, name);
-    tile.onclick = button.onclick = () => {
-      if (button.getAttribute("aria-pressed") === "true") return;
-      undo = { ...cur };
-      apply(preset, null, false);
-      $<HTMLButtonElement>('[data-act="undo"]').hidden = false;
-      syncAll();
-    };
+    tile.onclick = button.onclick = () => wear(preset);
     gallery.append(button);
     return { name, button, tile, preset };
   });
+  function wear(next: PersonParams) {
+    if (P.P_KEYS.every(key => next[key] === cur[key])) return;
+    undo = { ...cur };
+    apply(next, null, false);
+    $<HTMLButtonElement>('[data-act="undo"]').hidden = false;
+    syncAll();
+  }
   // Both pickers share a preset, an undo point and the sprite coordinates.
   const library = document.getElementById("portrait-grid")!;
   const featured = ["Robin", "Mei", "Mina", "Darius", "Zuri", "Vera"];
@@ -703,6 +704,7 @@ export function initPerson(scene: BroskiScene): PersonDebug {
   const dbg: PersonDebug = {
     get: () => ({ ...cur }), set: (p) => { apply({ ...cur, ...p } as PersonParams, null, false); if (!el.hidden) syncAll(); }, link,
     open, close, isOpen: () => !el.hidden, slots, tab: selectTab,
+    wear: (name, changes) => wear(P.clampPerson({ ...P.defaultPerson(), ...P.portraits[name], ...changes })),
   };
   (window as unknown as { broskiPerson: PersonDebug }).broskiPerson = dbg;
   return dbg;

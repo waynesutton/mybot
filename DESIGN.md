@@ -198,6 +198,10 @@ A second tap clears a manual mood or returns a manual state to Idle. A cleared m
 
 Lead Settings with Mouth and Background. Explain a locked control beside it. Reveal the background picker when enabled. Keep Reset, Demo, About, Record, Clean view and Picture in picture together. Fold camera, voice, reports and background seed controls under their respective headings.
 
+### Homepage ring
+
+Show one bot per card with only its name below. Use the pale stage `#eef0f2`, a flat card color per bot and corners at 8.5% of the card width. Let heads rise about a tenth of the card height above the top edge. Keep both neighbors in view on phones. Keep the dock and Close in reach, and show the focus outline on the name only for keyboard use. With reduced motion, skip the opening and jump between cards.
+
 ### Dock and trays
 
 Keep Pick, Move, Moods, Act, Talk, Call, Scope, Copy face, Edit and Hide in that order on desktop. On phones keep Pick, Moods, Act, Talk, Call, More and Hide. Put Edit, Move, Tilt, Scope, Copy face, Demo, Reset and About in More where supported. Keep Show controls and Fit view reachable when needed.

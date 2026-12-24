@@ -9,11 +9,13 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ### Changed
 - Background moved from Edit → Settings to Edit → Look, folded above Camera view. The row shows the background you have on. Open it for the switch, 13 backdrops, options and seed. See [Editor placement](prds/editor-interact.md).
+- The People picture in Pick shows Robin, the new starting portrait.
 - People now opens on Robin instead of Mei. Saved looks and links stay as they are. See [Starting portrait](prds/people-mei.md).
 - Talk and Call mode no longer hold Delighted as a waiting face (Talk starts in calm and relaxes delighted replies to warm once speech ends; Call clears Delighted while waiting and stops live camera smiles from saving into your resting look). People Delighted now uses a softer candid smile with clear lower-lid smiling eyes and smoother cheeks. See [People lips, teeth and smiles](prds/people-lips-and-teeth.md#sixth-pass).
 
 ### Added
 - People can pucker. Pick **Pucker** in Act or say “pucker up” or “duck face” in Talk. The lips gather and push forward, the brows lift and your mood comes back. See [Pucker](prds/people-pucker.md).
+- After the homepage film, every bot appears as a card in a ring you can spin. Swipe, scroll, drag or use the arrow keys, then tap a card or press Enter to edit that bot. See [Homepage ring](prds/homepage-ring.md).
 - Colors, surface settings and your Visi character are still there after a reload or when you open a call invite. See [Your avatar in a call](prds/call-relay.md#your-avatar-in-a-call-2026-12-24).
 - People eyes have a Custom color, mixed the same way as hair. See [Custom eye color](prds/people-eyes.md#custom-eye-color-2026-12-24).
 - Natural lip shade now has 30 shades for light, medium and deep skin, with a switch between them. See [More shades](prds/people-natural-shades-and-beards.md#more-shades-and-a-skin-tone-switch-2026-12-24).

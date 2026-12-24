@@ -1132,11 +1132,14 @@ export class BroskiScene {
     this.last = performance.now();
     const loop = (now: number): void => {
       if (this.disposed) return;
-      this.frame(now); this.raf = this.frameWin.requestAnimationFrame(loop);
+      if (!this.covered) this.frame(now);
+      this.raf = this.frameWin.requestAnimationFrame(loop);
     };
     this.loopFn = loop;
     this.raf = requestAnimationFrame(loop);
   }
+  /** Set while the homepage ring hides the stage. Nothing is drawn until it leaves. */
+  covered = false;
   private loopFn: FrameRequestCallback | null = null;
   /** Hand the render loop to another window (the document PiP window keeps animating while the opener tab is hidden) or back to the page. */
   setFrameWindow(w: Window): void {

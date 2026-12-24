@@ -1,3 +1,5 @@
+import { openRing, preloadRing } from "./ring";
+
 const seen = "avatar-intro-seen";
 
 function hasSeenIntro(): boolean {
@@ -66,15 +68,23 @@ function showPickHint(pick: HTMLElement): void {
   hint.hidden = false;
 }
 
+// The ring follows the film. Closing it without a pick leaves the usual homepage and its arrow.
+function showRing(mode: "first" | "replay"): void {
+  const pick = document.getElementById("lookbtn")!;
+  openRing((picked) => {
+    if (picked) return;
+    if (mode === "first") showPickHint(pick);
+    pick.focus({ preventScroll: true });
+  });
+}
+
 export function initIntro(): void {
   const mode = introMode();
   if (!mode) return;
   const dialog = document.querySelector<HTMLDialogElement>("#intro");
   if (!dialog?.showModal) {
-    if (mode === "first") {
-      rememberIntro();
-      showPickHint(document.getElementById("lookbtn")!);
-    }
+    if (mode === "first") rememberIntro();
+    showRing(mode);
     return;
   }
 
@@ -166,9 +176,7 @@ function playIntro(dialog: HTMLDialogElement, mode: "first" | "replay"): void {
     if (!failed) rememberIntro();
     controller.abort();
     release();
-    const pick = document.getElementById("lookbtn")!;
-    if (mode === "first") showPickHint(pick);
-    pick.focus({ preventScroll: true });
+    showRing(mode);
   };
   dialog.onkeydown = (e) => e.stopPropagation();
   dialog.onclick = (e) => {
@@ -178,7 +186,10 @@ function playIntro(dialog: HTMLDialogElement, mode: "first" | "replay"): void {
   dialog.querySelector<HTMLButtonElement>("#intro-skip")!.onclick = close;
   film.onended = close;
   film.onerror = showRetry;
-  film.onplaying = rememberIntro;
+  film.onplaying = () => {
+    rememberIntro();
+    preloadRing();
+  };
   film.onplay = () => {
     play.textContent = "Pause";
   };

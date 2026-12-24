@@ -1325,3 +1325,49 @@ body.duo-book:not(.panel-open) #call-pill .cb-end svg {transform:translateY(-3px
   #intro .intro-actions {padding:6px; gap:3px}
   #intro .intro-actions button {padding:0 8px; min-width:44px; font-size:14px}
 }
+
+/* ---- Homepage ring: pick a bot after the film ---- */
+#ring {
+  position:fixed; inset:0; z-index:3; overflow:hidden; background:#eef0f2; color:var(--ink);
+  user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent; overscroll-behavior:none;
+  --ring-h:calc(var(--ring-w) / .75); --ring-r:calc(var(--ring-w) * .085);
+}
+#ring[hidden] {display:none}
+#ring.leaving {opacity:0; pointer-events:none; transition:opacity 240ms ease-out}
+#ring.leaving #ring-world {transform:scale(1.04); transition:transform 240ms ease-out}
+#ring .brand-stamp {position:absolute; z-index:1; left:calc(20px + var(--safe-l)); top:calc(18px + var(--safe-t)); font-size:20px; line-height:1.2}
+#ring-track {
+  position:absolute; inset:0 0 var(--ring-low); overflow-x:clip; perspective:calc(var(--ring-w) * 4.6);
+  cursor:grab; touch-action:pinch-zoom; outline:none;
+}
+#ring-track:active {cursor:grabbing}
+#ring-world {position:absolute; left:50%; top:50%; width:0; height:0; transform-style:preserve-3d}
+.ring-card {
+  position:absolute; width:var(--ring-w); height:var(--ring-h); left:calc(var(--ring-w) / -2); top:calc(var(--ring-h) / -2);
+  border-radius:var(--ring-r); background:var(--card); will-change:transform; backface-visibility:hidden; -webkit-backface-visibility:hidden;
+  box-shadow:0 26px 44px -20px rgb(16 21 31 / .42),0 8px 16px -8px rgb(16 21 31 / .2);
+}
+/* Square at the top, so a head can rise out of the card while the shoulders keep its corners. */
+.ring-clip {position:absolute; inset:-22% 0 0; overflow:hidden; border-radius:0 0 var(--ring-r) var(--ring-r)}
+.ring-card.inside .ring-clip {top:0; border-radius:var(--ring-r)}
+.ring-clip canvas {position:absolute; left:-6%; bottom:-1px; width:112%; aspect-ratio:3/4; pointer-events:none}
+.ring-card.still canvas {left:0; width:100%}
+#ring button {all:unset; box-sizing:border-box; position:absolute; cursor:pointer; touch-action:manipulation}
+#ring #ring-name {
+  z-index:1; left:50%; transform:translateX(-50%); min-height:44px; padding:0 12px;
+  font-weight:700; letter-spacing:-.04em; line-height:44px; white-space:nowrap; border-radius:12px;
+}
+#ring #ring-close {
+  z-index:1; right:calc(12px + var(--safe-r)); top:calc(10px + var(--safe-t)); width:44px; height:44px; border-radius:14px;
+  display:grid; place-items:center;
+}
+#ring-close svg {width:22px; height:22px}
+#ring button:focus-visible,#ring.keys:has(#ring-track:focus) #ring-name {outline:2px solid var(--ink); outline-offset:0}
+@media (hover:hover) {
+  #ring #ring-close:hover {background:#e1e4e8}
+  #ring #ring-name:hover {text-decoration:underline; text-decoration-thickness:3px; text-underline-offset:7px}
+}
+body.ring-on :is(#topbar,#fitview,#duobar,#duoguides) {visibility:hidden}
+@media (prefers-reduced-motion:reduce) {
+  #ring.leaving,#ring.leaving #ring-world {transition:none; transform:none}
+}

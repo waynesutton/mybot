@@ -289,18 +289,23 @@ export function initStudio(scene: BroskiScene, editor: PersonDebug) {
       styleToggle.focus({preventScroll:true});
       return;
     }
-    const style = scene.styleId;
-    if (guidePicks && !visited.has(style)) {
-      visited.add(style);
-      try { localStorage.setItem(pickKey, [...visited].join(",")); } catch { /* Tab only. */ }
-      openLook(e);
+    if (guidePicks && !visited.has(scene.styleId)) {
+      pickLook(e);
       return;
     }
     hidePop();
     look.focus({preventScroll:true});
   });
+  // The homepage ring opens the editor too, so its picks count as the first one.
+  function pickLook(e: { detail: number }) {
+    if (guidePicks) {
+      visited.add(scene.styleId);
+      try { localStorage.setItem(pickKey, [...visited].join(",")); } catch { /* Tab only. */ }
+    }
+    openLook(e);
+  }
   byId("lookedit").onclick = openLook;
-  function openLook(e: MouseEvent) {
+  function openLook(e: { detail: number }) {
     snap = 1;
     select(tabs[0]);
     panelState(true);
@@ -450,7 +455,7 @@ export function initStudio(scene: BroskiScene, editor: PersonDebug) {
   initTilt(scene);
   initViewReset(scene, showDock);
   frameStage(scene);
-  return { show, hidePop };
+  return { show, hidePop, pickLook };
 }
 
 // Page zoom and the 3D camera are independent. Keep the escape button in

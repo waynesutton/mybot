@@ -96,6 +96,13 @@ const phone = `
   const mq = window.matchMedia.bind(window);
   window.matchMedia = q => mq(q.includes("min-aspect-ratio") ? "not all" : q);
 `;
+// The bot ring opens when the film closes. scripts/ring-test.mjs covers the ring itself.
+const ring = 'document.body.classList.contains("ring-on")';
+async function leaveRing() {
+  await check(`${ring} && ${hint}.hidden && document.activeElement.id==="ring-track"`);
+  await click("ring-close");
+  await check(`!${ring} && document.getElementById("ring").hidden && document.activeElement.id==="lookbtn"`);
+}
 const reduceMotion = `const media = matchMedia.bind(window);
   window.matchMedia = q => q.includes("prefers-reduced-motion: reduce") ? media("all") : media(q);`;
 const seen = 'localStorage.getItem("avatar-intro-seen")';
@@ -116,6 +123,7 @@ async function checkPreview() {
   await check('document.querySelector("#launch-film img")?.naturalWidth===1200');
   await check('!!document.querySelector(\'a[href="https://mybot.wtf/?intro=1"]\')');
   await visit();
+  await leaveRing();
   await check(`!dialog && !${hint}.hidden && !performance.getEntriesByType("resource").some(e=>e.name.includes("too-close"))`);
   await click("pick-start");
   await check(`${hint}.hidden && !document.getElementById("looktray").hidden`);
@@ -178,7 +186,8 @@ async function checkFilm() {
   await click("intro-play");
   await check(`!film.paused && film.muted && ${sound}==="Sound on"`);
   await click("intro-skip");
-  await check('!dialog.open && !film.hasAttribute("src") && film.paused && document.activeElement.id==="lookbtn"');
+  await check('!dialog.open && !film.hasAttribute("src") && film.paused');
+  await leaveRing();
   await check(`!${hint}.hidden && [...${hint}.querySelectorAll("button")].every(b=>b.offsetWidth>=44 && b.offsetHeight>=44)`);
   await click("lookbtn");
   await check(`${hint}.hidden && !document.querySelector("#looktray").hidden`);
@@ -190,6 +199,7 @@ async function checkFilm() {
   await check(`${hint}.hidden`);
   await visit();
   await click("intro-skip");
+  await leaveRing();
   await click("pick-dismiss");
   await check(`${hint}.hidden && document.activeElement.id==="lookbtn" && document.getElementById("looktray").hidden`);
   setup = "";
@@ -229,6 +239,7 @@ async function checkFilm() {
   await check('!performance.getEntriesByType("resource").some(e=>e.name.endsWith(".mp4"))');
   await click("intro-close");
   await check(`!dialog.open && !!${seen}`);
+  await leaveRing();
   await check(`!${hint}.hidden`);
   await bear("key", tab, "Escape");
   await check(`${hint}.hidden && document.activeElement.id==="lookbtn"`);
@@ -236,6 +247,7 @@ async function checkFilm() {
   await bear("goto", tab, base + "/?intro=1&utm_source=test");
   await check('dialog.open && film.currentTime>0 && location.search==="?utm_source=test"');
   await click("intro-skip");
+  await leaveRing();
   await check(`!dialog.open && ${hint}.hidden`);
   await bear("goto", tab, base + "/?utm_source=test");
   await check('!!window.broskiLive && !dialog.open && !film.hasAttribute("src")');
@@ -245,7 +257,9 @@ async function checkFilm() {
   await visit();
   await check("dialog.open && film.readyState>=2");
   await evaluate("const v=document.querySelector('#intro video');v.currentTime=v.duration-0.2");
-  await check(`!dialog.open && film.paused && !${hint}.hidden`);
+  await check("!dialog.open && film.paused");
+  await leaveRing();
+  await check(`!${hint}.hidden`);
   await click("pick-start");
   await check(`${hint}.hidden && !document.getElementById("looktray").hidden`);
   await visit();
@@ -316,7 +330,7 @@ async function checkFilm() {
   );
   await check('dialog.open && document.getElementById("intro-play").textContent==="Retry"');
   await click("intro-close");
-  await check(`!dialog.open && !${seen} && document.activeElement.id==="lookbtn"`);
+  await check(`!dialog.open && !${seen} && ${ring}`);
   await visit(
     "",
     phone +

@@ -1,6 +1,7 @@
 import "./pageView";
 import { initMemory } from "./memory";
 import { initIntro } from "./intro";
+import { initRing, ringStyle } from "./ring";
 import { compactPicker } from "./inspector";
 import { initStudio } from "./studio";
 import { initClips } from "./clips";
@@ -209,6 +210,22 @@ const baymaxRows = ["blurb", "quickacts", "panelacts"].map(id => {
 
 let visiLoading = false;
 let shareVisi: ((params: URLSearchParams) => void) | undefined;
+// Pick marks the bot on stage, or the front card while the homepage ring is open.
+function syncStyleButtons(): void {
+  const style = ringStyle() ?? scene.styleId;
+  for (const [id, b] of styleBtns) {
+    const on = id === style;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-checked", String(on));
+    b.tabIndex = on ? 0 : -1;
+  }
+  // With an editor-only style active, the tray still needs a button the keyboard can land on.
+  if (editorOnly.includes(style)) styleBtns.get(railOrder[0])!.tabIndex = 0;
+  const edit = $("lookedit"), label = style === "person" ? "Edit People" : "Edit look";
+  edit.lastChild!.textContent = label;
+  edit.setAttribute("aria-label", label);
+  edit.classList.toggle("people", style === "person");
+}
 function syncControls(): void {
   const panel = $("visi-options");
   panel.hidden = scene.styleId !== "visi";
@@ -263,10 +280,6 @@ function syncControls(): void {
   const materials = $("materials");
   if (materials.dataset.style !== scene.styleId) materials.dataset.style = scene.styleId;
   $("camfit").hidden = !scene.isPortrait;
-  const edit = $("lookedit"), label = people ? "Edit People" : "Edit look";
-  edit.lastChild!.textContent = label;
-  edit.setAttribute("aria-label", label);
-  edit.classList.toggle("people", people);
   if (!panel.hidden && !visiLoading) {
     visiLoading = true;
     void import("./visi-ui").then(({ initVisi }) => {
@@ -292,10 +305,7 @@ function syncControls(): void {
   });
   for (const [k, i] of pickers) i.value = c[k];
   for (const k of ["shading", "gloss", "glowAmt"] as const) $<HTMLInputElement>(k).value = String(scene.getNum(k));
-  for (const [id, b] of styleBtns) b.classList.toggle("on", id === scene.styleId);
-  for (const [id, b] of styleBtns) { const on = id === scene.styleId; b.setAttribute("aria-checked", String(on)); b.tabIndex = on ? 0 : -1; }
-  // With an editor-only style active, the tray still needs a button the keyboard can land on.
-  if (editorOnly.includes(scene.styleId)) styleBtns.get(railOrder[0])!.tabIndex = 0;
+  syncStyleButtons();
   for (const [id, b] of feelBtns) {
     b.classList.toggle("on", id === scene.selectedMood);
     b.setAttribute("aria-pressed", String(id === scene.selectedMood));
@@ -838,4 +848,21 @@ const duo = initDuo(scene, live.hub, {
     if ($("panel").getAttribute("aria-hidden") === "false") $("panelclose").click();
   },
   sync: syncControls,
+});
+initRing({
+  cover: on => { scene.covered = on; },
+  choose: ({ style, portrait, changes }) => {
+    chooseStyle(style);
+    if (portrait) personEditor.wear(portrait, changes);
+  },
+  edit: keyboard => studio.pickLook({ detail: keyboard ? 0 : 1 }),
+  ready: async style => {
+    const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
+    const late = performance.now() + 2500;
+    do await frame(); while (style === "person" && !scene.realActive() && performance.now() < late);
+    // One more frame, so the new bot has been drawn before the card fades.
+    await frame();
+  },
+  warm: () => scene.preparePeople(),
+  mark: syncStyleButtons,
 });
