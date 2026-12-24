@@ -1101,7 +1101,7 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
     if (m.axis === "warm") return as("warm", "smile", "I love that energy!");
     if (m.axis === "joy") return as("delighted", "smile", "I love that energy!");
     if (/\?\s*$/.test(text) || / (what|why|how|when|where|who|can|do|is|are) /.test(t)) return as("thinking", "think", pick(["Good question! I don't have an answer for that one yet. I'm best at feelings, jokes and face tricks. Want a joke?", "Ooh, I can't answer that one yet. Ask me for a joke, tell me how you feel, or say \"look up\" or \"smile\" and watch my face.", "That's a bit beyond me right now. I'm good at feelings, jokes and faces. What's on your mind?", "I'm still learning that one. Try telling me how your day is going, or ask me what I can do."]));
-    return as("curious", "tilt", pick(["Tell me more!", "Interesting! Go on.", "I hear you."]));
+    return as("curious", "leanIn", pick(["Tell me more!", "Interesting! Go on.", "I hear you."]));
   }
   // ---------------- spoken face commands (1.22.8) ----------------
   const bgList = (): { id: string; name: string }[] => Array.from(document.querySelectorAll<HTMLElement>("#bgpick .bgsw")).map((el) => ({ id: el.dataset.bg ?? "", name: el.getAttribute("aria-label") ?? "" }));
@@ -1184,6 +1184,10 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
     } catch { if (signal.aborted) return null; logV("model " + (ctl.signal.aborted ? "timed out" : "network error")); return null; }
     finally { signal.removeEventListener("abort", cancel); clearTimeout(timer); }
   }
+  /** Play a gesture the bot chose. With Still on, only the face reacts. A gesture you ask for always plays. */
+  function react(g: GestureId): void {
+    if (!scene.still || /^(smile|wink|blink|doubleBlink)/.test(g)) scene.perform(g);
+  }
   async function respond(text: string): Promise<void> {
     const my = nextTurn();
     replyBusy = true; stamp("respond");
@@ -1204,7 +1208,7 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
     if (!parsed.cmds.length) {
       // Avoid freezing on Delighted while waiting for the reply to arrive.
       scene.setFeeling(heardMood.feeling === "delighted" ? "warm" : heardMood.feeling);
-      if (heardMood.gesture) scene.perform(heardMood.gesture);
+      if (heardMood.gesture) react(heardMood.gesture);
     }
     if (!ack || !parsed.cmds.some((c) => c.k === "state")) setState("thinking");
     let reply = ack, brain: Brain | null = null;
@@ -1240,7 +1244,7 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
       // Apply the reply expression when speech begins, not while waiting on TTS audio.
       onReplySpeak = () => {
         scene.setFeeling(f);
-        if (g) scene.perform(g);
+        if (g) react(g);
       };
     }
     await speak(reply, my, capText, brain?.sources, ack ? "" : chatNotice, undefined, onReplySpeak);

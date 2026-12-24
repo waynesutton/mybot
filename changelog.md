@@ -8,6 +8,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - Your friend now sees the avatar you set up when you start or join a call, including People portraits, custom colors and Visi characters. Your own look comes back when the call ends. People embeds also show the right portrait again. See [Your avatar in a call](prds/call-relay.md#your-avatar-in-a-call-2026-12-24).
 
 ### Changed
+- Bots can lean in by themselves in Talk when you share something personal or they want to hear more. With Still on, a reply only moves the face. See [Shared movement](prds/shared-movement.md#lean-in).
 - Every bot's head now follows its voice in Talk. It dips on louder words, tips a little with each phrase and settles in the pauses, instead of nodding on a timer. See [Shared movement](prds/shared-movement.md).
 - Visi options now sit above Mood in Edit → Look. Moods use one set of buttons, with resting mood, hold and transition folded underneath, and they work from the dock too. Follow pointer, Ball while working and Speech accents moved to Act. Edit colours follows the mood you pick. See [Visi controls](prds/visi-controls.md#look-mood-and-act).
 - Reset view no longer covers the top of the avatar. Double-tap the avatar to recenter it. On People you can also pick **Full** in Edit → Look → Camera view, which now recenters Tilt and Duo view too. See [Close zoom](prds/close-zoom.md#reset-view-removed-2026-12-24).
