@@ -23,7 +23,7 @@ import { initReplay } from "./replay";
 import { initPanelAvailability } from "./panel";
 import { initPortraitLight } from "./portrait-light";
 import { initPerson } from "./person-ui";
-import { applyLook, initShareLook, sharedStyle } from "./share-look";
+import { applyFinish, applyLook, finishParams, initShareLook, sharedStyle } from "./share-look";
 import { initAbout } from "./about";
 import { initDuo } from "./duo";
 import { initCall } from "./call";
@@ -46,6 +46,25 @@ const STYLE_KEY = "broski-style";
 const lookParams = new URLSearchParams(location.search);
 function saveStyle(): void {
   try { localStorage.setItem(STYLE_KEY, scene.savedStyle); } catch { /* storage blocked */ }
+  saveFinish();
+}
+// Colors and surface come back after a reload or an invite link. Picking another style still starts it fresh.
+const FINISH_KEY = "broski-finish";
+function saveFinish(): void {
+  const call = (window as unknown as { broskiCall?: { state(): { viewTarget: string } } }).broskiCall;
+  if (call && call.state().viewTarget !== "me") return;   // the stage is showing a friend
+  const params = new URLSearchParams();
+  finishParams(scene, params);
+  // Moods paint Feelings, so only its canvas is a choice.
+  if (scene.moodColoursOn) for (const key of [...params.keys()]) if (key !== "c_bg") params.delete(key);
+  try { localStorage.setItem(FINISH_KEY, JSON.stringify({ style: scene.savedStyle, finish: params.toString() })); } catch { /* storage blocked */ }
+}
+function restoreFinish(): void {
+  if (lookParams.has("style")) return;
+  try {
+    const saved = JSON.parse(localStorage.getItem(FINISH_KEY) ?? "null");
+    if (saved?.style === scene.savedStyle && typeof saved.finish === "string") applyFinish(scene, new URLSearchParams(saved.finish));
+  } catch { /* storage blocked or damaged */ }
 }
 function initialStyle(): StyleId {
   const style = sharedStyle(lookParams.get("style"));
@@ -69,7 +88,7 @@ for (const { key, label } of COLOR_KEYS) {
   const i = document.createElement("input"); i.type = "color"; i.dataset.key = key; i.title = label;
   i.addEventListener("input", () => {
     scene.setColor(key, i.value);
-    if (scene.styleId === "feelings") saveStyle();
+    if (scene.styleId === "feelings") saveStyle(); else saveFinish();
     syncControls();
   });
   l.appendChild(i); $("pickers").appendChild(l); pickers.set(key, i);
@@ -80,7 +99,7 @@ for (const s of SWATCHES) {
   else b.style.backgroundImage = `linear-gradient(150deg, ${s.colors.headStart}, ${s.colors.headMid}, ${s.colors.headEnd})`;
   b.addEventListener("click", () => {
     scene.applySwatch(s);
-    if (scene.styleId === "feelings") saveStyle();
+    if (scene.styleId === "feelings") saveStyle(); else saveFinish();
     syncControls();
   });
   $("swatches").appendChild(b);
@@ -152,7 +171,7 @@ for (const id of new Set([...firstMoods, ...moods.keys()])) {
 const syncMoodGrid = compactPicker($("mood-toggle"), [...feelBtns.values()], 8, "moods");
 let lastMood: FeelingId | null | undefined;
 for (const k of ["shading", "gloss", "glowAmt"] as const) {
-  $<HTMLInputElement>(k).addEventListener("input", (e) => scene.setNum(k, parseFloat((e.target as HTMLInputElement).value)));
+  $<HTMLInputElement>(k).addEventListener("input", (e) => { scene.setNum(k, parseFloat((e.target as HTMLInputElement).value)); saveFinish(); });
 }
 $("melt").addEventListener("click", () => { scene.setMeltHold(!scene.isMeltHeld()); syncControls(); });
 $("task").addEventListener("click", () => { scene.runTask(scene.taskActive ? 0 : 3); syncControls(); });
@@ -163,9 +182,9 @@ const displayLights = $("visor-light").querySelectorAll<HTMLButtonElement>("butt
 const polish = $<HTMLInputElement>("visor-polish");
 for (const light of displayLights) {
   light.style.setProperty("--light", light.dataset.light!);
-  light.onclick = () => { scene.setColor("eye", light.dataset.light!); syncControls(); };
+  light.onclick = () => { scene.setColor("eye", light.dataset.light!); saveFinish(); syncControls(); };
 }
-polish.oninput = () => scene.setNum("gloss", polish.valueAsNumber);
+polish.oninput = () => { scene.setNum("gloss", polish.valueAsNumber); saveFinish(); };
 
 // Keep the arm gestures and the shot selector within reach in Look and Act.
 const baymaxRows = ["blurb", "quickacts", "panelacts"].map(id => {
@@ -765,6 +784,7 @@ function syncMouth(): void {
   mouthBtn.title = fixed ? $("mouthnote").textContent! : "Show or hide the mouth";
   mouthBtn.setAttribute("aria-pressed", String(scene.mouthOn)); mouthBtn.classList.toggle("on", scene.mouthOn); }
 { let on = true; try { const v = localStorage.getItem(MOUTH_KEY); if (v === "off") on = false; } catch { /* storage blocked */ } scene.setMouth(on); }
+restoreFinish();
 applyLook(scene, lookParams);
 syncControls();
 mouthBtn.addEventListener("click", () => { scene.setMouth(!scene.mouthOn); try { localStorage.setItem(MOUTH_KEY, scene.mouthOn ? "on" : "off"); } catch { /* storage blocked */ } });

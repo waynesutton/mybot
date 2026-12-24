@@ -218,7 +218,7 @@ export function initPerson(scene: BroskiScene): PersonDebug {
   });
   // Both pickers share a preset, an undo point and the sprite coordinates.
   const library = document.getElementById("portrait-grid")!;
-  const featured = ["Mei", "Mina", "Darius", "Zuri", "Vera"];
+  const featured = ["Robin", "Mei", "Mina", "Darius", "Zuri", "Vera"];
   const rank = (name: string) => featured.includes(name) ? featured.indexOf(name) : featured.length;
   const tiles = [...buttons].sort((a,b) => rank(a.name) - rank(b.name)).map(item => item.tile);
   library.style.setProperty("--portrait-rows", String(sheets));

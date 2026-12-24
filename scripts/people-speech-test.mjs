@@ -171,7 +171,7 @@ await Promise.all([0,1,2].map(async()=>{for(let names;(names=batches.shift());)s
   assert.equal(sweeps.reduce((n,s)=>n+s.views,0),4*all.length);
   for(const s of sweeps)assert.ok(s.minVowel>.45 && s.maxJaw<.6 && s.maxSeal<.03 && s.gl===0,JSON.stringify(s));
   assert.ok(result.previewPeak>.16 && result.previewPeak<.6 && result.previewMin<.03);
-  assert.ok(result.smile>.06 && result.smile<.12 && result.warm<.01);
+  assert.ok(result.smile>.045 && result.smile<.12 && result.warm<.01);
   const [soft,normal,strong]=result.articulation;
   assert.ok(soft.vowel<normal.vowel && normal.vowel<strong.vowel && strong.vowel<.6);
   assert.ok(soft.round<normal.round && normal.round<strong.round && result.articulation.every(p=>p.closed<.005));

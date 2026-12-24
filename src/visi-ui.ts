@@ -12,7 +12,11 @@ import type { Activity } from "./visi/activities";
 import { ACCENT_NAMES } from "./visi/accents";
 
 export function initVisi(scene: BroskiScene, panel: HTMLElement, takeFaceControl: () => void): (params: URLSearchParams) => void {
-  const initial = sharedVisi(new URLSearchParams(location.search), true, scene.selectedMood);
+  // A shared look wins over the last character edited in this browser.
+  const link = new URLSearchParams(location.search);
+  let last = "";
+  try { last = localStorage.getItem("emily.visi.last") ?? ""; } catch { /* storage blocked */ }
+  const initial = sharedVisi(link.has("style") ? link : new URLSearchParams(last), true, scene.selectedMood);
   let store = initial.store;
   let renderer = mount(scene.canvas, store);
   let group: HTMLDetailsElement;
@@ -259,6 +263,7 @@ export function initVisi(scene: BroskiScene, panel: HTMLElement, takeFaceControl
         feeling.value = saved;
         syncPose(saved);
         resting.value = nearestFeeling(store.state.restingMood);
+        saveLast();
       } catch { load.textContent = "Unavailable"; }
     };
     buttons.append(save,load);
@@ -319,7 +324,15 @@ export function initVisi(scene: BroskiScene, panel: HTMLElement, takeFaceControl
     renderer.update({ mouth, pose, parts: scene.material.parts, framing: frame.value === "face" ? "face" : "bust", still: still.checked, target });
     renderer.draw(width, height, projection[0], projection[12], projection[13]);
   };
-  return params => {
+  function saveLast(): void {
+    const params = new URLSearchParams();
+    share(params);
+    params.delete("vfeel");
+    try { localStorage.setItem("emily.visi.last", params.toString()); } catch { /* storage blocked */ }
+  }
+  panel.addEventListener("change", saveLast);
+  return share;
+  function share(params: URLSearchParams): void {
     const { head, body, form, spikiness } = store.state;
     params.set("head", head);
     params.set("body", body);
@@ -337,5 +350,5 @@ export function initVisi(scene: BroskiScene, panel: HTMLElement, takeFaceControl
       const list = palettes[name];
       if (list) params.set("v_" + name, list.map(hex => hex.slice(1)).join(""));
     }
-  };
+  }
 }

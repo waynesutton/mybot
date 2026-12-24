@@ -60,6 +60,6 @@ Wayne asked that the avatar you set up is the one your friend sees. Three things
 
 Your own portrait, Lumi and Sila settings come back when you return to Me or end the call. Trying another style during a call and going back to People keeps your portrait.
 
-`node scripts/call-look-test.mjs <preview url>` runs four real calls and checks both sides, during and after.
+`node scripts/call-look-test.mjs <preview url>` runs four real calls and checks both sides, during and after, plus reloads.
 
-Colors set on styles other than People are not saved in the browser, so opening an invite link starts that style with its default colors.
+Colors, surface and the Visi character are now saved in the browser as you edit (`broski-finish` and `emily.visi.last`), so they are still there after a reload or when you open an invite link. A shared look keeps its own colors, and picking another style starts it fresh.

@@ -493,5 +493,5 @@ export const portraits: Record<string, Partial<PersonParams>> = {
 
 // Keep link decoding and other presets independent of the opening portrait.
 export function startingPerson(): PersonParams {
-  return { ...defaultPerson(), ...portraits.Mei };
+  return { ...defaultPerson(), ...portraits.Robin };
 }

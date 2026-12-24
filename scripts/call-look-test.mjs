@@ -40,6 +40,37 @@ const end = async (...pages) => { await pages[0].evaluate(() => window.broskiCal
 const tint = () => { for (const [k, v] of [["headStart", "#112233"], ["headMid", "#223344"], ["body", "#334455"]]) window.broski.setColor(k, v); };
 
 const results = await Promise.allSettled([
+  // Edits survive a reload, so an invite link opens with them. Another style, or a shared look, does not inherit them.
+  (async () => {
+    const page = await (await browser.newContext()).newPage();
+    page.on("pageerror", e => errors.push("Reload: " + e.message));
+    const go = async query => { await page.goto(base + query); await page.waitForFunction(() => window.broskiCall); };
+    const color = () => page.evaluate(() => window.broski.getColors().body);
+    await page.goto(base + "voice-licenses.txt");
+    await page.evaluate(() => localStorage.setItem("broski-style", "clay"));
+    await go("?call=local-none"); const plain = await color();
+    await page.evaluate(() => { const i = document.querySelector("#pickers [data-key=body]"); i.value = "#123456"; i.dispatchEvent(new Event("input")); });
+    await go("?call=local-none"); assert.equal(await color(), "#123456");
+    await go("?style=clay"); assert.equal(await color(), plain, "a shared look keeps its own colors");
+    await go("?call=local-none");
+    await page.evaluate(() => { document.querySelector("#styles [data-style=visor]").click(); document.querySelector("#styles [data-style=clay]").click(); });
+    assert.equal(await color(), plain, "picking a style starts it fresh");
+    await go("?call=local-none"); assert.equal(await color(), plain);
+    // Feelings takes its colors from the mood, which a reload must not freeze.
+    await page.evaluate(() => { document.querySelector("#styles [data-style=feelings]").click(); window.broski.setFeeling("angry"); const i = document.querySelector("#pickers [data-key=bg]"); i.value = "#abcdef"; i.dispatchEvent(new Event("input")); });
+    await go("?call=local-none");
+    const feelings = await page.evaluate(() => { const at = window.broski.getColors(); window.broski.setStyle("feelings"); return [at, window.broski.getColors()]; });
+    assert.equal(feelings[0].bg, "#abcdef"); assert.equal(feelings[0].headStart, feelings[1].headStart); assert.equal(feelings[0].body, feelings[1].body);
+    await page.evaluate(() => document.querySelector("#styles [data-style=visi]").click());
+    await page.waitForFunction(() => window.broski.visi);
+    const pick = i => page.evaluate(i => { const s = document.querySelector("#visi-options select"); if (i !== null) { s.selectedIndex = i; s.dispatchEvent(new Event("change", { bubbles: true })); } return s.value; }, i);
+    const chosen = await pick(3);
+    await go("?call=local-none"); await page.waitForFunction(() => window.broski.visi);
+    assert.equal(await pick(null), chosen);
+    await go("?style=visi"); await page.waitForFunction(() => window.broski.visi);
+    assert.equal(await pick(null), "visitor");
+    console.log("ok Reload");
+  })(),
   call("People", { style: "person", person: zuri }, { style: "person", person: darius }, async (host, guest) => {
     assert.deepEqual((await seen(guest)).person, zuri);
     assert.deepEqual((await seen(host)).person, darius);

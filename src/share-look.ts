@@ -17,6 +17,23 @@ export function sharedStyle(name: string | null): StyleId | undefined {
 const surface = ["gloss", "shading", "glowAmt"] as const;
 type ShareVisi = (params: URLSearchParams) => void;
 
+/** Colors and surface only. */
+export function applyFinish(scene: AvatarScene, params: URLSearchParams): void {
+  const swatch = SWATCHES.find(s => s.name === params.get("swatch"));
+  if (swatch && !scene.orbOn) scene.applySwatch(swatch);
+  if (params.get("dots") === "on") scene.setPoints(true);
+  for (const { key } of COLOR_KEYS) {
+    const hex = params.get("c_" + key);
+    if (hex && /^[0-9a-f]{6}$/i.test(hex) && (!scene.orbOn || key === "bg")) scene.setColor(key, "#" + hex);
+  }
+  for (const key of surface) {
+    const raw = params.get(key);
+    if (!raw || !/^\d(\.\d{1,2})?$/.test(raw)) continue;
+    const value = Number(raw);
+    if (value <= (key === "glowAmt" ? 1.4 : 1)) scene.setNum(key, value);
+  }
+}
+
 // Apply only known visual controls. A shared look never starts a live mode.
 export function applyLook(scene: AvatarScene, params: URLSearchParams): void {
   const mood = params.get("mood");
@@ -31,18 +48,31 @@ export function applyLook(scene: AvatarScene, params: URLSearchParams): void {
   const mouth = params.get("mouth");
   if (!scene.fixedMouth && (mouth === "on" || mouth === "off")) scene.setMouth(mouth === "on");
 
-  const swatch = SWATCHES.find(s => s.name === params.get("swatch"));
-  if (swatch && !scene.orbOn) scene.applySwatch(swatch);
-  if (params.get("dots") === "on") scene.setPoints(true);
-  for (const { key } of COLOR_KEYS) {
-    const hex = params.get("c_" + key);
-    if (hex && /^[0-9a-f]{6}$/i.test(hex) && (!scene.orbOn || key === "bg")) scene.setColor(key, "#" + hex);
+  applyFinish(scene, params);
+}
+
+/** What the colors and surface change from the style's own. */
+export function finishParams(scene: AvatarScene, params: URLSearchParams): void {
+  const def = scene.styleDef;
+  const colors = scene.getColors();
+  const defaults = { ...def.colors, headStart: def.colors.s0, headMid: def.colors.s2, headEnd: def.colors.s4 };
+  // Applying a swatch also recalculates gradient stops, so leave the original finish intact.
+  const custom = scene.styleId === "feelings" && !scene.moodColoursOn && !scene.orbOn;
+  const changed = custom || COLOR_KEYS.some(({ key }) => colors[key] !== defaults[key]);
+  const swatch = changed && scene.swatch;
+  if (swatch && !scene.moodColoursOn && !scene.orbOn) {
+    params.set("swatch", swatch.name);
+  } else {
+    for (const { key } of COLOR_KEYS) {
+      if (scene.orbOn && key !== "bg") continue;
+      if (scene.moodColoursOn && key.startsWith("head")) continue;
+      if (custom || colors[key] !== defaults[key]) params.set("c_" + key, colors[key].slice(1));
+    }
+    if (scene.pointsOn) params.set("dots", "on");
   }
   for (const key of surface) {
-    const raw = params.get(key);
-    if (!raw || !/^\d(\.\d{1,2})?$/.test(raw)) continue;
-    const value = Number(raw);
-    if (value <= (key === "glowAmt" ? 1.4 : 1)) scene.setNum(key, value);
+    const value = scene.getNum(key);
+    if (scene.orbOn || value !== (def.nums[key] ?? 0)) params.set(key, String(value));
   }
 }
 
@@ -69,26 +99,7 @@ function lookUrl(scene: AvatarScene, bg: BgLayer, embed: boolean, shareVisi: Sha
   }
   if (scene.styleId === "sila") silaParams(params, scene.silaOptions);
 
-  const colors = scene.getColors();
-  const defaults = { ...def.colors, headStart: def.colors.s0, headMid: def.colors.s2, headEnd: def.colors.s4 };
-  // Applying a swatch also recalculates gradient stops, so leave the original finish intact.
-  const custom = scene.styleId === "feelings" && !scene.moodColoursOn && !scene.orbOn;
-  const changed = custom || COLOR_KEYS.some(({ key }) => colors[key] !== defaults[key]);
-  const swatch = changed && scene.swatch;
-  if (swatch && !scene.moodColoursOn && !scene.orbOn) {
-    params.set("swatch", swatch.name);
-  } else {
-    for (const { key } of COLOR_KEYS) {
-      if (scene.orbOn && key !== "bg") continue;
-      if (scene.moodColoursOn && key.startsWith("head")) continue;
-      if (custom || colors[key] !== defaults[key]) params.set("c_" + key, colors[key].slice(1));
-    }
-    if (scene.pointsOn) params.set("dots", "on");
-  }
-  for (const key of surface) {
-    const value = scene.getNum(key);
-    if (scene.orbOn || value !== (def.nums[key] ?? 0)) params.set(key, String(value));
-  }
+  finishParams(scene, params);
   return url;
 }
 
@@ -116,25 +127,7 @@ export function serializeLook(scene: AvatarScene, shareVisi?: ShareVisi): string
     params.set("shape", shape); params.set("colour", colour); params.set("edge", glow ? "on" : "off");
   }
   if (scene.styleId === "sila") silaParams(params, scene.silaOptions);
-  const colors = scene.getColors();
-  const defaults = { ...def.colors, headStart: def.colors.s0, headMid: def.colors.s2, headEnd: def.colors.s4 };
-  const custom = scene.styleId === "feelings" && !scene.moodColoursOn && !scene.orbOn;
-  const changed = custom || COLOR_KEYS.some(({ key }) => colors[key] !== defaults[key]);
-  const swatch = changed && scene.swatch;
-  if (swatch && !scene.moodColoursOn && !scene.orbOn) {
-    params.set("swatch", swatch.name);
-  } else {
-    for (const { key } of COLOR_KEYS) {
-      if (scene.orbOn && key !== "bg") continue;
-      if (scene.moodColoursOn && key.startsWith("head")) continue;
-      if (custom || colors[key] !== defaults[key]) params.set("c_" + key, colors[key].slice(1));
-    }
-    if (scene.pointsOn) params.set("dots", "on");
-  }
-  for (const key of surface) {
-    const value = scene.getNum(key);
-    if (scene.orbOn || value !== (def.nums[key] ?? 0)) params.set(key, String(value));
-  }
+  finishParams(scene, params);
   const person = scene.styleId === "person" ? encodePerson(scene.getPerson()) : "";
   return person ? params.toString() + "#p=" + person : params.toString();
 }
