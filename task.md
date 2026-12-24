@@ -5,6 +5,7 @@
 ## In Progress
 
 ## Completed
+- [x] 2026-12-24 21:26 UTC Released [John and shirt styles](prds/people-john.md) with the [Iris homepage](prds/homepage-portraits.md) on mybot.wtf. Static release `3a75831d` from `b58c387` matched all 21 changed files on both domains. Verified all three John links and a custom zip-up on the live site.
 - [x] 2026-12-24 20:13 UTC Added [John and shirt styles](prds/people-john.md) locally. Checked both pickers, all three ages and saved outfits at 390 and 1280 pixels. All 34 earlier portraits kept their original shirt in older links. All 391 WebGL comparisons passed.
 - [x] 2026-12-24 20:07 UTC Updated the [homepage portraits](prds/homepage-portraits.md) locally. Iris opens first. Imani, Andre and Robin each have a card, with at least two bots between portraits. Checked 355 slider cases across five sizes, 107 intro cases, 11 checks without the film and 64 checks for 2x.
 - [x] 2026-12-24 Released [2x](prds/2x.md), a knit home robot with eight colors, and [Sienna](prds/people-sienna.md) to mybot.wtf with the Convex backend and static release `af4e4d47`. All 310 ring checks, 64 2x checks, 191 voice checks and 77 hair combinations passed on the release build. Embed and Party tests passed on the live site. Verified 88 of 89 files. The home screen icon is still an old cached copy. Not yet tried on a real phone.

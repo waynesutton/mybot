@@ -17,3 +17,9 @@ John opens at 42. The three presets keep his face and outfit while changing his 
 Each portrait can wear a crew neck, V-neck, open collar or zip-up in ten colors or a custom shade. The zipper moves from open to closed over a light undershirt. Body frames the shoulders above the phone controls. The new settings follow the existing fields in saved looks so earlier links keep their shirt color and crew neck.
 
 Both portrait pickers, age changes, shirt options, slot loads and shared links passed at 390 and 1280 pixels wide. The browser checks covered 33 visible portraits, 34 earlier portrait records, 391 comparisons across 121 settings and 78 hair and accessory combinations. Physical phone testing is still open.
+
+## Release
+
+2026-12-24 21:26 UTC
+
+Static release `3a75831d` on mybot.wtf came from `b58c387`. Verified the three John links and a custom zip-up at phone and desktop widths on mybot.wtf. A two-page local call preserved a 62-year-old John with a custom shirt and zipper position.

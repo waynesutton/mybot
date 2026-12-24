@@ -15,3 +15,9 @@ The ring runs from Iris through Gloss, Visi, Imani, Lumi, Clay, Andre, Feelings,
 2026-12-24 20:07 UTC
 
 The 3D stage waits while the intro film covers it. After that change, all 107 intro checks passed. The build without the film passed 11 checks. The 355 slider checks covered five screen sizes, including first visits, reopening Cards, selecting each portrait, Undo, Reset, saved looks and shared links. Phone sizes ran in Chrome.
+
+## Release
+
+2026-12-24 21:26 UTC
+
+Static release `3a75831d` on mybot.wtf came from `b58c387`. The final build passed 355 slider checks and 107 film checks. All 21 updated files matched on mybot.wtf and the Convex site. The homepage film stays on the site and out of the Git repository.
