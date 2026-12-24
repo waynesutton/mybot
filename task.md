@@ -5,6 +5,7 @@
 ## In Progress
 
 ## Completed
+- [x] 2026-12-24 Released [bots leaning in by themselves in Talk](prds/shared-movement.md#lean-in) to mybot.wtf with the Convex backend and static release `69c31b52`. The live chat model picked Lean in for two personal messages and not for two ordinary ones. Fixed the outdated Baymax, Visor and Alloy tests. Verified 85 of 86 files. The home screen icon is still an old cached copy
 - [x] 2026-12-24 Removed the [Reset view button](prds/close-zoom.md#reset-view-removed-2026-12-24) from the top of the avatar and released it to mybot.wtf in static release `7db075b6`. Double-tap recenters every style, and Full in Camera view does the same on People. Camera, Tilt and Duo checks passed. The home screen icon is still an old cached copy. Not yet tried on a real phone.
 - [x] 2026-12-24 Released [Still, voice-led head movement and Lean in](prds/shared-movement.md) for every bot in static release `d29f8876`. All 11 looks passed the movement test on mybot.wtf, and a real ElevenLabs reply matched the head movement at 0.94. Verified 85 of 86 files. The home screen icon is still an old cached copy. Not yet tried on a real phone.
 - [x] 2026-12-24 Released [Visi's rearranged settings](prds/visi-controls.md#look-mood-and-act) to mybot.wtf in static release `6390be81`. Visi's options sit above Mood in Look, with timing under Mood and movement in Act. All 108 Visi checks passed on the live site. Verified 85 of 86 files. The home screen icon is still an old cached copy. Not yet tried on a real phone.
