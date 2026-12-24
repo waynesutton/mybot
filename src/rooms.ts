@@ -190,10 +190,9 @@ async function loadVisi(scene: AvatarScene) {
   if (!scenes.includes(scene)) return;
   const { store, framing } = sharedVisi(new URLSearchParams(), false, null);
   const renderer = mount(scene.canvas, store);
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   disposeVisi = () => renderer.destroy();
   scene.visi = (width, height, _level, mouth, pose, projection) => {
-    renderer.update({ mouth, pose, framing, still: reduced.matches });
+    renderer.update({ mouth, pose, framing, still: scene.still });
     renderer.draw(width, height, projection[0], projection[12], projection[13]);
   };
 }

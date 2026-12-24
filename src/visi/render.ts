@@ -24,11 +24,11 @@ export type MountOptions = {
   mouth?: MouthFrame;
   parts?: number;
   /** A fixed turn (−1 to 1, positive right and up) or a ref to an element to look at. Overrides the pointer. */
-  pose?: { yaw: number; pitch: number; roll: number; blinkL: number; blinkR: number; smile: number };
+  pose?: { yaw: number; pitch: number; roll: number; blinkL: number; blinkR: number; smile: number; near?: number };
   target?: Vec | { readonly current: Element | null } | null;
   /** Show the full bust by default, or frame the face alone for a small avatar. */
   framing?: "bust" | "face";
-  /** Draws each state arrived and unmoving: no blink, no following, no easing. For reduced motion and for pictures. */
+  /** Draws each state arrived and unmoving: no blink or movement of its own, no following, no easing. `pose` still applies. For reduced motion and for pictures. */
   still?: boolean;
   /** Settings of the look, over the defaults. */
   params?: Partial<Params>;
@@ -301,7 +301,7 @@ export function mount(canvas: HTMLCanvasElement, visi: { readonly state: VisiSta
     program.set("uBody", figure.top, figure.base, figure.neck, figure.widest);
     // The head tips sideways when curious. A turn alone does not lean it: the
     // chin swings towards the look and the skull stays over the neck.
-    const pose = still ? undefined : live.pose;
+    const pose = live.pose;
     const turn = [yaw + (pose?.yaw ?? 0) * 0.4, mind.head.y * range * 0.6 - drawn.nod + (pose?.pitch ?? 0), mind.tilt + drawn.roll + (pose?.roll ?? 0)] as const;
     program.set("uTurn", ...turn);
     const mouth = live.mouth;
@@ -312,7 +312,7 @@ export function mount(canvas: HTMLCanvasElement, visi: { readonly state: VisiSta
     program.set("uGaze", gazeX, gazeY);
     program.set("uSway", mind.body.x * BODY_SWAY + accentSway(accents));
     program.set("uReach", headX * HEAD_REACH.x + 0.0035 * tremble, mind.head.y * HEAD_REACH.y + drawn.lift + 0.016 * bounce + 0.02 * pop);
-    program.set("uZoom", 1 + LEAN_ZOOM * temperament.leanIn * mind.interest + drawn.lean);
+    program.set("uZoom", 1 + LEAN_ZOOM * temperament.leanIn * mind.interest + drawn.lean + (pose?.near ?? 0));
     // The eyes. A feeling can only grow them as far as the face has room.
     const eyes = figure.eyes;
     const widest = drawn.eyeSize * drawn.eyeWide * (1 + Math.max(drawn.uneven, 0));

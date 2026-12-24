@@ -232,6 +232,7 @@ function syncStyleButtons(): void {
 function syncControls(): void {
   const panel = $("visi-options");
   panel.hidden = $("visi-mood").hidden = $("visi-act").hidden = scene.styleId !== "visi";
+  $("stillbtn").setAttribute("aria-pressed", String(scene.still));
   const people = scene.styleId === "person";
   const visor = scene.styleId === "visor";
   const baymax = scene.styleId === "baymax";
@@ -392,6 +393,7 @@ const ACTIONS: { id: GestureId; label: string; key?: string }[] = [
   { id: "tilt", label: "Tilt" }, { id: "shake", label: "Shake" },
   { id: "lookAround", label: "Look around" }, { id: "surprised", label: "Surprised" },
   { id: "think", label: "Think" }, { id: "squint", label: "Squint" }, { id: "listen", label: "Listen" },
+  { id: "leanIn", label: "Lean in" },
   { id: "tongueOut", label: "Tongue out" }, { id: "tonguePlayful", label: "Playful tongue" }, { id: "pucker", label: "Pucker" },
   { id: "puffCheeks", label: "Puff cheeks" },
 ];
@@ -559,11 +561,12 @@ for (const id of ["quickacts", "panelacts"]) {
     const breath = buildBreath(false);
     group.after(breath, row);
   } else {
-    $("pane-act").prepend(buildBreath(true));
+    $("stillbtn").after(buildBreath(true));
     group.after(row);
   }
 }
 const actionButtons = document.querySelectorAll<HTMLButtonElement>("#acttray [data-gesture], #pane-act [data-gesture], #pane-look [data-gesture]");
+$("stillbtn").onclick = () => { scene.setStill(!scene.still); dispatchEvent(new Event("broski:still")); };
 const breathButtons = document.querySelectorAll<HTMLButtonElement>("#acttray [data-breath], #pane-act [data-breath]");
 syncActions();
 setInterval(syncActions, 80); // Also update when a timed gesture finishes on its own.

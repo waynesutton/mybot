@@ -24,7 +24,7 @@ Wayne asked for the Visi options above Mood in Look, and whether some should mer
 
 - Look holds how Visi looks: Character, Colours and Saved characters. They sit under the style picker, followed by Copy look link, the same place other styles show it.
 - Mood holds how Visi feels. The separate Feeling menu is gone because it repeated the Mood buttons. Resting mood, Hold and Transition fold under them and apply to moods picked in Edit or the dock. Replies, voice commands and Copy face keep their own timing.
-- Act holds how Visi moves: Follow pointer, Still, Ball while working and Speech accents, with the activity label.
+- Act holds how Visi moves: Follow pointer, Ball while working and Speech accents, with the activity label. Still moved up to a switch that works for [every bot](shared-movement.md).
 
 Edit colours opens on the current mood and follows each new pick. Neutral, Docile and Disdainful stay available under Resting mood, and Bashful still shows Docile. Old links and saved slots that use them still load. Choosing a resting mood clears an expression that has no Mood button.
 

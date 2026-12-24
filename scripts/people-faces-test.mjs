@@ -123,4 +123,4 @@ for (const id of ["alloy", "clay"]) assert.deepEqual(styles[id], { active: [], p
 console.log("Amazed, Indignant, Puff cheeks and Wink play, stop, release and yield to speech and Copy face");
 const t = { ...a.small, ...a.large };
 for (const [size, r] of Object.entries(t)) console.log(size, note(r));
-for (const [size, r] of Object.entries(t)) assert.ok(r.inside && r.last && !r.clipped.length && (size.endsWith("acttray") ? r.count === 17 && r.rows === "5,6,6" : r.count === 23), size + " " + note(r));
+for (const [size, r] of Object.entries(t)) assert.ok(r.inside && r.last && !r.clipped.length && (size.endsWith("acttray") ? r.count === 18 && r.rows === "6,6,6" : r.count === 23), size + " " + note(r));

@@ -200,7 +200,6 @@ export function initVisi(scene: BroskiScene, panels: VisiPanels, takeFaceControl
   title().append(activity);
   section("Movement");
   const follow = toggle("Follow pointer", true);
-  const still = toggle("Still", matchMedia("(prefers-reduced-motion: reduce)").matches, updateAccent);
   const ball = toggle("Ball while working", true, recolour);
   section("Speech accents", "Preview a silent gesture. This does not change your voice or how Visi moves in Talk.");
   const accents = group!;
@@ -218,9 +217,9 @@ export function initVisi(scene: BroskiScene, panels: VisiPanels, takeFaceControl
     if (scene.assist || scene.isTalking()) return "Return to Idle to preview";
     return scene.activeGestures(false).length ? "Finish the action to preview" : "";
   }
-  let blocked = "";
+  let blocked = "", still = scene.still;
   function updateAccent() {
-    const unavailable = still.checked ? "Turn off Still to preview" : store.state.form !== "figure" ? "Choose Figure in Look to preview" : blocked;
+    const unavailable = scene.still ? "Turn off Still to preview" : store.state.form !== "figure" ? "Choose Figure in Look to preview" : blocked;
     play.disabled = !!unavailable;
     play.textContent = unavailable || (priorActivity ? "Stop accent" : "Preview accent");
     play.setAttribute("aria-pressed", String(!!priorActivity));
@@ -330,6 +329,8 @@ export function initVisi(scene: BroskiScene, panels: VisiPanels, takeFaceControl
     const a = scene.assist;
     const current = scene.isTalking() ? "speaking" : a === "listening" || a === "thinking" ? a :
       a === "loading" || a === "typing" || a === "searching" || a === "reading" ? "working" : "idle";
+    // Still sits above these settings and works for every bot.
+    if (still !== scene.still) { still = scene.still; stopAccent(); updateAccent(); }
     if (accents.open || priorActivity) {
       const reason = previewBlock();
       if (priorActivity && (reason || current !== lastActivity || !renderer.hasAccent())) stopAccent();
@@ -354,7 +355,7 @@ export function initVisi(scene: BroskiScene, panels: VisiPanels, takeFaceControl
     const gaze = scene.visiGaze();
     const target = gaze ? {x:gaze[0], y:gaze[1]} : !follow.checked || Math.abs(cam.yaw)+Math.abs(cam.pitch-0.06)>0.03
       ? {x: Math.sin(cam.yaw), y: Math.sin(cam.pitch-0.06)} : null;
-    renderer.update({ mouth, pose, parts: scene.material.parts, framing: frame.value === "face" ? "face" : "bust", still: still.checked, target });
+    renderer.update({ mouth, pose, parts: scene.material.parts, framing: frame.value === "face" ? "face" : "bust", still: scene.still, target });
     renderer.draw(width, height, projection[0], projection[12], projection[13]);
   };
   function saveLast(): void {

@@ -20,7 +20,6 @@ export function createCallVisi(scene: BroskiScene): (look: string | null) => voi
       let mood = scene.selectedMood;
       const { store, framing } = sharedVisi(params, false, mood);
       const renderer = mount(scene.canvas, store);
-      const reduced = matchMedia("(prefers-reduced-motion: reduce)");
       stop = () => renderer.destroy();
       scene.guestVisi = (width, height, level, mouth, pose, projection) => {
         if (scene.selectedMood !== mood) {
@@ -29,7 +28,7 @@ export function createCallVisi(scene: BroskiScene): (look: string | null) => voi
           store.feel(feeling === "rest" ? null : feeling);
         }
         store.voice(level);
-        renderer.update({ mouth, pose, framing, still: reduced.matches });
+        renderer.update({ mouth, pose, framing, still: scene.still });
         renderer.draw(width, height, projection[0], projection[12], projection[13]);
       };
     }).catch(() => { if (id === request) { shown = ""; scene.guestVisi = undefined; } });

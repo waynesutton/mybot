@@ -466,6 +466,7 @@ export function initCall(scene: BroskiScene, hub: CamHub, hooks: CallHooks): Cal
     if (!selfScene) {
       try {
         selfScene = new BroskiScene(selfCanvas);
+        selfScene.setStill(scene.still);
         selfVisi = createCallVisi(selfScene);
       } catch {
         selfWrap.hidden = true;
@@ -1091,6 +1092,7 @@ export function initCall(scene: BroskiScene, hub: CamHub, hooks: CallHooks): Cal
     syncUi();
   }
   addEventListener("online", recheck);
+  addEventListener("broski:still", () => selfScene?.setStill(scene.still));
   addEventListener("offline", () => { if (phase !== "idle") syncUi(); });
   document.addEventListener("visibilitychange", () => { if (!document.hidden) recheck(); });
 

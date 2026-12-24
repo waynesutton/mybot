@@ -12,16 +12,13 @@ async function render(scene: AvatarScene): Promise<void> {
     if (person) scene.setPerson(person);
   }
   applyLook(scene, params);
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  scene.debugStill = reduced.matches;
-  reduced.addEventListener("change", () => { scene.debugStill = reduced.matches; });
 
   if (scene.styleId === "visi") {
     const [{ sharedVisi }, { mount }] = await Promise.all([import("./share-visi"), import("./visi/render")]);
     const { store, framing } = sharedVisi(params, false, scene.selectedMood);
     const renderer = mount(scene.canvas, store);
     scene.visi = (width, height, _level, mouth, pose, projection) => {
-      renderer.update({ mouth, pose, framing, still: reduced.matches });
+      renderer.update({ mouth, pose, framing, still: scene.still });
       renderer.draw(width, height, projection[0], projection[12], projection[13]);
     };
   }

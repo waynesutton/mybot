@@ -165,6 +165,7 @@ function one(s: string, bgRe: RegExp | null, bgs: BgName[]): Cmd[] | null {
   if ((m = s.match(gre("wink|winking", 3)))) { const left = /\bleft\b/.test(s); return [{ k: "gesture", g: left ? "winkLeft" : "winkRight", label: left ? "Wink left" : "Wink" }]; }
   if (gre("nod|nodding|say yes|agree|nod yes", 3).test(s)) return [{ k: "gesture", g: "nod", label: "Nod" }];
   if (gre("shake(?: your| ur| the)? head|shake|say no|disagree|shake it|shake no|shake your head no", 3).test(s)) return [{ k: "gesture", g: "shake", label: "Shake" }];
+  if (/^(?:please )?lean (?:in|closer|forward)(?: a (?:bit|little))?(?: please)?$/.test(s)) return [{ k: "gesture", g: "leanIn", label: "Lean in" }];
   if (gre("tilt|tilt your head|tip your head|lean your head", 3).test(s)) return [{ k: "gesture", g: "tilt", label: "Tilt" }];
   if (gre("squint|squinting|narrow your eyes|narrow them", 3).test(s)) return [{ k: "gesture", g: "squint", label: "Squint" }];
   if (new RegExp("^(?:(?:do|give me|show me|make|put on|flash)\\s+)?(?:(?:a|an|the|your|that|one|some|big|little|nice|happy|wide|huge|great|cute)\\s+)*(?:smile|smiling|grin|grinning|beam|giggle|laugh)(?:\\s+\\S+){0,4}$").test(s) || /^(?:smile|grin)(?: big| wide| more| again| a little)?$/.test(s)) return [{ k: "gesture", g: "smile", label: "Smile", feeling: "delighted" }];

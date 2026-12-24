@@ -38,10 +38,10 @@ async function checkVisi() {
   scene.setStyle("visi");
   check(order().length===6 && down(order()) && share.offsetWidth>0,"Visi options after switching back");
   click("#tab-act");
-  check(roomy(motion) && motion.getBoundingClientRect().top<q("#panelacts").getBoundingClientRect().top,"Act width and tap sizes");
+  check(roomy(motion) && q("#stillbtn").offsetHeight>=44 && motion.getBoundingClientRect().top<q("#panelacts").getBoundingClientRect().top,"Act width and tap sizes");
   click("#tab-look");
   check(!q(".visi-set select option[value=speaking]"),"no competing activity");
-  if(field("Still").checked) field("Still").click();
+  if(scene.still) click("#stillbtn");
   scene.setFeeling(null);await wait(160);
   mood("delighted");
   check(scene.selectedMood==="delighted" && q('#tray [data-feeling=delighted]').ariaPressed==="true","shared mood");
@@ -72,7 +72,7 @@ async function checkVisi() {
   }
   scene.setAssist(null);await wait(220);
   choose("Form","ball");check(play.disabled,"ball");choose("Form","figure");
-  field("Still").click();check(play.disabled,"still");field("Still").click();
+  click("#stillbtn");await wait(80);check(play.disabled && q("#stillbtn").ariaPressed==="true","still");click("#stillbtn");await wait(80);
   for(const name of ["call-on","chat-on"]) {
     document.body.classList.add(name);await wait(180);check(play.disabled,name);document.body.classList.remove(name);
   }
