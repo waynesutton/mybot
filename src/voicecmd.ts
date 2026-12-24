@@ -30,7 +30,8 @@ const FEEL_WORDS: Record<FeelingId, string[]> = {
   thinking: ["thinking", "thoughtful", "pensive", "contemplative", "pondering"],
   unsure: ["unsure", "confused", "puzzled", "uncertain", "doubtful", "hesitant", "perplexed", "not sure"],
   delighted: ["happy", "delighted", "joyful", "excited", "glad", "cheerful", "pleased", "joyous", "thrilled", "overjoyed", "elated", "ecstatic", "in a good mood", "playful"],
-  startled: ["startled", "shocked", "alarmed", "surprised", "amazed", "astonished", "stunned"],
+  startled: ["startled", "shocked", "alarmed", "surprised", "astonished", "stunned"],
+  amazed: ["amazed", "in awe", "awestruck", "wowed"], indignant: ["indignant", "offended", "appalled", "affronted"],
   furious: ["furious", "enraged", "livid", "very angry", "really angry"],
   angry: ["angry", "mad", "grumpy", "annoyed", "irritated", "upset"],
   stern: ["stern", "serious", "strict"],
@@ -120,6 +121,9 @@ export function parseVoiceCommands(raw: string, bgs: BgName[] = [], style?: Styl
     if (style === "person" && /^(?:please )?(?:pucker(?: up)?|(?:pucker|purse|push out) (?:up )?(?:your|the) lips|(?:(?:do|make|pull|show me|give me) )?(?:a |the |your )?(?:duck|fish|pucker) face)$/.test(s)) {
       cmds.push({ k: "gesture", g: "pucker", label: "Pucker" }); continue;
     }
+    if (style === "person" && /^(?:please )?(?:(?:puff|blow)(?: (?:up|out))?(?: (?:your|the))? cheeks(?: (?:up|out))?|(?:(?:do|make|show me|give me) )?(?:a |the )?(?:puffer ?fish|chipmunk)(?: face| cheeks)?)$/.test(s)) {
+      cmds.push({ k: "gesture", g: "puffCheeks", label: "Puff cheeks" }); continue;
+    }
     const c = NOT_CMD.test(s + " ") ? null : one(s, bgRe, bgs);
     if (c?.[0].k === "style") style = c[0].id === "next" ? undefined : c[0].id;
     if (c) cmds.push(...c); else rest.push(seg.trim());
@@ -206,7 +210,7 @@ function one(s: string, bgRe: RegExp | null, bgs: BgName[]): Cmd[] | null {
   for (const { f, re } of FEEL_RES) {
     if (re.test(s)) {
       if (f === "thinking") return [{ k: "feeling", f, label: "Think", gesture: "think" }];
-      if (f === "startled" && /surprised|amazed|astonished|stunned|shocked/.test(s)) return [{ k: "feeling", f, label: "Surprised", gesture: "surprised" }];
+      if (f === "startled" && /surprised|astonished|stunned|shocked/.test(s)) return [{ k: "feeling", f, label: "Surprised", gesture: "surprised" }];
       return [{ k: "feeling", f, label: f === "softSmile" ? "Soft smile" : cap(f) }];
     }
   }

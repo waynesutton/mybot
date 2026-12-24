@@ -11,7 +11,7 @@ const out = resolve(process.env.SHOTS ?? "../broski-3d-site-shots/2026-12-19-lum
 await mkdir(out, { recursive: true });
 const ORDER = ["Gloss", "Visi", "Lumi", "People", "Clay", "Feelings", "Sila", "Visor", "Baymax"];
 const STATES = ["Idle", "Loading", "Searching", "Thinking", "Enter", "Listening", "Speaking", "Typing", "Reading", "Done", "Error", "Waiting", "Offline"];
-const MOODS = ["calm", "warm", "listening", "curious", "thinking", "unsure", "delighted", "startled", "angry", "deflated", "stern", "furious", "scream", "skeptical", "afraid", "bashful", "flirty", "smitten", "cry"];
+const MOODS = ["calm", "warm", "listening", "curious", "thinking", "unsure", "delighted", "startled", "angry", "deflated", "stern", "furious", "scream", "skeptical", "afraid", "bashful", "flirty", "smitten", "cry", "softSmile", "smirk", "amazed", "indignant"];
 const views = { desktop: { viewport: { width: 1280, height: 800 } }, iphone: { ...devices["iPhone 13"], defaultBrowserType: undefined } };
 let failed = 0, passed = 0;
 
@@ -211,7 +211,7 @@ async function verify(browser, name) {
     ok("head only", result.mask.red > 300 && result.mask.other < result.mask.red * .06 && result.mask.bottom < .9, JSON.stringify(result.mask));
     ok("12 states differ from Idle", min(result.states) > 1.5, list(result.states));
     ok("every state differs from the others", result.closest > 1, result.closest.toFixed(1));
-    ok("17 moods differ from Calm", min(result.moods) > .5, list(result.moods));
+    ok("every mood differs from Calm", min(result.moods) > .5, list(result.moods));
     ok("every mood differs from the others", result.closestMood > .3, result.closestMood.toFixed(1));
     ok("gestures move the face", min(result.gestures) > .3, list(result.gestures));
     ok("the voice opens the mouth", result.voice.wide - result.voice.shut > .6 && result.voice.diff > .5, result.voice.diff.toFixed(1));

@@ -100,5 +100,5 @@ for (const d of done) if (d.status === "rejected") throw d.reason;
   for (const id of ["alloy", "clay"]) assert.deepEqual(a[id], { active: [], gather: 0, error: 0 });
   console.log("Pucker plays, stops, returns to five moods and yields to speech and Copy face");
   console.log(JSON.stringify(t));
-  for (const [size, r] of Object.entries(t)) assert.ok(r.open && r.inside && !r.clipped.length && r.sleep && r.rows.join() === "5,5,6", size + " " + JSON.stringify(r));
+  for (const [size, r] of Object.entries(t)) assert.ok(r.open && r.inside && !r.clipped.length && r.sleep && r.rows.join() === "5,6,6", size + " " + JSON.stringify(r));
 }

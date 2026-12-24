@@ -15,7 +15,8 @@ async function poses() {
     const [jaw, , , smile] = window.__realExpr, [left, right] = window.__realSide;
     return { jaw, left: smile * left, right: smile * right, error: b.gl.getError() };
   };
-  const person = b.getPerson();
+  // Some portraits rest with the lips a little apart. Close them, so any gap left is a stuck smile.
+  const person = { ...b.getPerson(), lipsApart: 0 };
   for (const smile of [0, 1, 2]) {
     b.setPerson({ ...person, smile });
     for (const mood of ["delighted", "softSmile", "smirk"]) {

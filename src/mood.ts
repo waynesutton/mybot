@@ -132,7 +132,7 @@ const OUT: Record<Axis, Out> = {
 };
 const EXTRA_AT: Partial<Record<Axis, number>> = { joy: 3, warm: 3, playful: 2, anger: 2, sad: 9, surprise: 3, curious: 3, think: 9, unsure: 9, agree: 2, calm: 9, listen: 9 };
 const LABELS: Record<FeelingId, string> = { calm: "Calm", warm: "Warm", listening: "Listening", curious: "Curious", thinking: "Thinking", unsure: "Unsure", delighted: "Delighted", startled: "Startled", angry: "Angry", deflated: "Deflated",
-  stern: "Stern", furious: "Furious", scream: "Scream", skeptical: "Skeptical", afraid: "Afraid", bashful: "Bashful", flirty: "Flirty", smitten: "Smitten", cry: "Cry", softSmile: "Soft smile", smirk: "Smirk" };
+  stern: "Stern", furious: "Furious", scream: "Scream", skeptical: "Skeptical", afraid: "Afraid", bashful: "Bashful", flirty: "Flirty", smitten: "Smitten", cry: "Cry", softSmile: "Soft smile", smirk: "Smirk", amazed: "Amazed", indignant: "Indignant" };
 
 /** The latest sentence/phrase of the text, with its trailing punctuation. */
 export function latestPhrase(text: string): { text: string; terminal: string } {

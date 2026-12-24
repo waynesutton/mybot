@@ -22,7 +22,7 @@ const sources = () => ({
   transformIndexHtml: (html: string) => html.replaceAll(SITE_ORIGIN, origin)
     .replace(/<dialog id="intro"[\s\S]*?<\/dialog>/, dialog => hasLaunchFilm ? dialog : "")
     .replace("<!-- mybot.wtf share card -->", () => socialCard(origin, "/", "mybot.wtf | Give your bot a face",
-      "Pick a 3D face, try 19 moods and talk to your bot. Call a friend or bring your own AI agent into a room. Works in your browser."))
+      "Pick a 3D face, try 23 moods and talk to your bot. Call a friend or bring your own AI agent into a room. Works in your browser."))
     .replace("<!-- mybot.wtf room card -->", () => socialCard(origin, "/agents.html", "Agent Rooms | mybot.wtf",
       "Bring your own AI agent or try a house guest. Ask both speakers a question, interrupt or stop the conversation at any time.")),
 });

@@ -397,6 +397,7 @@ const ACTIONS: { id: GestureId; label: string; key?: string }[] = [
   { id: "lookAround", label: "Look around" }, { id: "surprised", label: "Surprised" },
   { id: "think", label: "Think" }, { id: "squint", label: "Squint" }, { id: "listen", label: "Listen" },
   { id: "tongueOut", label: "Tongue out" }, { id: "tonguePlayful", label: "Playful tongue" }, { id: "pucker", label: "Pucker" },
+  { id: "puffCheeks", label: "Puff cheeks" },
 ];
 const sustained: { id: GestureId; label: string }[] = [{ id: "sleep", label: "Sleep" }, ...PARTY_ACTIONS];
 const breathLabels = new Map<BreathLevel, string>(BREATH_ACTIONS.map(b => [b.id, b.label + " breath"]));
@@ -468,6 +469,7 @@ const M = {
   teeth: '<rect x="12" y="22" width="16" height="7" rx="3.5" stroke="currentColor" stroke-width="2" fill="none"/><path d="M17 22v7m6-7v7" stroke="currentColor" stroke-width="1.5"/>',
   open: '<ellipse cx="20" cy="25" rx="6" ry="8" fill="currentColor"/>',
   smirk: '<path d="M14.5 26.5q7 1.5 11-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  grin: '<path d="M14 23.5h12q-1 7.5-6 7.5t-6-7.5z" fill="currentColor"/>',
   slant: '<path d="M14 27l11-3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
 };
 const FEEL_GLYPH: Record<FeelingId, string> = {
@@ -481,6 +483,7 @@ const FEEL_GLYPH: Record<FeelingId, string> = {
   cry: face("half", "half", M.frown + '<path d="M27 16q-4 5 0 5t0-5" fill="currentColor"/>'),
   bashful: face("half", "happy", M.soft), flirty: face("raised", "dot", M.smile), smitten: face("up", "up", M.smile),
   softSmile: face("dot", "dot", M.soft), smirk: face("dot", "raised", M.smirk),
+  amazed: face("wide", "wide", M.grin), indignant: face("angry", "angry", M.o),
 };
 const moodButtons: HTMLButtonElement[] = [];
 const actionLabels = new Map([...ACTIONS, ...sustained, ...BAYMAX_ACTIONS].map(a => [a.id, a.label]));

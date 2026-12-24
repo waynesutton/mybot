@@ -30,14 +30,18 @@ async function verify() {
     bashful: w => w.mouthSmileLeft > .3 && w.eyeLookX < -.2 && w.eyeLookY < -.1,
     flirty: w => w.mouthSmileLeft > .5 && w.eyeLookX > .3,
     cry: w => w.mouthFrownLeft > .9 && w.browInnerUp > .8,
-    smitten: w => w.mouthSmileLeft > .8 && w.eyeLookY > .1,
+    smitten: w => w.mouthSmileLeft > .8 && w.eyeLookY > (b.isPortrait ? 0 : .1),   // a portrait looks at you, not past you
     softSmile: w => w.mouthSmileLeft > .5 && w.jawOpen < .01,
     smirk: w => w.mouthSmileLeft > .35 && w.jawOpen < .01 && (!b.isPortrait || w.mouthSmileRight < .2),
+    amazed: w => w.mouthSmileLeft > .4 && w.jawOpen > .25 && w.eyeWideLeft > .4 && w.browDownLeft < .01,
+    indignant: w => w.browDownLeft > .8 && w.jawOpen > .15 && w.jawOpen < .4,
     afraid: w => w.eyeWideLeft > .4 && w.eyeWideRight > .4 && w.browInnerUp > .5,
   };
   const looks = ["person", "alloy", "broski", "clay", "feelings", "orb", "joystick", "visor", "baymax", "lumi", "visi"];
   for (const look of looks) {
     b.setStyle(look);
+    // Some portraits rest with the lips a little apart, which would look like a stuck mood.
+    if (look === "person") b.setPerson({ ...b.getPerson(), lipsApart: 0 });
     const ready = () => b.isPortrait ? b.realActive() : look !== "visi" || b.visi;
     for (let i = 0; i < 160 && !ready(); i++) { b.pump(); await wait(50); }
     if (!ready()) fail("Renderer did not load");

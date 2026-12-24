@@ -208,7 +208,7 @@ Keep Pick, Move, Moods, Act, Talk, Call, Scope, Copy face, Edit and Hide in that
 
 Keep all nine avatar names visible in Pick. Place Edit look or Edit People last. Use one row on desktop and two rows of five at 710 px and below. Frame the selected portrait and bold its name. When the keyboard focus ring surrounds that button, omit the inner frame.
 
-Show all 21 moods on open. Keep Angry in Moods and the temporary Scowl in Act. Give the chosen mood a neutral outline and use a dark fill for a playing action. Keep Stop within reach in both trays.
+Show all 23 moods on open. Keep Angry in Moods and the temporary Scowl in Act. Give the chosen mood a neutral outline and use a dark fill for a playing action. Keep Stop within reach in both trays.
 
 Match each tray to its trigger and clear the trigger when the tray closes. Keep Talk transparent at rest and after cancellation. Highlight it only while held, latched or live. Pair activity with the mic label or waveform. Preserve hold, cancel and hands-free behavior when the layout changes.
 

@@ -96,6 +96,7 @@ uniform vec3 uMouthMove;
 uniform float uApart;
 uniform vec3 uSmileFit;   // width and curve, -1..1; Broad
 uniform vec4 uTeeth; uniform vec4 uBite;   // as in person-teeth-shader.ts
+uniform vec2 uPuff;   // air in the left and right cheek
 uniform vec4 uBreath;   // chest expand, shoulder heave, nostril flare, cheek draw
 out vec2 vLipUV; out vec3 vNeutral; out vec3 vAction; out vec3 vGrain; out vec3 vRest; out vec3 vP; out vec3 vN; out vec4 vZ0; out vec4 vZ1; out vec4 vZ2;
 uniform highp sampler2DArray uNormals;
@@ -175,6 +176,15 @@ vec3 p=aP+aJ*uExpr.x+aBL*uExpr.y+aBR*uExpr.z+aS*uExpr.w*s1.x+aU*uBrowUp+aQ*uExpr
    p.x*=1.-gather*(.10+.07*gatherSide);
    p.y+=gather*up*(pad*mix(.0026*(1.-.6*gatherSide)+.0016*flank,.0019*(1.-gatherSide)+.0027*flank,lower)+.0011*lipBand*(1.-smoothstep(.0012,.0052,lipDist.x)));
    p.z+=gather*(.0052*(1.-gatherSide)+.0012)*(1.-smoothstep(.009,.027,lipDist.y));
+ }
+ // Air rounds each cheek between the corner of the mouth and the jaw. A
+ // little of it gets behind the lips.
+ float air=mix(uPuff.y,uPuff.x,sd)*(1.-uAlloy);
+ vec2 airAt=(vec2(abs(aP.x),aP.y)-vec2(.042,uMouth.x+.006))/vec2(.025,.027);
+ float bulge=air*exp(-dot(airAt,airAt))*smoothstep(.015,.055,aP.z);
+ if(air>0.){
+   p.x+=sign(aP.x)*.0122*bulge; p.z+=.0115*bulge;
+   p.z+=.0026*air*muscle*smoothstep(.004,.012,lipDist.y);
  }
  // For F and V the lower lip turns inward towards the upper incisors.
  float bite=uSpeech.z*lower*lipBand;
@@ -322,6 +332,7 @@ vZ0=aZ0;vZ1=aZ1;vZ2=aZ2;
      +tilt(9,uExpr3.x*s1.z)+tilt(10,uExpr3.y);
    vec2 grad=2.*pad*cheekDelta*vec2(sign(aP.x)/cheekRad.x,1./cheekRad.y)*(uAlloy > .5 ? 1.0 : 0.40);
    vN=normalize(aN+(1.-rigid)*(dn*0.86+vec3(grad*(aN.y*lift+aN.z*swell),0.)));
+   if(air>0.) vN=normalize(vN+vec3(bulge*.85*vec2(sign(aP.x)*airAt.x,airAt.y),0.));
    if(gather>0.){
      vec2 dome=vec2(lipDist.x/.013,lipDist.y/.012);
      dome*=exp(-.5*dot(dome,dome));

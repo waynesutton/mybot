@@ -1058,6 +1058,7 @@ function buildCards(p: PersonParams) {
     gl.uniform1f(pSkin.u("uHairOn"), SCALP_PAINT[hairStyle] ?? 1);
     gl.uniform4f(pSkin.u("uLip"), lc[0], lc[1], lc[2], lip ? p.lipCoverage / 100 : 0);
     gl.uniform2f(pSkin.u("uRound"), closed, narrow);
+    gl.uniform2f(pSkin.u("uPuff"), W.puffLeft ?? 0, W.puffRight ?? 0);
     gl.uniform1f(pSkin.u("uGather"), F.alloy ? 0 : Math.min(closed, W.lipGather ?? 0));
     // A Broad smile is wider and shows more of the teeth.
     gl.uniform3f(pSkin.u("uSmileFit"), sgn(p.smileWidth) + (p.smile === 2 ? .45 : 0), sgn(p.smileCurve), (p.smile === 2 ? 1 : 0) + Math.max(0, p.gums - 35) / 65);

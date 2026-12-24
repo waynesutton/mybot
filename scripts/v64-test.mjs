@@ -11,7 +11,7 @@ const out = resolve(process.env.SHOTS ?? "../broski-3d-site-shots/2026-12-19-sil
 await mkdir(out, { recursive: true });
 const TRAY = ["Gloss", "Visi", "Lumi", "People", "Clay", "Feelings", "Sila", "Visor", "Baymax"];
 const STATES = ["Idle", "Loading", "Searching", "Thinking", "Enter", "Listening", "Speaking", "Typing", "Reading", "Done", "Error", "Waiting", "Offline"];
-const MOODS = ["calm", "warm", "listening", "curious", "thinking", "unsure", "delighted", "startled", "angry", "deflated", "stern", "furious", "scream", "skeptical", "afraid", "bashful", "flirty", "smitten", "cry"];
+const MOODS = ["calm", "warm", "listening", "curious", "thinking", "unsure", "delighted", "startled", "angry", "deflated", "stern", "furious", "scream", "skeptical", "afraid", "bashful", "flirty", "smitten", "cry", "softSmile", "smirk", "amazed", "indignant"];
 const views = { desktop: { viewport: { width: 1280, height: 800 } }, iphone: { ...devices["iPhone 13"], defaultBrowserType: undefined } };
 let failed = 0, passed = 0;
 
@@ -198,7 +198,7 @@ async function verify(browser, name) {
     ok("12 states differ from Idle", min(result.states) > 3, list(result.states));
     ok("every state differs from the others", result.least > 2, "closest: " + result.closest);
     ok("Error turns red", result.red > 60, result.red + " pixels");
-    ok("all 19 moods differ from each other in Sila Blue", result.leastMood > .5, "closest: " + result.closestMood);
+    ok("all 23 moods differ from each other in Sila Blue", result.leastMood > .5, "closest: " + result.closestMood);
     ok("Copy face moves the chamber and the light", min(result.copy) > 1, list(result.copy));
     ok("all three Party loops move Sila", result.loops === 3 && result.party === 3, `${result.party} of ${result.loops} ${result.still.join(", ")}`);
     ok("Party moves every style that danced before, and Sila", result.dances === 27, result.dances + " of 27");

@@ -73,6 +73,7 @@ const FEEL_ACC: Record<string, [number, number, number]> = {
   stern: [0.18, 0.46, 0.52], furious: [0.92, 0.12, 0.08], scream: [1, 0.51, 0.12], skeptical: [0.9, 0.66, 0.22], afraid: [0.28, 0.75, 0.9],
   cry: [.36, .61, .78],
   bashful: [.96, .67, .58], flirty: [.96, .45, .47], smitten: [1, .58, .63], softSmile: [1, .76, .58], smirk: [.85, .47, .5],
+  amazed: [1, .82, .4], indignant: [.89, .44, .23],
 };
 const KEY = "broski-bg", OPT_KEY = "broski-bg-opts";
 const VERT = "#version 300 es\nvoid main(){ vec2 v=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2)); gl_Position=vec4(v*2.-1.,0.,1.); }";

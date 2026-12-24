@@ -33,9 +33,9 @@ export const PARTY_ACTIONS = [
   { id: "bounce", label: "Bounce", bpm: 124 },
 ] as const;
 type PartyAction = typeof PARTY_ACTIONS[number];
-export type GestureId = "angry" | "blink" | "doubleBlink" | "winkLeft" | "winkRight" | "smile" | "tilt" | "nod" | "shake" | "lookAround" | "surprised" | "squint" | "think" | "listen" | "sleep" | "spin" | "tongueOut" | "tonguePlayful" | "pucker" | ArmGesture | PartyAction["id"];
-/** Only People has the tongue and lips for these. */
-export const PEOPLE_ACTIONS: GestureId[] = ["tongueOut", "tonguePlayful", "pucker"];
+export type GestureId = "angry" | "blink" | "doubleBlink" | "winkLeft" | "winkRight" | "smile" | "tilt" | "nod" | "shake" | "lookAround" | "surprised" | "squint" | "think" | "listen" | "sleep" | "spin" | "tongueOut" | "tonguePlayful" | "pucker" | "puffCheeks" | ArmGesture | PartyAction["id"];
+/** Only People has the tongue, lips and cheeks for these. */
+export const PEOPLE_ACTIONS: GestureId[] = ["tongueOut", "tonguePlayful", "pucker", "puffCheeks"];
 const armGesture = (g: GestureId): g is ArmGesture => BAYMAX_ACTIONS.some(action => action.id === g);
 
 export type StyleId = "broski" | "visi" | "alloy" | "orb" | "clay" | "feelings" | "joystick" | "person" | "visor" | "baymax" | "lumi" | "sila";
@@ -56,7 +56,7 @@ export const ASSIST_STATES: { id: AssistState; label: string; caption: string }[
   { id: "offline", label: "Offline", caption: "Offline" },
 ];
 export type FeelingId = "calm" | "warm" | "listening" | "curious" | "thinking" | "unsure" | "delighted" | "startled" | "angry" | "deflated"
-  | "stern" | "furious" | "scream" | "skeptical" | "afraid" | "bashful" | "flirty" | "smitten" | "cry" | "softSmile" | "smirk";
+  | "stern" | "furious" | "scream" | "skeptical" | "afraid" | "bashful" | "flirty" | "smitten" | "cry" | "softSmile" | "smirk" | "amazed" | "indignant";
 type NumKey = "dark" | "shading" | "gloss" | "matte" | "glowAmt" | "elw" | "elh" | "erw" | "erh" | "slant" | "halfMoon" | "lidTop" | "brow" | "spikes" | "dots" | "swirl" | "eyeY" | "gap" | "core" | "dither" | "points";
 type CKey = "s0" | "s1" | "s2" | "s3" | "s4" | "neck" | "throat" | "body" | "haze" | "eye" | "glow" | "bg";
 
@@ -89,6 +89,7 @@ export const GESTURES: { id: GestureId; label: string; duration: number }[] = [
   { id: "tongueOut", label: "Tongue out", duration: 2.7 },
   { id: "tonguePlayful", label: "Playful tongue", duration: 3.2 },
   { id: "pucker", label: "Pucker", duration: 2.4 },
+  { id: "puffCheeks", label: "Puff cheeks", duration: 2.6 },
   { id: "sleep", label: "Sleep / wake", duration: Infinity },
   { id: "spin", label: "Spin", duration: 1.5 },
   ...BAYMAX_ACTIONS,
@@ -104,8 +105,13 @@ export const FEELINGS: { id: FeelingId; label: string; manualOnly?: boolean }[] 
   { id: "scream", label: "Scream" }, { id: "skeptical", label: "Skeptical" }, { id: "afraid", label: "Afraid" },
   { id: "bashful", label: "Bashful", manualOnly: true }, { id: "flirty", label: "Flirty", manualOnly: true },
   { id: "smitten", label: "Smitten", manualOnly: true }, { id: "softSmile", label: "Soft smile", manualOnly: true },
-  { id: "smirk", label: "Smirk", manualOnly: true },
+  { id: "smirk", label: "Smirk", manualOnly: true }, { id: "amazed", label: "Amazed", manualOnly: true },
+  { id: "indignant", label: "Indignant", manualOnly: true },
 ];
+/** A wink on People moves the whole face, so it needs longer to read. */
+const PEOPLE_WINK = 1.4;
+const gestureLength = (g: GestureId, people: boolean): number =>
+  people && (g === "winkLeft" || g === "winkRight") ? PEOPLE_WINK : GESTURES.find(x => x.id === g)?.duration ?? 0;
 
 export interface StyleDef {
   id: StyleId; name: string; blurb: string; bodyMode: "3d" | "2d";
@@ -144,7 +150,7 @@ export const STYLES: StyleDef[] = [
     colors: { s0: "#f2c9a0", s1: "#e8a77c", s2: "#d9876a", s3: "#c9706a", s4: "#a8708a", neck: "#e8a77c", throat: "#f2c9a0", body: "#7fa38f", haze: "#a9c4b6", eye: "#3a2a26", glow: "#000000", bg: "#efe6da" },
     nums: { shading: 0.95, gloss: 0, matte: 1, glowAmt: 0 } },
   { id: "feelings", name: "Feelings", bodyMode: "3d",
-    blurb: "After Josh Kim's take: twenty-one moods, follows the cursor, melts into a ball when thinking or working.",
+    blurb: "After Josh Kim's take: twenty-three moods, follows the cursor, melts into a ball when thinking or working.",
     colors: { s0: "#c8d640", s1: "#9bcd3c", s2: "#8fbf3a", s3: "#b4a15a", s4: "#9db83a", neck: "#9bcd3c", throat: "#e3ec9a", body: "#b4a15a", haze: "#cfe08a", eye: "#ffffff", glow: "#ffffff", bg: "#ffffff" },
     nums: { shading: 0.2, gloss: 0.15, glowAmt: 0.8 } },
   { id: "alloy", name: "Alloy", bodyMode: "3d",
@@ -200,6 +206,8 @@ const FEEL: Record<FeelingId, { stops: string[]; nums: Partial<Record<NumKey, nu
   smitten: { stops: ["#bc495f", "#f06783", "#ff93a0", "#ffc597", "#ffe08f"], nums: { dots: .79, halfMoon: .48, elh: 1.19, erh: 1.19 } },
   softSmile: { stops: ["#d98b6a", "#eda886", "#f7c3a0", "#fbd9b4", "#ffeccb"], nums: { dots: .3, halfMoon: .55, elh: .92, erh: .92 } },
   smirk: { stops: ["#7a3f6b", "#a9557c", "#d9777f", "#f0a07f", "#f8cb95"], nums: { swirl: .3, elh: 1.16, erh: .74, lidTop: .14 } },
+  amazed: { stops: ["#ffb648", "#ffd166", "#ffe9a3", "#bfe8e0", "#7cc8d8"], nums: { spikes: .35, dots: .5, elw: 1.4, elh: 1.75, erw: 1.4, erh: 1.75, gap: 1.12 } },
+  indignant: { stops: ["#8c2f39", "#c1453f", "#e2703a", "#f0a04b", "#f6c77d"], nums: { spikes: .5, dots: .4, brow: .85, slant: .4, elh: 1.05, erh: 1.05 } },
   afraid: { stops: ["#28668f", "#428eaf", "#67bbca", "#99dcd7", "#d7eee2"], nums: { spikes: .4, dots: .75, elh: 1.45, erh: 1.45, gap: 1.12 } },
   cry: { stops: ["#426589", "#5884a8", "#76a4bc", "#96bfd1", "#c2dae1"], nums: { dots: .28, lidTop: .5, slant: .38, elh: .64, erh: .64 } },
   deflated: { stops: ["#7d8aa0", "#7886a0", "#8a8fb0", "#9a96bd", "#a8a0c8"], nums: { dots: 0.3, lidTop: 0.65, slant: 0.25, elw: 0.8, elh: 0.8, erw: 0.8, erh: 0.8 } },
@@ -762,8 +770,8 @@ function blinkPulse(time: number, at: number, length = 0.2): number {
   return x < 0.4 ? easeInOut(x / 0.4) : easeInOut((1 - x) / 0.6);
 }
 interface Delta { yaw: number; pitch: number; roll: number; lift: number; lean: number; blinkL: number; blinkR: number; smile: number; squint: number; eyeScale: number; glow: number; look: [number, number] | null; lookW: number;
-  tongue: number; tongueJaw: number; tongueSide: number; tongueCurl: number; pucker: number; browUp: number }
-const newDelta = (): Delta => ({ yaw: 0, pitch: 0, roll: 0, lift: 0, lean: 0, blinkL: 0, blinkR: 0, smile: 0, squint: 0, eyeScale: 0, glow: 0, look: null, lookW: 0, tongue: 0, tongueJaw: 0, tongueSide: 0, tongueCurl: 0, pucker: 0, browUp: 0 });
+  tongue: number; tongueJaw: number; tongueSide: number; tongueCurl: number; pucker: number; browUp: number; puffL: number; puffR: number; wince: number }
+const newDelta = (): Delta => ({ yaw: 0, pitch: 0, roll: 0, lift: 0, lean: 0, blinkL: 0, blinkR: 0, smile: 0, squint: 0, eyeScale: 0, glow: 0, look: null, lookW: 0, tongue: 0, tongueJaw: 0, tongueSide: 0, tongueCurl: 0, pucker: 0, browUp: 0, puffL: 0, puffR: 0, wince: 0 });
 function addDelta(a: Delta, o: Delta): void {
   a.yaw += o.yaw; a.pitch += o.pitch; a.roll += o.roll; a.lift += o.lift; a.lean += o.lean;
   a.blinkL = Math.max(a.blinkL, o.blinkL); a.blinkR = Math.max(a.blinkR, o.blinkR);
@@ -772,6 +780,7 @@ function addDelta(a: Delta, o: Delta): void {
   a.tongue = Math.max(a.tongue, o.tongue); a.tongueJaw = Math.max(a.tongueJaw, o.tongueJaw);
   a.tongueSide += o.tongueSide; a.tongueCurl = Math.max(a.tongueCurl, o.tongueCurl);
   a.pucker = Math.max(a.pucker, o.pucker); a.browUp = Math.max(a.browUp, o.browUp);
+  a.puffL = Math.max(a.puffL, o.puffL); a.puffR = Math.max(a.puffR, o.puffR); a.wince += o.wince;
   if (o.look && o.lookW >= a.lookW) { a.look = o.look; a.lookW = o.lookW; }
 }
 // The shoulders lead the turn. A lighter offbeat gives each pair of nods a pulse.
@@ -802,7 +811,7 @@ function dance(d: Delta, action: PartyAction, seconds: number, reduced: boolean)
 }
 
 function gestureDelta(g: GestureId, time: number, people = false): Delta {
-  const d = newDelta(); const dur = GESTURES.find((x) => x.id === g)!.duration; const t = time / dur; const deg = Math.PI / 180;
+  const d = newDelta(); const dur = gestureLength(g, people); const t = time / dur; const deg = Math.PI / 180;
   switch (g) {
     case "wave": {
       const e = envelope(t,.22,.26);
@@ -825,6 +834,13 @@ function gestureDelta(g: GestureId, time: number, people = false): Delta {
     case "winkLeft": case "winkRight": {
       const e = envelope(t, 0.18, 0.35);
       if (g === "winkLeft") d.blinkL = e; else d.blinkR = e;
+      if (people) {
+        // A grin climbs into the closing eye and takes the brow and nose with it.
+        const side = g === "winkLeft" ? 1 : -1, grin = envelope(t, .14, .38);
+        d.smile = .9 * grin; d.wince = -side * grin;
+        d.roll = side * 6 * deg * grin; d.yaw = side * 3 * deg * grin; d.pitch = -1.5 * deg * grin; d.lean = .02 * grin;
+        break;
+      }
       d.roll = (g === "winkLeft" ? 1 : -1) * 7 * deg * e; d.smile = 0.25 * e; d.lift = 0.01 * e; break;
     }
     case "smile": {
@@ -871,6 +887,14 @@ function gestureDelta(g: GestureId, time: number, people = false): Delta {
       d.roll = 3 * deg * e; d.pitch = 1.5 * deg * e; d.lean = .015 * e;
       break;
     }
+    case "puffCheeks": {
+      // Hold a breath in both cheeks and let it wobble from side to side.
+      const e = envelope(t, .2, .2), slosh = .1 * Math.sin((time - .5) * 5.2) * e;
+      d.puffL = e * .9 + slosh; d.puffR = e * .9 - slosh; d.browUp = .8 * e;
+      d.pitch = 1.5 * deg * e; d.roll = 1.6 * deg * Math.sin((time - .5) * 5.2) * e; d.lift = .008 * e;
+      d.look = [0, .22]; d.lookW = .6 * e;
+      break;
+    }
     case "sleep": { const e = easeInOut(time / 1.2); d.blinkL = e; d.blinkR = e; d.pitch = -14 * deg * e + 2 * deg * Math.sin(time * 1.1) * e; d.roll = 6 * deg * e; d.lift = -0.02 * e; d.glow = -0.55 * e; break; }
   }
   return d;
@@ -878,7 +902,7 @@ function gestureDelta(g: GestureId, time: number, people = false): Delta {
 
 // Sustained face for "Emote with me": eye shape, gaze and small rigid head offsets per mood axis. Blended with springs.
 export type Axis = "joy" | "warm" | "anger" | "sad" | "surprise" | "curious" | "think" | "unsure" | "playful" | "agree" | "calm" | "listen" | "neutral"
-  | "stern" | "furious" | "scream" | "skeptical" | "afraid" | "bashful" | "flirty" | "smitten" | "cry" | "softSmile" | "smirk";
+  | "stern" | "furious" | "scream" | "skeptical" | "afraid" | "bashful" | "flirty" | "smitten" | "cry" | "softSmile" | "smirk" | "amazed" | "indignant";
 interface FacePose {
   w: number; jaw: number; round: number; squeeze: number; snarl: number; doubt: number; worry: number; seal: number; smirk: number;
   smile: number; squint: number; slant: number; halfMoon: number; lidTop: number; brow: number;
@@ -886,7 +910,7 @@ interface FacePose {
   lookX: number; lookY: number; lookW: number; pitch: number; roll: number; slowBlink: number; droop: number; lean: number; lift: number; bounce: number; yaw: number;
 }
 const FEELING_FACE: Record<FeelingId, Axis> = { calm: "calm", warm: "warm", listening: "listen", curious: "curious", thinking: "think", unsure: "unsure", delighted: "joy", startled: "surprise", angry: "anger", deflated: "sad",
-  stern: "stern", furious: "furious", scream: "scream", skeptical: "skeptical", afraid: "afraid", bashful: "bashful", flirty: "flirty", smitten: "smitten", cry: "cry", softSmile: "softSmile", smirk: "smirk" };
+  stern: "stern", furious: "furious", scream: "scream", skeptical: "skeptical", afraid: "afraid", bashful: "bashful", flirty: "flirty", smitten: "smitten", cry: "cry", softSmile: "softSmile", smirk: "smirk", amazed: "amazed", indignant: "indignant" };
 const FACE_FEELING: Partial<Record<Axis, FeelingId>> = {
   ...Object.fromEntries(Object.entries(FEELING_FACE).map(([feeling, axis]) => [axis, feeling])), playful: "flirty", agree: "warm",
 };
@@ -917,6 +941,8 @@ const FACES: Record<Axis, FacePose> = {
   smitten: face({ smile: .93, pitch: 4 * deg2, roll: 9 * deg2, eyeScale: 1.12, lookY: .29, lookW: .84, lean: .054, bounce: .18 }),
   softSmile: face({ smile: .6, lidTop: .18, roll: 2 * deg2 }),
   smirk: face({ smile: .42, yaw: 7 * deg2, roll: -6 * deg2, lookX: -.22, lookY: .06, lookW: .7, elh: 1.16, erh: .74 }),
+  amazed: face({ smile: .6, jaw: .42, elw: 1.05, erw: 1.05, elh: 1.3, erh: 1.3, eyeScale: 1.12, lean: -.05, pitch: 5 * deg2, lift: .02, lookY: .12, lookW: .4 }),
+  indignant: face({ brow: .85, slant: .45, jaw: .24, elh: 1.08, erh: 1.08, lean: .13, yaw: -6 * deg2, roll: 4 * deg2, pitch: -4 * deg2, lookW: .7 }),
   neutral: face({ w: 0 }),
 };
 const FACE_KEYS = Object.keys(NEUTRAL_FACE) as (keyof FacePose)[];
@@ -953,6 +979,10 @@ const PEOPLE_FACES: Record<Axis, FacePose> = {
   joy: face({ smile: .85, squint: .03, lidTop: 0, bounce: .14, pitch: -.8 * deg2, roll: -1.8 * deg2 }),
   curious: { ...PORTRAIT_FACES.curious, jaw: .2, round: .27, erh: 1.47 },
   surprise: { ...PORTRAIT_FACES.surprise, jaw: .33, round: .3, elh: 1.26, erh: 1.26, eyeScale: 1.14 },
+  // Wonder, not alarm: the brows arch from the middle and the corners of the open mouth turn up.
+  amazed: face({ smile: .7, jaw: .4, round: .12, worry: .6, elh: 1.36, erh: 1.36, eyeScale: 1.07, lean: -.03, pitch: 2 * deg2, roll: -3 * deg2, lookY: .08, lookW: .5 }),
+  // "Excuse me?" The brow drops but the eyes stay open, and the lips push out around a short "oh".
+  indignant: face({ brow: .92, jaw: .22, round: .62, slant: .3, elh: 1.3, erh: 1.2, lean: .06, yaw: -5 * deg2, roll: 4 * deg2, pitch: -3 * deg2, lookW: .85 }),
 };
 
 class Prog {
@@ -1027,9 +1057,9 @@ export class BroskiScene {
   private target: [number, number] | null = null; private targetSetAt = 0; private attention = "idle";
   private eyeContact = 0;
   private nextBlink = 1.5; private nextSaccade = 0.8; private saccade: [number, number] = [0, 0];
-  private sp = { eyeX: new Spring(), eyeY: new Spring(), yaw: new Spring(), pitch: new Spring(), roll: new Spring(), lift: new Spring(), lean: new Spring(), body: new Spring(), ox: new Spring(), oy: new Spring(), bx: new Spring(), leanB: new Spring(), smile: new Spring(), squint: new Spring(), eyeScale: new Spring(1), glow: new Spring(0.75), melt: new Spring(0), moodLook: new Spring(0), tongue: new Spring(), tongueJaw: new Spring(), tongueSide: new Spring(), tongueCurl: new Spring(), pucker: new Spring(), browUp: new Spring() };
+  private sp = { eyeX: new Spring(), eyeY: new Spring(), yaw: new Spring(), pitch: new Spring(), roll: new Spring(), lift: new Spring(), lean: new Spring(), body: new Spring(), ox: new Spring(), oy: new Spring(), bx: new Spring(), leanB: new Spring(), smile: new Spring(), squint: new Spring(), eyeScale: new Spring(1), glow: new Spring(0.75), melt: new Spring(0), moodLook: new Spring(0), tongue: new Spring(), tongueJaw: new Spring(), tongueSide: new Spring(), tongueCurl: new Spring(), pucker: new Spring(), browUp: new Spring(), puffL: new Spring(), puffR: new Spring(), wince: new Spring() };
   move: [number, number] = [0, 0];
-  private pose = { yaw: 0, pitch: 0, roll: 0, lift: 0, lean: 0, blinkL: 0, blinkR: 0, smile: 0, squint: 0, eyeScale: 1, glow: 0.75, eye: [0, 0], breath: 0, bodyShift: 0, melt: 0, ox: 0, oy: 0, bx: 0, leanB: 0, tongue: 0, tongueJaw: 0, tongueSide: 0, tongueCurl: 0, pucker: 0, browUp: 0 };
+  private pose = { yaw: 0, pitch: 0, roll: 0, lift: 0, lean: 0, blinkL: 0, blinkR: 0, smile: 0, squint: 0, eyeScale: 1, glow: 0.75, eye: [0, 0], breath: 0, bodyShift: 0, melt: 0, ox: 0, oy: 0, bx: 0, leanB: 0, tongue: 0, tongueJaw: 0, tongueSide: 0, tongueCurl: 0, pucker: 0, browUp: 0, puffL: 0, puffR: 0, wince: 0 };
   private taskUntil = 0; private meltHold = false;
   private cam = { yaw: 0, pitch: 0.06, dist: 5.2, tYaw: 0, tPitch: 0.06, tDist: 5.2 };
   // Keep manual zoom independent of the camera's fit above a mobile sheet.
@@ -1921,11 +1951,33 @@ export class BroskiScene {
       this.fw.lipGather = .45 * k;
       this.fw.browRaise = Math.max(this.fw.browRaise ?? 0, p.browUp);
     }
+    const air = Math.max(p.puffL, p.puffR);
+    if (this.styleId === "person" && air > .002) {
+      // The lips seal before the cheeks fill and let go last.
+      const k = c01(Math.sqrt(c01(air)) * 1.15), keep = 1 - k;
+      for (const key of ["jawOpen", "lipsApart", "mouthFunnel", "mouthStretch", "mouthSmileLeft", "mouthSmileRight", "mouthPoutLower", "lowerLipBite", "mouthFrownLeft", "mouthFrownRight"])
+        if (this.fw[key]) this.fw[key] *= keep;
+      this.fw.mouthCurve = .32 + (this.fw.mouthCurve - .32) * keep;
+      this.fw.mouthPucker = Math.max(this.fw.mouthPucker ?? 0, .68 * k);
+      this.fw.puffLeft = c01(p.puffL); this.fw.puffRight = c01(p.puffR);
+      this.fw.browRaise = Math.max(this.fw.browRaise ?? 0, p.browUp);
+      for (const key of ["eyeWideLeft", "eyeWideRight"]) this.fw[key] = Math.max(this.fw[key], .3 * k);
+    }
+    if (this.styleId === "person" && Math.abs(p.wince) > .002 && !this.track) {
+      const k = c01(Math.abs(p.wince)), near = p.wince > 0 ? "Right" : "Left", far = p.wince > 0 ? "Left" : "Right";
+      const most = (key: string, v: number): void => { this.fw[key] = Math.max(this.fw[key] ?? 0, v); };
+      most("browDown" + near, .5 * k); most("eyeSquint" + near, .75 * k); most("cheekSquint" + near, k); most("noseSneer" + near, .4 * k);
+      most("browOuterUp" + far, .22 * k);
+      if (!lips && this.voiceLevel === null) {
+        this.fw["mouthSmile" + far] *= 1 - .16 * k;
+        this.fw["mouth" + near] = .14 * k;
+      }
+    }
     // Layer active breathing facial cues (yields cleanly to live speech, tongue gestures and Copy face).
     const bc = this.breathCur;
     if (person && !this.asleep && !this.debugPose && (bc.chest > 0.001 || bc.jaw > 0.001 || bc.browIn > 0.001 || bc.lidEase > 0.001)) {
       const speaking = !!(lips || this.isTalking() || this.voiceLevel !== null);
-      const tongueBusy = p.tongue > 0.02 || p.tongueJaw > 0.01 || p.pucker > 0.02;
+      const tongueBusy = p.tongue > 0.02 || p.tongueJaw > 0.01 || p.pucker > 0.02 || air > 0.02;
       const freeMouth = (1 - this.trackW) * (speaking || tongueBusy ? 0 : 1);
       const freeFace = (1 - this.trackW) * (speaking ? 0.35 : 1);
       if (freeMouth > 0.001) {
@@ -2059,7 +2111,7 @@ export class BroskiScene {
       if (this.attention !== "joystick" && !this.phoneLook) look = [look[0] * (1 - this.uiW), look[1] * (1 - this.uiW)];
     }
     if (this.lookHold) { if (time < this.lookHoldUntil) look = [this.lookHold[0], this.lookHold[1]]; else this.lookHold = null; }
-    this.clips = this.clips.filter((c) => time - c.start <= (GESTURES.find((g) => g.id === c.g)?.duration ?? 0));
+    this.clips = this.clips.filter((c) => time - c.start <= gestureLength(c.g, this.styleId === "person"));
     const d = newDelta();
     let dancing = false, shift = 0;
     for (const c of this.clips) {
@@ -2173,6 +2225,9 @@ export class BroskiScene {
       const lipsFree = free && !this.track;
       p.pucker = Math.max(0, Math.min(1, s.pucker.step(lipsFree ? d.pucker : 0, dt, lipsFree ? 17 : 30)));
       p.browUp = Math.max(0, s.browUp.step(lipsFree ? d.browUp : 0, dt, 15));
+      p.puffL = Math.max(0, s.puffL.step(lipsFree ? d.puffL : 0, dt, lipsFree ? 15 : 30));
+      p.puffR = Math.max(0, s.puffR.step(lipsFree ? d.puffR : 0, dt, lipsFree ? 15 : 30));
+      p.wince = s.wince.step(this.track ? 0 : d.wince, dt, 17);
     }
     p.glow = s.glow.step(Math.min(1.6, Math.max(0, this.tgt.n.glowAmt + d.glow)), dt, 8);
     p.breath = breath;

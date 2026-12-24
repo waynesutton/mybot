@@ -805,9 +805,9 @@ body.emote-on #hud,body.kb-open :is(#dock,#dockshow) {display:none}
 #quickacts {display:flex;flex-wrap:wrap;margin:0;gap:4px}
 #hud #quickacts button {flex:1 1 18%;padding:0 2px;line-height:1.1}
 #hud #quickacts button:nth-child(-n+4),#hud #quickacts:not(:has(.lumi-act:not([hidden]))) button:nth-child(-n+8) {flex-basis:22%}
-/* People adds three actions. Rows of five, five and six keep Sleep in view on small phones. */
+/* People adds four actions. Rows of five, six and six keep Sleep in view on small phones. */
 #hud #quickacts:has(.people-act:not([hidden])):not(:has(.lumi-act:not([hidden]))) button:nth-child(n) {flex-basis:18%}
-#hud #quickacts:has(.people-act:not([hidden])):not(:has(.lumi-act:not([hidden]))) button:nth-child(n+11) {flex-basis:14%;min-width:min-content}
+#hud #quickacts:has(.people-act:not([hidden])):not(:has(.lumi-act:not([hidden]))) button:nth-child(n+6) {flex-basis:14%;min-width:min-content}
 #acttray .party-actions {grid-template-columns:repeat(4,minmax(0,1fr));margin-top:10px;gap:4px}
 #hud #acttray .party-actions button {gap:4px;line-height:1.1}
 /* Dedicated Breathing row (Light, Mid, Heavy) in both dock Act and Edit > Act. */

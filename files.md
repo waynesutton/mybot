@@ -117,6 +117,7 @@
 - [People smiles](prds/people-smiles.md) covers the improved smile, Soft smile and Smirk. The poses are in `src/engine.ts`. The lips, teeth and cheek fold are in `src/person-real-shaders.ts`. `scripts/people-smile-test.mjs` checks the poses and `scripts/people-smile-closeup.mjs` saves matched close-ups.
 
 - [People tongue and mouth](prds/people-tongue.md) covers the tongue, its two actions and the inside of the mouth. `src/person-tongue.ts` poses the mesh and `src/person-mouth-shader.ts` draws it. `scripts/people-tongue-test.mjs` checks both and `scripts/people-tongue-closeup.mjs` saves matched close-ups.
+- [New expressions](prds/people-expressions.md) covers Amazed, Indignant, Puff cheeks and the People wink. The poses are in `src/engine.ts` and the cheeks are in `src/person-real-shaders.ts`. `scripts/people-faces-test.mjs` checks them and `scripts/people-faces-closeup.mjs` saves matched pictures.
 - [Pucker](prds/people-pucker.md) covers the duck face in Act. `src/engine.ts` times it, `src/person-real-shaders.ts` shapes the lips and `scripts/people-pucker-test.mjs` checks it.
 - [People lips, teeth and smiles](prds/people-lips-and-teeth.md) covers the shape of a smile, the teeth and the lip sliders. `src/person-teeth-shader.ts` draws the teeth and `scripts/people-smile-shape-test.mjs` measures the lips on every portrait.
 - [People noses](prds/people-noses.md) covers the Nose tab. `src/person-nose.ts` shapes the nose and nostrils. `scripts/people-nose-test.mjs` checks the sliders and `scripts/people-nose-closeup.mjs` saves matched close-ups.
