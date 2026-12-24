@@ -376,8 +376,6 @@ export function initBackgrounds(scene: BroskiScene): BgLayer {
   document.getElementById("bgo-reset")!.addEventListener("click", () => { layer.resetOpts(); build(); });
   document.getElementById("bgo-close")!.addEventListener("click", () => setPanel(false));
   optBtn.addEventListener("click", togglePanel);
-  // The options belong to this section, so folding it away closes them too.
-  row.closest("details")?.addEventListener("toggle", (e) => { if (!(e.currentTarget as HTMLDetailsElement).open) setPanel(false); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && open) { setPanel(false); (btns[layer.mode] as HTMLElement | undefined)?.focus(); } });
   sw.addEventListener("click", () => apply(!layer.on));
   let saved: string | null = null; try { saved = localStorage.getItem(KEY); } catch { /* storage blocked */ }

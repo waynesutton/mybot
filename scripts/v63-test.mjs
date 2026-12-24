@@ -252,7 +252,6 @@ async function verify(browser, name) {
     ok("Move turns the head", await page.waitForFunction(() => broski.poseState().yaw > .3, null, { timeout: 3000 }).then(() => true, () => false));
     await page.evaluate(() => broski.joystickRelease());
     await panel(page, "look");
-    await tap(page, "#look-background > summary");
     await tap(page, "#bgswitch");
     ok("backgrounds turn on", await page.evaluate(() => broski.bgOn));
     await page.evaluate(() => document.querySelector("#panelclose").click());

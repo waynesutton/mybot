@@ -241,20 +241,19 @@
     <p class="note" id="moodnote" hidden></p>
     <div id="feelbtns" role="group" aria-label="Mood"></div>
   </section>
-  <details id="look-background">
-  <summary><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M3.5 15l4.5-4.5 4 4 3-3 5.5 5.5"/></svg>Background<span id="bgname" aria-live="polite">Off</span></summary>
-  <div id="bgrow" class="off" role="group" aria-label="Background">
-      <div id="bghead"><button id="bgswitch" type="button" aria-pressed="false" title="Turn the background on or off"><span class="mt-l">Show background</span><span class="mt-sw" aria-hidden="true"><span></span></span></button><button id="bgopt" type="button" aria-controls="bgopts" aria-expanded="false" aria-label="Background options" title="Background options" disabled></button></div>
-      <h2>Choose a background</h2><div id="bgpick" role="radiogroup" aria-label="Background style"></div>
-    </div>
-  <div class="seedrow" role="group" aria-label="Background seed">
+  <section id="look-background" aria-label="Background">
+  <div id="bgrow" class="off">
+      <div id="bghead"><button id="bgswitch" type="button" aria-pressed="false" title="Turn the background on or off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M3.5 15l4.5-4.5 4 4 3-3 5.5 5.5"/></svg><span class="mt-l">Background</span><span class="mt-sw" aria-hidden="true"><span></span></span></button><button id="bgopt" type="button" aria-controls="bgopts" aria-expanded="false" aria-label="Background options" title="Background options" disabled></button></div>
+      <div class="picker-title"><h2>Choose a background</h2><span id="bgname" aria-live="polite">Off</span></div><div id="bgpick" role="radiogroup" aria-label="Background style"></div>
+      <div class="seedrow" role="group" aria-label="Background seed">
         <label class="seed-l" for="bgseed">Seed</label>
         <input id="bgseed" type="text" maxlength="64" placeholder="Any name or word" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" />
         <button id="bgseedrand" type="button" title="Pick a random seed">Random</button>
         <button id="bgseedclear" type="button" title="Back to the default background" disabled>Clear</button>
       </div>
       <p id="seedstat" class="seedstat" role="status" aria-live="polite">No seed. Default background.</p>
-  </details>
+    </div>
+  </section>
   <section id="look-camera" hidden>
     <h2>Camera view</h2>
     <div id="views" role="group" aria-label="Camera view"></div>

@@ -301,16 +301,15 @@ async function suite(phone){
     await act("click('mouthtoggle')");
     await shot(phone?"m6-settings":"d6-settings");
     await act("click('tab-look')");
-    await check("Background starts folded above Camera view","!el('look-background').open && el('look-background').nextElementSibling.id==='look-camera' && !el('pane-settings').querySelector('#bgrow,#bgseed')");
-    await act("document.querySelector('#look-background>summary').click();click('bgswitch');el('look-background').scrollIntoView()");
+    await check("Background sits above Camera view with its choices hidden","!vis('bgpick') && !vis('bgseed') && el('look-background').nextElementSibling.id==='look-camera' && !el('pane-settings').querySelector('#bgrow,#bgseed')");
+    await act("click('bgswitch');el('look-background').scrollIntoView()");
     await shot(phone?"m6-background":"d6-background");
     await check("Background placement","box('bghead').top>=box('tabs').bottom && box('bghead').bottom<=box('bgpick').top");
     await check("background options stay inside Edit","canTap(el('bgopt')) && box('bgopt').right<=box('panel').right");
     await check("backgrounds","[...bgpick.children].filter(b=>{if(b.getAttribute('aria-checked')!=='true')b.click();return b.getAttribute('aria-checked')==='true'}).length===13");
     await act("click('bgopt')"); await check("background options","document.body.classList.contains('bgo-open')");
-    await act("document.querySelector('#look-background>summary').click()");
-    await check("folding Background closes its options","!document.body.classList.contains('bgo-open')");
     await act("click('bgswitch')");
+    await check("turning Background off closes its options","!document.body.classList.contains('bgo-open') && !vis('bgpick')");
     for (const style of ["broski","visi","lumi","person","clay","sila","alloy","visor","baymax","feelings"]){
       await act(`click("style-toggle");document.querySelector('[data-style="${style}"]').click();click("style-toggle")`,350);
       await check(style,`broski.styleId==='${style}'`);
