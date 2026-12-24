@@ -39,9 +39,9 @@ const seen = p => p.evaluate(() => ({ style: window.broski.savedStyle, person: w
 const end = async (...pages) => { await pages[0].evaluate(() => window.broskiCall.endCall()); for (const p of pages) await p.waitForFunction(() => window.broskiCall.state().phase === "idle"); };
 const tint = () => { for (const [k, v] of [["headStart", "#112233"], ["headMid", "#223344"], ["body", "#334455"]]) window.broski.setColor(k, v); };
 
-const results = await Promise.allSettled([
+const jobs = [
   // Edits survive a reload, so an invite link opens with them. Another style, or a shared look, does not inherit them.
-  (async () => {
+  async () => {
     const page = await (await browser.newContext()).newPage();
     page.on("pageerror", e => errors.push("Reload: " + e.message));
     const go = async query => { await page.goto(base + query); await page.waitForFunction(() => window.broskiCall); };
@@ -70,8 +70,8 @@ const results = await Promise.allSettled([
     await go("?style=visi"); await page.waitForFunction(() => window.broski.visi);
     assert.equal(await pick(null), "visitor");
     console.log("ok Reload");
-  })(),
-  call("People", { style: "person", person: zuri }, { style: "person", person: darius }, async (host, guest) => {
+  },
+  () => call("People", { style: "person", person: zuri }, { style: "person", person: darius }, async (host, guest) => {
     assert.deepEqual((await seen(guest)).person, zuri);
     assert.deepEqual((await seen(host)).person, darius);
     // An edit during the call reaches the friend.
@@ -89,7 +89,7 @@ const results = await Promise.allSettled([
     assert.deepEqual((await seen(guest)).person, darius);
     assert.equal(decodePerson(await host.evaluate(() => localStorage.getItem("broski-person"))).eyeRed, 250);
   }),
-  call("Colors", { style: "broski", setup: tint }, { style: "broski" }, async (host, guest) => {
+  () => call("Colors", { style: "broski", setup: tint }, { style: "broski" }, async (host, guest) => {
     const plain = await seen(host), mine = await seen(guest);
     assert.equal(mine.colors.headStart, "#112233"); assert.equal(mine.colors.body, "#334455");
     assert.notEqual(plain.colors.headStart, "#112233", "a friend's default finish must not borrow my colors");
@@ -97,7 +97,7 @@ const results = await Promise.allSettled([
     assert.equal((await seen(host)).colors.body, "#334455");
     assert.equal((await seen(guest)).colors.headStart, plain.colors.headStart);
   }),
-  call("A People friend leaves a Lumi host's own settings alone", { style: "lumi", person: zuri, setup: () => window.broski.setLumi({ colour: "coral" }) }, { style: "person", person: darius }, async (host, guest) => {
+  () => call("A People friend leaves a Lumi host's own settings alone", { style: "lumi", person: zuri, setup: () => window.broski.setLumi({ colour: "coral" }) }, { style: "person", person: darius }, async (host, guest) => {
     assert.equal((await seen(guest)).lumi.colour, "coral");
     assert.deepEqual((await seen(host)).person, darius);
     await end(host, guest);
@@ -106,7 +106,7 @@ const results = await Promise.allSettled([
     assert.deepEqual(after.person, zuri, "my portrait is still mine");
     assert.notEqual((await seen(guest)).lumi.colour, "coral");
   }),
-  call("Visi", { style: "visi", setup: () => {
+  () => call("Visi", { style: "visi", setup: () => {
     const pick = [...document.querySelectorAll("#visi-options select")][0];
     pick.selectedIndex = 3; pick.onchange();
   } }, { style: "visi" }, async (host, guest) => {
@@ -119,7 +119,11 @@ const results = await Promise.allSettled([
     await end(host, guest);
     assert.equal(await host.evaluate(() => window.broski.guestVisi === undefined), true);
   }),
-]);
+];
+// Two at a time. Every page drawing at once starves the others, and a call then stalls.
+const results = [];
+const lane = async () => { for (let job; (job = jobs.shift());) results.push(...await Promise.allSettled([job()])); };
+await Promise.all([lane(), lane()]);
 await browser.close();
 const failed = results.filter(r => r.status === "rejected");
 for (const f of failed) console.error(f.reason);
