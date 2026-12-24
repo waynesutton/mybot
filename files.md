@@ -9,9 +9,9 @@
 - [Gloss Ember](prds/gloss-ember.md) covers the dot mesh in `src/engine.ts`, its swatch in `src/main.ts` and `src/studio.css`, and the `dots` link setting in `src/share-look.ts`.
 - [You up?](prds/you-up.md) covers the private short. In `launch/night/`, `score.mjs` times the dialogue, `mix.mjs` mixes the call, `camera.js` directs People, `capture.mjs` saves frames, `plates.mjs` assembles the four-way shot and `index.tsx` renders the captioned edit.
 - [Mobile editor labels](prds/mobile-editor-labels.md) covers the People and Visi styles in `src/studio.css`. `scripts/mobile-editor-test.mjs` checks label visibility, slider spacing and access above the dock.
-- [Visi controls](prds/visi-controls.md) explains how `src/visi-ui.ts` follows the shared mood and how `src/main.ts` positions Copy look link. Browser checks live in `scripts/visi-controls-test.mjs`.
+- [Visi controls](prds/visi-controls.md) explains how `src/visi-ui.ts` splits Visi's settings across Look, Mood and Act and follows the shared mood. Browser checks live in `scripts/visi-controls-test.mjs`.
 - [Pick builds](prds/pick-and-film.md) use `scripts/about-docs.ts` and `vite.config.ts` to detect local film assets. `scripts/social-card.ts` and `scripts/social-card-test.mjs` generate and check Open Graph and X previews from `public/og.png`.
-- `src/main.ts` places the shared link controls at the bottom of Look for Visi and below the style picker for other avatars.
+- `index.html` places Copy look link below the style picker. Visi options come first when Visi is selected.
 - [Visi controls](prds/visi-controls.md) covers activity and gesture handling in `src/visi-ui.ts`, panel styles in `src/studio.css`, and browser checks in `scripts/visi-controls-test.mjs`. [Material breakdown restoration patch](prds/material-breakdown.restore.patch) keeps the retired editor and guide outside the app.
 - The Look and Settings tabs in `index.html` use `src/share-look.ts` for separate link and embed copy messages and manual selection.
 - [First picks](prds/pick-first-visit.md) covers the people icon and per-style editor history in `src/studio.ts`.

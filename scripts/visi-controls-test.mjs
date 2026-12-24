@@ -9,37 +9,62 @@ async function checkVisi() {
   let count = 0;
   function check(ok, name) { if (!ok) throw Error(name); count++; }
   const scene = window.broski;
-  const field = name => [...document.querySelectorAll("#visi-options label")].find(l=>l.firstChild.textContent===name).lastElementChild;
+  const field = name => [...document.querySelectorAll(".visi-set label")].find(l=>l.firstChild.textContent===name).lastElementChild;
   const choose = (name,value) => { const input=field(name); input.value=value; input.dispatchEvent(new Event("change",{bubbles:true})); };
   const activity = () => q("#visi-activity").textContent;
   if (innerWidth<900) click("#morebtn");
   click("#gear");click("#tab-look");
-  for(const d of document.querySelectorAll("#visi-options details")) d.open=true;
+  for(const d of document.querySelectorAll(".visi-set details")) d.open=true;
   await wait(360);
   check(!q("#breakdown,#layers") && q("#pane-look #copy-look") && q("#pane-settings #copy-embed"), "Look controls");
   check(q("#movebtn").previousElementSibling.id==="info","Move");
   check(q("#personedit").textContent.trim()==="Customize your bot","People label");
-  const panel=q("#visi-options"),play=q("#visi-accent");
-  check(panel.offsetWidth>0 && panel.scrollWidth<=panel.clientWidth+1,"panel width");
+  const panel=q("#visi-options"),timing=q("#visi-mood"),motion=q("#visi-act"),play=q("#visi-accent");
+  const roomy=el=>el.offsetWidth>0 && el.scrollWidth<=el.clientWidth+1 &&
+    [...el.querySelectorAll("button,select,summary")].every(b=>b.offsetHeight>=44);
+  const mood=id=>click(`#feelbtns [data-feeling=${id}]`);
+  const names=el=>[...el.querySelectorAll("summary")].map(s=>s.textContent).join();
+  check(roomy(panel) && roomy(timing),"Look width and tap sizes");
+  check(names(panel)==="Character,Colours,Saved characters" && names(timing)==="Resting mood and timing" &&
+    names(motion)==="Movement,Speech accents","sections");
+  check(timing.previousElementSibling===q("#feelbtns") && ![...document.querySelectorAll(".visi-set label")].some(l=>l.firstChild.textContent==="Feeling"),"one mood picker");
   const share = q("#share-look");
-  check(q("#pane-look").lastElementChild === share && share.offsetTop >= panel.offsetTop + panel.offsetHeight, "Visi sharing below saved characters");
+  const order=()=>["#look-library","#visi-options","#share-look","#moods","#look-background","#look-duo"]
+    .map(q).filter(el=>el.offsetHeight).map(el=>el.getBoundingClientRect().top);
+  const down=list=>list.every((y,i)=>!i || y>list[i-1]);
+  check(order().length===6 && down(order()),"Visi options above Mood");
   scene.setStyle("clay");
-  check(q("#look-library").nextElementSibling === share, "Clay sharing stays under Style");
+  check(order().length===5 && down(order()) && timing.hidden && motion.hidden,"Clay has no Visi options");
   scene.setStyle("visi");
-  check(q("#pane-look").lastElementChild === share, "Visi sharing after switching back");
-  check([...panel.querySelectorAll("button,select,summary")].every(b=>b.offsetHeight>=44),"tap sizes");
-  check(!q("#visi-options select option[value=speaking]"),"no competing activity");
+  check(order().length===6 && down(order()) && share.offsetWidth>0,"Visi options after switching back");
+  click("#tab-act");
+  check(roomy(motion) && motion.getBoundingClientRect().top<q("#panelacts").getBoundingClientRect().top,"Act width and tap sizes");
+  click("#tab-look");
+  check(!q(".visi-set select option[value=speaking]"),"no competing activity");
   if(field("Still").checked) field("Still").click();
-  choose("Feeling","delighted");
+  scene.setFeeling(null);await wait(160);
+  mood("delighted");
   check(scene.selectedMood==="delighted" && q('#tray [data-feeling=delighted]').ariaPressed==="true","shared mood");
-  scene.setFeeling("cry");await wait(160);
-  check(field("Feeling").value==="deflated","Cry mapping");
-  field("Hold").value="0.25";choose("Feeling","angry");await wait(500);
-  check(scene.selectedMood===null && field("Feeling").value==="rest","timed release");
-  field("Hold").value="0";choose("Feeling","warm");
+  check(field("Edit colours").value==="delighted","colours follow the mood");
+  mood("cry");
+  check(field("Edit colours").value==="deflated","Cry mapping");
+  field("Hold").value="0.25";mood("angry");await wait(100);
+  check(scene.selectedMood==="angry","held mood");
+  await wait(500);
+  check(scene.selectedMood===null && !q("#feelbtns .on"),"timed release");
+  q("#tray [data-feeling=angry]").click();await wait(500);
+  check(scene.selectedMood===null,"dock mood uses the hold");
+  scene.setFeeling("curious");await wait(500);
+  check(scene.selectedMood==="curious","replies ignore the hold");
+  field("Hold").value="0";scene.setFeeling(null);await wait(160);
+  choose("Resting mood","docile");
+  check(scene.selectedMood===null && field("Edit colours").value==="docile","resting mood");
+  mood("warm");choose("Resting mood","neutral");
+  check(scene.selectedMood==="warm","resting mood waits for the playing mood");
+  click("#tab-act");
   play.click();check(play.ariaPressed==="true","start accent");
-  click("#tab-act");await wait(160);check(play.ariaPressed==="false","leave Look");
-  click("#tab-look");play.click();scene.toggleGesture("sway");await wait(180);
+  click("#tab-look");await wait(160);check(play.ariaPressed==="false","leave Act");
+  click("#tab-act");play.click();scene.toggleGesture("sway");await wait(180);
   check(play.disabled && play.ariaPressed==="false" && scene.selectedMood==="warm","Act priority");
   scene.toggleGesture("sway");await wait(200);
   for (const [state,label] of [["thinking","thinking"],["listening","listening"],["speaking","speaking"],["searching","working"]]) {
@@ -63,7 +88,7 @@ async function checkVisi() {
     const data=JSON.parse(saved);
     check(!("activity" in data),"saved activity");
     saved=JSON.stringify({...data,activity:"speaking"});
-    choose("Feeling","angry");click('[aria-label="Load slot 3"]');await wait(180);
+    mood("angry");click('[aria-label="Load slot 3"]');await wait(180);
     check(activity()==="idle" && scene.selectedMood==="warm","legacy slot");
   } finally {original.getItem=read;original.setItem=write}
   click("#tab-settings");click("#movebtn");await wait(300);

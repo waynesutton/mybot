@@ -1077,16 +1077,16 @@ body.demo-on #pipbtn{pointer-events:auto}
 @media (prefers-reduced-motion:reduce){#livemic,#livemic .mic-meter{transition:none}#livemic::after{animation:none!important}}
 @media (max-width:640px){#livemic{width:calc(100vw - 176px);min-width:200px;padding:10px 14px 10px 12px;margin-left:76px}}
 
-#visi-options label{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:38px}
-#visi-options select{width:48%;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px;text-transform:capitalize}
-#visi-options input[type=range]{width:46%}
-#visi-options button{width:100%;margin-top:8px}
+.visi-set label{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:38px}
+.visi-set select{width:48%;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px;text-transform:capitalize}
+.visi-set input[type=range]{width:46%}
+.visi-set button{width:100%;margin-top:8px}
 #person-load{display:none;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);padding:8px 14px;background:var(--card);color:var(--fg);border-radius:16px;pointer-events:none}
 #view[data-loading-person]+#person-load{display:block}
 #styles .sw-visi{background:#52bab0;display:grid;place-items:center}
 #styles .sw-visi::before{content:"";width:4px;height:11px;border-radius:4px;background:white;box-shadow:9px 0 white;transform:translateX(-4px)}
-#visi-options .visi-slot{display:flex;align-items:center;justify-content:space-between}
-#visi-options .visi-slot button{width:auto;margin-left:6px}
+.visi-set .visi-slot{display:flex;align-items:center;justify-content:space-between}
+.visi-set .visi-slot button{width:auto;margin-left:6px}
 
 #person .pc-portraits{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
 #person .pc-portraits button{padding-inline:2px}

@@ -43,7 +43,7 @@ async function verify() {
   frame.remove();
 
   // Visi has its own expressions and a separate three-colour palette for each.
-  const control = (doc, name) => [...doc.querySelectorAll("#visi-options label")]
+  const control = (doc, name) => [...doc.querySelectorAll(".visi-set label")]
     .find(label => label.firstChild.textContent === name)?.lastElementChild;
   const setVisi = (doc, name, value) => {
     const field = control(doc, name);
@@ -53,7 +53,8 @@ async function verify() {
   async function checkVisi() {
     for (let i = 0; i < 100 && !scene.visi; i++) await wait(50);
     setVisi(document, "Resting mood", "docile");
-    setVisi(document, "Feeling", "disdainful");
+    // Disdainful has no Mood button. Copy face and replies can still reach it.
+    window.dispatchEvent(new CustomEvent("broski:emotion", { detail: { pad: { p: -1, a: -1, d: 1 }, feeling: scene.selectedMood } }));
     setVisi(document, "Edit colours", "disdainful");
     control(document, "Custom colours").click();
     setVisi(document, "Crown", "#123456");
@@ -65,7 +66,8 @@ async function verify() {
     container.append(frame);
     for (let i = 0; i < 100 && !frame.contentWindow.broski?.visi; i++) await wait(50);
     const doc = frame.contentDocument;
-    check(control(doc, "Feeling").value === "disdainful" && control(doc, "Resting mood").value === "docile", "Visi moods changed");
+    check(control(doc, "Edit colours").value === "disdainful" && control(doc, "Resting mood").value === "docile", "Visi moods changed");
+    setVisi(doc, "Edit colours", "calm");
     check(!control(doc, "Custom colours").checked, "Invalid Visi palette was accepted");
     setVisi(doc, "Edit colours", "disdainful");
     check(control(doc, "Custom colours").checked && control(doc, "Crown").value === "#123456", "Visi colour changed");
@@ -119,7 +121,15 @@ async function verify() {
 
 const tab = browser("open", origin.origin + "/?style=people&mood=delighted&bg=off&unrelated=1", "--id");
 try {
-  const styles = JSON.parse(browser("eval", tab, "(" + verify.toString() + ")()"));
+  // One call may take 20 seconds at most. Leave the check running in the page and ask for its result.
+  browser("eval", tab, "window.embedCheck = null; (" + verify.toString() + ")().then(styles => embedCheck = { styles }, error => embedCheck = { error: error.message }); 1");
+  let result = null;
+  for (let i = 0; i < 90 && !result; i++) {
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    result = JSON.parse(browser("eval", tab, "JSON.stringify(window.embedCheck)"));
+  }
+  assert.ok(result && !result.error, result?.error ?? "Embed check did not finish");
+  const { styles } = result;
   assert.equal(styles.length, 11);
   console.log("Editable link, manual copy, view-only embeds passed for " + styles.join(", "));
 } finally {

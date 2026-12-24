@@ -314,15 +314,17 @@ async function suite(phone){
       await act(`click("style-toggle");document.querySelector('[data-style="${style}"]').click();click("style-toggle")`,350);
       await check(style,`broski.styleId==='${style}'`);
       if(style==="visi"){
+        await act("click('tab-act')");
         await check("Visi preview ready",await until("!!el('visi-accent') && !el('visi-accent').disabled"));
         await check("repeating an accent stops the preview",`(()=>{
           const b=el("visi-accent");b.click();const on=b.ariaPressed==="true";
           b.click();return on && b.ariaPressed==="false";
         })()`);
-        await act("click('visi-accent');click('tab-act')");
-        await check("leaving Look releases the accent","el('visi-accent').ariaPressed==='false'");
-        await act("click('tab-look');click('visi-accent')");
+        await act("click('visi-accent');click('tab-look')");
+        await check("leaving Act releases the accent","el('visi-accent').ariaPressed==='false'");
+        await act("click('tab-act');click('visi-accent')");
         await check("accent expires",await until("el('visi-accent').ariaPressed==='false'"));
+        await act("click('tab-look')");
       }
       if(style==="person"){
         await check("People",await until("window.__personReal?.ready && vis('personedit') && !vis('person') && broskiPerson.link().includes('#p=')"));

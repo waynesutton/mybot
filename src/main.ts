@@ -159,6 +159,8 @@ function chooseMood(id: FeelingId): void {
   takeFaceControl();
   scene.clearPreview(true);
   scene.setFeeling(next);
+  // Visi times a mood you pick. Replies and camera moods keep their own pace.
+  dispatchEvent(new Event("broski:mood"));
   syncActions();
 }
 // Prioritize the inspector's first two rows without changing the dock order.
@@ -229,14 +231,7 @@ function syncStyleButtons(): void {
 }
 function syncControls(): void {
   const panel = $("visi-options");
-  panel.hidden = scene.styleId !== "visi";
-  // Keep keyboard order and clipboard feedback together when switching styles.
-  const share = $("share-look");
-  if (!panel.hidden) {
-    if (share.nextElementSibling) $("pane-look").append(share);
-  } else if (share.previousElementSibling !== $("look-library")) {
-    $("look-library").after(share);
-  }
+  panel.hidden = $("visi-mood").hidden = $("visi-act").hidden = scene.styleId !== "visi";
   const people = scene.styleId === "person";
   const visor = scene.styleId === "visor";
   const baymax = scene.styleId === "baymax";
@@ -284,7 +279,7 @@ function syncControls(): void {
   if (!panel.hidden && !visiLoading) {
     visiLoading = true;
     void import("./visi-ui").then(({ initVisi }) => {
-      shareVisi = initVisi(scene, panel, takeFaceControl);
+      shareVisi = initVisi(scene, { look: panel, mood: $("visi-mood"), act: $("visi-act") }, takeFaceControl);
     }).catch(error => {
       console.warn(error); panel.textContent = "Visi could not load. Reload to retry.";
     });

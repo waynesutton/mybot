@@ -15,3 +15,17 @@ The 67 files and two entry routes matched mybot.wtf. BrowserBear passed 75 Visi 
 The local embed test restored the chroma background after Sila intentionally turned it off. All 11 variants passed. The 522 phone and 156 desktop mood and action checks passed across separate runs. The desktop pinch timing check needed a rerun at its original tolerance.
 
 The [restore patch](material-breakdown.restore.patch) applies to this source and keeps the original Material breakdown controls and guide. The screenshots remain under public/docs/img for restoration and were excluded from the deployed build.
+
+## Look, Mood and Act
+
+2026-12-24
+
+Wayne asked for the Visi options above Mood in Look, and whether some should merge with Mood or Act. Each setting now has one home:
+
+- Look holds how Visi looks: Character, Colours and Saved characters. They sit under the style picker, followed by Copy look link, the same place other styles show it.
+- Mood holds how Visi feels. The separate Feeling menu is gone because it repeated the Mood buttons. Resting mood, Hold and Transition fold under them and apply to moods picked in Edit or the dock. Replies, voice commands and Copy face keep their own timing.
+- Act holds how Visi moves: Follow pointer, Still, Ball while working and Speech accents, with the activity label.
+
+Edit colours opens on the current mood and follows each new pick. Neutral, Docile and Disdainful stay available under Resting mood, and Bashful still shows Docile. Old links and saved slots that use them still load. Choosing a resting mood clears an expression that has no Mood button.
+
+Known limit: Squint in Act turns Visi's head but does not narrow the eyes. The squint value is shared with the moods, so using it would change how they look.

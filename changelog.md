@@ -8,6 +8,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - Your friend now sees the avatar you set up when you start or join a call, including People portraits, custom colors and Visi characters. Your own look comes back when the call ends. People embeds also show the right portrait again. See [Your avatar in a call](prds/call-relay.md#your-avatar-in-a-call-2026-12-24).
 
 ### Changed
+- Visi options now sit above Mood in Edit → Look. Moods use one set of buttons, with resting mood, hold and transition folded underneath, and they work from the dock too. Follow pointer, Still, Ball while working and Speech accents moved to Act. Edit colours follows the mood you pick. See [Visi controls](prds/visi-controls.md#look-mood-and-act).
 - The People picture in Pick shows Robin, the new starting portrait.
 - A People wink now brings a grin, a lowered brow and a raised cheek with it. Other avatars wink as before. See [New expressions](prds/people-expressions.md).
 - Background moved from Edit → Settings to Edit → Look, above Camera view. Turn it on to see the 13 backdrops, options and seed. Customize your bot has the same switch, backdrops and options. See [Editor placement](prds/editor-interact.md).

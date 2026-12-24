@@ -303,7 +303,7 @@ body.fit-page:not(.typing) {
 /* Style radios move between Look and Edit. Keep their preview art intact. */
 #panel #style-toggle {width:100%;min-height:48px;gap:10px;padding:0 6px 0 4px}
 #style-name {margin-left:auto}
-#panel #style-toggle::after,#panel .picker-title button::after,#pane-settings>details>summary::after,#visi-options summary::after,#panel #look-duo-adjust::after,#duo-options>#duo-fine::after {
+#panel #style-toggle::after,#panel .picker-title button::after,#pane-settings>details>summary::after,.visi-set summary::after,#panel #look-duo-adjust::after,#duo-options>#duo-fine::after {
   content:"";width:7px;height:7px;border:solid currentColor;border-width:0 1.5px 1.5px 0;
   transform:rotate(45deg) translate(-1px,-1px);flex:none;
 }
@@ -442,7 +442,7 @@ body.fit-page:not(.typing) {
 #panel #bgseed {color:var(--ink);background:var(--fill)}
 #bgopts {right:min(30px,3vw);max-height:calc(100svh - 210px);background:var(--paper);box-shadow:var(--float)}
 #bgopts :is(.bgo-v,.bgo-l) {color:var(--mut);font-size:13px}
-#bgopts button,#panel #visi-options select {background:var(--fill);color:var(--ink);min-height:44px;font:inherit}
+#bgopts button,#panel .visi-set select {background:var(--fill);color:var(--ink);min-height:44px;font:inherit}
 #bgopts button[aria-checked=true] {background:var(--selection);box-shadow:var(--press)}
 #bgopts input[type=range]::-webkit-slider-runnable-track {background:linear-gradient(to right,var(--accent) var(--p,50%),#d8dbe0 var(--p,50%))}
 #bgopts input[type=range]::-moz-range-track {background:linear-gradient(to right,var(--accent) var(--p,50%),#d8dbe0 var(--p,50%))}
@@ -454,30 +454,30 @@ body.fit-page:not(.typing) {
 #person .pc-ends {color:var(--copy);font-size:13px;margin:0}
 #person .pc-slider {gap:0}
 
-#visi-options {margin:16px 0}
-#visi-options .picker-title {min-height:44px}
-#visi-activity {margin-left:auto;background:var(--fill);padding:5px 10px;border-radius:12px;text-transform:capitalize;color:var(--copy)}
-#visi-options details {border-top:1px solid var(--hairline)}
-#visi-options details[open] {padding-bottom:12px}
-#panel #visi-options summary {display:flex;align-items:center;min-height:48px;font-size:15px;font-weight:650}
-#panel #visi-options label {display:grid;grid-template-columns: minmax(0,1fr) minmax(0,1.25fr);gap:8px;min-height:48px;font-size:14px}
-#panel #visi-options label:has(.visi-value) {grid-template-columns:auto 1fr minmax(0,48%)}
-#visi-options .visi-value {text-align:right;color:var(--copy);font-variant-numeric:tabular-nums;font-size:12px}
-#panel #visi-options select,#visi-options input[type=range] {width:100%;min-width:0;margin:0}
-#panel #visi-options select {border:1px solid var(--hairline);border-radius:10px;padding:0 8px}
-#visi-options input:is([type=checkbox],[type=color]) {justify-self:end;cursor:pointer}
-#visi-options input[type=checkbox] {width:20px;height:20px;accent-color:var(--ink)}
-#visi-options input[type=color] {width:64px;height:36px;border:1px solid var(--hairline);border-radius:9px;padding:3px;background:var(--fill)}
-#visi-options input:disabled {opacity:.45;cursor:default}
-#panel #visi-options button {margin:0;min-height:44px;width:100%;border-radius:12px;font-size:14px;font-weight:600}
-#panel #visi-options #visi-accent {margin-top:8px}
+.visi-set {margin:16px 0}
+.visi-set .picker-title {min-height:44px}
+#visi-activity {margin-left:auto;background:var(--fill);padding:5px 10px;border-radius:12px;text-transform:capitalize}
+.visi-set details {border-top:1px solid var(--hairline)}
+.visi-set details[open] {padding-bottom:12px}
+#panel .visi-set summary {display:flex;align-items:center;min-height:48px;font-size:15px;font-weight:650}
+#panel .visi-set label {display:grid;grid-template-columns: minmax(0,1fr) minmax(0,1.25fr);gap:8px;min-height:48px;font-size:14px}
+#panel .visi-set label:has(.visi-value) {grid-template-columns:auto 1fr minmax(0,48%)}
+.visi-set .visi-value {text-align:right;color:var(--copy);font-variant-numeric:tabular-nums;font-size:12px}
+#panel .visi-set select,.visi-set input[type=range] {width:100%;min-width:0;margin:0}
+#panel .visi-set select {border:1px solid var(--hairline);border-radius:10px;padding:0 8px}
+.visi-set input:is([type=checkbox],[type=color]) {justify-self:end;cursor:pointer}
+.visi-set input[type=checkbox] {width:20px;height:20px;accent-color:var(--ink)}
+.visi-set input[type=color] {width:64px;height:36px;border:1px solid var(--hairline);border-radius:9px;padding:3px;background:var(--fill)}
+.visi-set input:disabled {opacity:.45;cursor:default}
+#panel .visi-set button {margin:0;min-height:44px;width:100%;border-radius:12px;font-size:14px;font-weight:600}
+#panel .visi-set #visi-accent {margin-top:8px}
 #panel #visi-accent[aria-pressed=true] {background:var(--ink);color:var(--paper)}
-#visi-options .visi-slot {gap:10px;margin-top:8px;font-size:14px}
-#visi-options .visi-slot div {display:grid;grid-template-columns:1fr 1fr;gap:8px;width:70%}
-#visi-options [role=status]:empty {display:none}
-#visi-options * {color:inherit; text-shadow:none; font-size:13px}
-#person :is(.pc-focus,.pc-tabs,.pc-slot),#visi-options {background:transparent}
-#person button:not(.pc-sw button),#person .pc-sw .none,#panel #visi-options button {background-color:var(--fill);color:var(--ink); font-weight:400; font-size:13px}
+.visi-set .visi-slot {gap:10px;margin-top:8px;font-size:14px}
+.visi-set .visi-slot div {display:grid;grid-template-columns:1fr 1fr;gap:8px;width:70%}
+.visi-set [role=status]:empty {display:none}
+.visi-set * {color:inherit; text-shadow:none; font-size:13px}
+#person :is(.pc-focus,.pc-tabs,.pc-slot),.visi-set {background:transparent}
+#person button:not(.pc-sw button),#person .pc-sw .none,#panel .visi-set button {background-color:var(--fill);color:var(--ink); font-weight:400; font-size:13px}
 
 #person :is([data-key=smile],[data-key=speech]) .pc-ch {grid-template-columns:repeat(3,minmax(0,1fr))}
 #person button.pc-preview {display:flex;justify-content:center;align-items:center;background:var(--selection);min-height:44px;width:100%;margin-top:6px;font-weight:600}
@@ -567,7 +567,7 @@ body[data-pop] :is(#livebar,#demobar,#campreview,#scope,#reports),body.panel-ope
 body.emote-on #hud,body.kb-open :is(#dock,#dockshow) {display:none}
 #hud :is(#tray,#acttray) button:is(.sel,.on,.hot,.lit),
 #panel #styles button.on,#panel :is(details,.row,.utility) button:is(.on,.lit,[aria-pressed=true]),
-#panel #person button.on:not(:where(.pc-sw button)),#panel #visi-options button.on {
+#panel #person button.on:not(:where(.pc-sw button)),#panel .visi-set button.on {
   background:var(--selection);box-shadow:var(--press);transform:none;color:var(--ink);font-weight:700;
 }
 #hud #dock button[aria-pressed=true]:not(#livemic),#hud #acttray button.playing,

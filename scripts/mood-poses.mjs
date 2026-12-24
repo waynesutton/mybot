@@ -67,14 +67,6 @@ async function verify() {
           (!b.isPortrait && b.mouthState().vis > .01)) fail(id + " stuck after release");
     }
   }
-  // Visi can also be controlled independently via its own Feeling menu.
-  const menu = [...document.querySelectorAll("#visi-options label")].find(el => el.firstChild?.textContent === "Feeling").querySelector("select");
-  for (const value of ["scream", "rest"]) {
-    menu.value = value;
-    menu.dispatchEvent(new Event("change"));
-    const w = render();
-    if (value === "rest" ? w.jawOpen > .01 : !poses.scream(w)) fail("Visi selector lost the shared mouth");
-  }
   return { looks: looks.length, poses: looks.length * Object.keys(poses).length };
 }
 
@@ -82,7 +74,7 @@ const tab = bear("open", base + "/?style=person", "--id");
 try {
   const result = JSON.parse(bear("eval", tab, "(" + verify + ")()"));
   if (!result?.poses) throw Error("No rendered poses");
-  console.log("Passed", result.poses, "pose and release checks across", result.looks, "looks, including speech, Copy face and the Visi menu.");
+  console.log("Passed", result.poses, "pose and release checks across", result.looks, "looks, including speech and Copy face.");
 } finally {
   bear("close", tab);
 }
