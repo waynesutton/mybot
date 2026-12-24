@@ -1,4 +1,4 @@
-// 1.18.0: one camera stream and one MediaPipe FaceLandmarker shared by camera mimic and Interview Scope.
+// 1.18.0: one camera stream and one MediaPipe FaceLandmarker for camera tracking.
 // Each feature acquires the camera under its own name; the tracks stop when the last one releases it.
 // Detection runs once per new video frame, only while at least one feature is subscribed.
 // 1.25.13: frames come from requestVideoFrameCallback where the browser has it (rAF polling otherwise), detection pauses while the tab

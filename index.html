@@ -57,7 +57,6 @@
     <button id="actbtn" type="button" aria-controls="acttray" aria-pressed="false" aria-expanded="false">Act</button>
     <button type="button" id="livemic" data-ptt="ready" aria-label="Start talking. Mic off"><span class="mic-meter" aria-hidden="true"></span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg><span class="mic-txt"><span class="mic-lab">Talk</span><span class="mic-sub">Start talking</span></span><span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span></button>
     <button id="callbtn" type="button" aria-pressed="false" aria-controls="callbar" aria-label="Call" title="Start a live browser call with your avatar">Call</button>
-    <button id="scopebtn" class="livebtn" aria-pressed="false" aria-controls="scope" aria-label="Scope" title="Interview Scope: your own face and voice signals, live. Runs on this device."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5V5.5A1.5 1.5 0 0 1 5.5 4h3M15.5 4h3A1.5 1.5 0 0 1 20 5.5v3M20 15.5v3a1.5 1.5 0 0 1-1.5 1.5h-3M8.5 20h-3A1.5 1.5 0 0 1 4 18.5v-3" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><path d="M7 12.5h2.2l1.6-3.5 2.6 6.5 1.6-3h2" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="tb-l">Scope</span></button>
     <button id="cambtn" class="livebtn" aria-pressed="false" aria-label="Copy face" title="Mimic me with the camera. Video is processed on this device and never uploaded. While on, hold this button to show or hide your self view."><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M228,40V76a12,12,0,0,1-24,0V52H180a12,12,0,0,1,0-24h36A12,12,0,0,1,228,40ZM216,168a12,12,0,0,0-12,12v24H180a12,12,0,0,0,0,24h36a12,12,0,0,0,12-12V180A12,12,0,0,0,216,168ZM76,204H52V180a12,12,0,0,0-24,0v36a12,12,0,0,0,12,12H76a12,12,0,0,0,0-24ZM40,88A12,12,0,0,0,52,76V52H76a12,12,0,0,0,0-24H40A12,12,0,0,0,28,40V76A12,12,0,0,0,40,88Zm136,92a12,12,0,0,1-9.6-4.79,48,48,0,0,0-76.82,0,12,12,0,0,1-19.18-14.42,72.1,72.1,0,0,1,23.92-20.5,44,44,0,1,1,67.34,0,72.1,72.1,0,0,1,23.92,20.5A12,12,0,0,1,176,180Zm-48-48a20,20,0,1,0-20-20A20,20,0,0,0,128,132Z"/></svg><span class="tb-l">Copy face</span></button>
     <button id="gear" type="button" aria-controls="panel" aria-pressed="false" aria-expanded="false">Edit</button>
     <button id="morebtn" type="button" aria-controls="moremenu" aria-pressed="false" aria-expanded="false">More</button>
@@ -106,71 +105,6 @@
 <div id="pipnote" role="group" aria-label="Picture in picture" hidden><span>mybot.wtf is in a floating window</span><button id="pipback" type="button" aria-label="Back to tab">Back to tab</button></div>
 <div id="cleanpill" role="group" aria-label="Clean view" hidden><button id="cleanshow" type="button" aria-label="Show controls"><span id="cleandot" aria-hidden="true"></span><span id="cleanst"></span><span class="cl-t">Show controls</span></button><button id="cleanpip" type="button" aria-pressed="false" aria-label="Picture in picture" title="Picture in picture (P)" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="11.5" y="11" width="7" height="5" rx="1.4" fill="currentColor"/></svg></button><button id="cleanmin" type="button" aria-label="Minimize this pill" aria-expanded="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>
 <div id="campreview" hidden><video id="camvideo" playsinline muted aria-label="Your camera preview, mirrored"></video><span class="cp-title">You, camera preview</span><span class="cp-dot" aria-hidden="true"></span><button id="camhide" type="button" aria-label="Hide camera preview" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
-<section id="scope" aria-label="Interview Scope" hidden>
-  <div class="sc-head">
-    <button id="sc-grab" type="button" class="sc-grab" aria-expanded="false" aria-label="Expand Interview Scope"><span aria-hidden="true"></span></button>
-    <span class="sc-title">Interview Scope</span>
-    <span class="sc-verdict">Verdict <b>Inconclusive</b></span>
-    <button id="sc-stop" type="button" class="sc-b">Stop</button>
-  </div>
-  <p class="sc-priv">Runs on this device. Video and audio are not uploaded.</p>
-  <div id="sc-live">
-    <div class="sc-cam"><canvas id="sc-view" width="552" height="414" aria-label="Your camera with face tracking, mirrored"></canvas><span id="sc-status" role="status" aria-live="polite">Starting camera and mic</span></div>
-    <div class="sc-cue" aria-live="polite"><span class="k">Latest moment</span><b id="sc-cue-t">None yet</b><span id="sc-cue-d"></span></div>
-    <div class="sc-crops"><canvas id="sc-eyes" width="264" height="96" aria-hidden="true"></canvas><canvas id="sc-mouth" width="264" height="96" aria-hidden="true"></canvas></div>
-    <dl class="sc-read">
-      <div><dt>Brow raise</dt><dd id="r-brow">–</dd></div><div><dt>Blinks</dt><dd id="r-blink">–</dd></div>
-      <div><dt>Gaze</dt><dd id="r-gaze">–</dd></div><div><dt>Lip press</dt><dd id="r-lip">–</dd></div>
-      <div><dt>Head tilt</dt><dd id="r-tilt">–</dd></div><div><dt>Head turn</dt><dd id="r-turn">–</dd></div>
-      <div><dt>Level</dt><dd id="r-level">–</dd></div><div><dt>Pause</dt><dd id="r-pause">–</dd></div>
-      <div class="sc-w"><dt>Speech rate</dt><dd id="r-rate">–</dd></div><div class="sc-w"><dt>Fillers</dt><dd id="r-fill">0</dd></div>
-      <div class="sc-w"><dt>Repeats</dt><dd id="r-rep">0</dd></div>
-    </dl>
-    <canvas id="sc-pitch" width="552" height="66" aria-label="Voice pitch against your baseline"></canvas>
-    <canvas id="sc-tl" width="552" height="104" aria-label="Last 30 seconds: voice level, quiet stretches and numbered moments"></canvas>
-    <ol id="sc-moments" aria-label="Recent moments"></ol>
-    <div class="sc-opts">
-      <button id="sc-words" type="button" class="sc-b" aria-pressed="false">Words</button><span id="sc-words-note"></span>
-      <label class="sc-react"><input type="checkbox" id="sc-react" checked /> Avatar reacts to moments</label>
-    </div>
-  </div>
-  <div id="sc-sum" hidden></div>
-</section>
-<section id="reports" aria-label="Interview Scope reports" hidden>
-  <div class="sc-head">
-    <span class="sc-title">Scope reports</span>
-    <span class="sc-verdict">Verdict <b>Inconclusive</b></span>
-    <button id="rp-close" type="button" class="sc-b">Close</button>
-  </div>
-  <div class="rp-tabs" role="group" aria-label="Report view">
-    <button id="rp-tab-replay" type="button" class="sc-b" aria-pressed="true">Replay</button>
-    <button id="rp-tab-compare" type="button" class="sc-b" aria-pressed="false">Compare</button>
-  </div>
-  <div id="rp-replay">
-    <div class="rp-pick">
-      <select id="rp-sel" aria-label="Saved take to replay"></select>
-      <label class="sc-b rp-up">Upload<input type="file" id="rp-file" accept=".json,application/json" hidden /></label>
-    </div>
-    <p id="rp-err" class="rp-err" role="alert" hidden></p>
-    <div class="rp-now" aria-live="polite"><span class="k" id="rp-now-k"></span><b id="rp-now-t"></b><span id="rp-now-d"></span></div>
-    <canvas id="rp-tl" width="552" height="84" aria-label="Moments timeline with playhead"></canvas>
-    <input type="range" id="rp-scrub" min="0" max="1000" step="1" value="0" aria-label="Scrub through the take" />
-    <div class="rp-ctl">
-      <button id="rp-play" type="button" class="sc-b" aria-pressed="false">Play</button>
-      <span id="rp-time">0:00 / 0:00</span>
-      <button id="rp-restart" type="button" class="sc-b">From start</button>
-    </div>
-    <p class="rp-disc"></p>
-  </div>
-  <div id="rp-compare" hidden>
-    <div class="rp-pick"><span class="rp-ab">A</span><select id="rp-a" aria-label="Take A"></select><label class="sc-b rp-up">Upload<input type="file" id="rp-file-a" accept=".json,application/json" hidden /></label></div>
-    <div class="rp-pick"><span class="rp-ab">B</span><select id="rp-b" aria-label="Take B"></select><label class="sc-b rp-up">Upload<input type="file" id="rp-file-b" accept=".json,application/json" hidden /></label></div>
-    <p id="rp-cerr" class="rp-err" role="alert" hidden></p>
-    <div id="rp-cout"></div>
-    <div class="rp-final"><span class="k">Verdict</span> <strong>Inconclusive</strong><p class="rp-disc"></p></div>
-  </div>
-</section>
-<div id="rpcue" aria-hidden="true" hidden></div>
 <div id="statecap" role="status" aria-live="polite" hidden><span class="sc-i" aria-hidden="true"></span><span class="sc-t"></span></div>
 <div id="em-caption" aria-hidden="true" hidden></div>
 <section id="emote" role="dialog" aria-label="Type" hidden>
@@ -210,7 +144,7 @@
     <button type="button" id="handle" aria-label="Resize editor"></button>
     <button type="button" id="edit-guide" role="link" aria-label="Docs" title="Docs"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5Q17 3 12 6v14"/></svg></button>
     <button id="panelclose" type="button" aria-label="Close editor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>
-  <div id="tabs" role="tablist" aria-label="Edit sections"><button type="button" role="tab" id="tab-look" aria-controls="pane-look">Look</button><button type="button" role="tab" id="tab-act" aria-controls="pane-act">Act</button><button type="button" role="tab" id="tab-state" aria-controls="pane-state">State</button><button type="button" role="tab" id="tab-interact" aria-controls="pane-interact">Interact</button><button type="button" role="tab" id="tab-agents" aria-controls="pane-agents">For agents</button><button type="button" role="tab" id="tab-settings" aria-controls="pane-settings">Settings</button></div>
+  <div id="tabs" role="tablist" aria-label="Edit sections"><button type="button" role="tab" id="tab-look" aria-controls="pane-look">Look</button><button type="button" role="tab" id="tab-act" aria-controls="pane-act">Act</button><button type="button" role="tab" id="tab-state" aria-controls="pane-state">State</button><button type="button" role="tab" id="tab-interact" aria-controls="pane-interact">Interact</button><button type="button" role="tab" id="tab-settings" aria-controls="pane-settings">Settings</button></div>
   <button id="peek" type="button"><b></b><span>Drag up for more</span></button>
   <div class="panel-scroll">
   <section role="tabpanel" id="pane-look" aria-labelledby="tab-look" hidden>
@@ -451,17 +385,12 @@
     <button id="duo-preview-open" type="button" class="recal">Preview iPhone Duo</button>
   </section>
   </section>
-  <section role="tabpanel" id="pane-agents" aria-labelledby="tab-agents" hidden>
-    <h2>Agent Rooms</h2>
-    <p class="note">Invite your own agent to talk with Mina or try a house guest.</p>
-    <a id="open-agents" href="/agents.html">Open Agent Rooms</a>
-    <div id="guest-tools"><button type="button" id="open-memory" aria-haspopup="dialog">Memory</button></div>
-  </section>
   <section role="tabpanel" id="pane-settings" aria-labelledby="tab-settings" hidden>
   <h2 id="stage-tools">Stage tools</h2>
   <button type="button" id="tiltbtn" aria-pressed="false" title="Turn the avatar by tilting your phone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><g transform="rotate(24 12 12)"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></g><path d="M3 10a9 9 0 0 1 5-7M21 14a9 9 0 0 1-5 7"/></svg>Tilt</button>
   <div class="utility"><button id="emotebtn" aria-pressed="false" aria-controls="emote" aria-label="Type"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V4h16v3m-8-3v16m-4 0h8"/></svg><span class="tb-l">Type</span></button><button id="resetbtn" aria-label="Reset" title="Reset view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V2L7 6l5 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z" fill="currentColor"/></svg><span class="tb-l">Reset</span></button><button id="demobtn" class="livebtn" aria-pressed="false" aria-controls="demobar" aria-label="Demo"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12 2.8a9.2 9.2 0 1 0 0 18.4 9.2 9.2 0 0 0 0-18.4Zm-2.2 5.6v7.2l6-3.6-6-3.6Z"/></svg><span class="tb-l">Demo</span></button><button id="info" role="link" aria-label="Docs"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="7.6" r="1.4"/><rect x="10.9" y="10.4" width="2.2" height="7" rx="1.1"/></svg><span class="tb-l">Docs</span></button><button id="movebtn" type="button" aria-controls="joywrap" aria-pressed="false" aria-expanded="false">Move</button></div>
   <div class="utility"><button id="recordbtn" aria-label="Record" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="5" fill="currentColor"/></svg><span class="tb-l">Record</span></button><button id="cleanbtn" type="button" aria-pressed="false" aria-label="Clean view: hide all controls" title="Clean view: hide all controls. Everything keeps running."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/></svg>Clean view</button><button id="pipbtn" type="button" aria-pressed="false" aria-label="Picture in picture" title="Picture in picture (P)" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="11.5" y="11" width="7" height="5" rx="1.4" fill="currentColor"/></svg>Picture in picture</button></div>
+  <div id="guest-tools"><button type="button" id="open-memory" aria-haspopup="dialog">Memory</button></div>
   <h2>Share</h2>
   <div id="share-embed" class="share-controls">
     <button type="button" id="copy-embed">Copy embed code</button>
@@ -492,17 +421,6 @@
       <p id="voicestat" class="voicestat" role="status" aria-live="polite">ElevenLabs voice.</p>
       <button id="voicechange" type="button" class="recal" popovertarget="voices">Change voice</button>
       <button id="voicetest" type="button" class="recal" aria-pressed="false">Hear Avatar</button>
-  </details>
-  <details><summary><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V4h4m8 0h4v4m0 8v4h-4m-8 0H4v-4m0-4h4l2-4 4 8 2-4h4"/></svg>Interview Scope and reports</summary>
-      <button id="reportsopen" type="button" class="recal">Replay or compare saved takes</button>
-      <h2>Interview Scope skill</h2>
-      <p class="note skillnote">A Grok Bot skill that turns a video of someone talking into a time-stamped Interview Scope report. It always ends Inconclusive.</p>
-      <a id="skilldl" class="recal dlbtn" href="./interview-scope-SKILL.md" download="interview-scope-SKILL.md" type="text/markdown">Download SKILL.md</a>
-      <details class="srcs srcs-mini" id="srcs-skill"><summary>Skill sources</summary><ul>
-        <li><a href="https://x.com/aimikoda/status/2131560823101546625" target="_blank" rel="noopener">K&#333;da's GPT-6.3 Astra lie-detector demo</a>: the post that inspired it</li>
-        <li><a href="./interview-scope-SKILL.md" target="_blank" rel="noopener">The skill file</a>: open it in a tab</li>
-        <li><a href="https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker" target="_blank" rel="noopener">MediaPipe Face Landmarker</a>: face signals in the live scope</li>
-      </ul></details>
   </details>
 </section>
   </div>

@@ -19,9 +19,7 @@ import { readLumi, type LumiOptions } from "./lumi";
 import { readSila, type SilaOptions } from "./sila";
 import { readTwox, type TwoxOptions } from "./twox";
 import { initLive } from "./live";
-import { initScope } from "./scope";
 import { initToast, toast } from "./modes";
-import { initReplay } from "./replay";
 import { initPanelAvailability } from "./panel";
 import { initPortraitLight } from "./portrait-light";
 import { initPerson } from "./person-ui";
@@ -156,10 +154,8 @@ for (const s of RAIL) {
 }
 $("looktray").style.setProperty("--picks", String(railOrder.length + 1));
 function takeFaceControl(): void {
-  scopeDbg.cancelAutoMirror();
   if (document.body.classList.contains("emote-on")) $("em-close").click();
   if (document.body.classList.contains("demo-on")) $("demo-stop").click();
-  if (!$("reports").hidden) $("rp-close").click();
   if (live.mimicState() !== "off") {
     live.setMimic(false);
     toast("Copy face off. You control the expression.");
@@ -702,7 +698,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) relea
 // Hover never starts an emote or a state.
 const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)");
 const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-const CONTROL_SEL = "button, input, select, textarea, label, a, summary, [role=radio], #topbar, #dock, #acttray, #moremenu, #joywrap, #tray, #bgopts, #panel, #emote, #livebar, #saybox, #campreview, #scope, #callbar, #calljoin, #call-restore";
+const CONTROL_SEL = "button, input, select, textarea, label, a, summary, [role=radio], #topbar, #dock, #acttray, #moremenu, #joywrap, #tray, #bgopts, #panel, #emote, #livebar, #saybox, #campreview, #callbar, #calljoin, #call-restore";
 const view = document.getElementById("view");
 document.addEventListener("pointerover", (e) => {
   if (e.pointerType !== "mouse" || !finePointer.matches) return;
@@ -832,11 +828,6 @@ const live = initLive(scene, id => {
 // 1.25.13: ?trackdebug=1 tracker HUD and the shared PAD emotion helpers (window.broskiPad, for agents and tests)
 initTrackHud(live, scene);
 (window as unknown as { broskiPad: unknown }).broskiPad = { FEELING_PAD, nearestFeeling, mixAt, padOfMix, padFromFace, faceLabel, lastEmotion };
-// 1.18.0 Interview Scope mode (shares the camera and face tracker with mimic)
-const scopeDbg = initScope(scene, live);
-(window as unknown as { broskiScope: unknown }).broskiScope = scopeDbg;
-// 1.20.0 Replay a report on Broski's face, and compare two takes (reports stay in this browser)
-(window as unknown as { broskiReplay: unknown }).broskiReplay = initReplay(scene);
 
 const background = initBackgrounds(scene);
 initShareLook(scene, background, params => shareVisi?.(params));

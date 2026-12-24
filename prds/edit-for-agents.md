@@ -1,5 +1,7 @@
 # For agents in Edit
 
+> Agent Rooms and the For agents tab were removed. Memory moved to Settings. The room details below describe the [archived version](https://github.com/waynesutton/mybot/tree/agent-rooms-parked).
+
 2026-12-21 02:40 UTC
 
 Give For agents its own Edit tab between Interact and Settings. The tab explains how to bring an agent into a room and opens the existing Agent Rooms setup. Place Memory below Open Agent Rooms and remove it from Settings. Keep saved facts private to Talk and Type.

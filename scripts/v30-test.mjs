@@ -1,8 +1,8 @@
-// 1.21.0 (Cloud style checks removed in 1.22.0): Clouds background, and the Interview Scope skill download. Desktop + iPhone 13 emulation.
+// 1.21.0 (Cloud style checks removed in 1.22.0): Clouds background. Desktop + iPhone 13 emulation.
 // usage: node scripts/v30-test.mjs [base]
 import { chromium, devices } from "playwright-core"; import fs from "node:fs";
 const base = process.argv[2] ?? "http://localhost:4310/";
-const SH = "/workspace/broski-3d-site-shots/v30-"; const SRC = "/home/box/agent-data/workflows/interview-scope/SKILL.md";
+const SH = "/workspace/broski-3d-site-shots/v30-";
 let fails = 0, passes = 0;
 const ok = (name, cond, info = "") => { if (cond) passes++; else fails++; console.log((cond ? "PASS " : "FAIL ") + name + (info ? "  " + info : "")); };
 const launch = () => chromium.launch({ executablePath: "/usr/bin/google-chrome", args: ["--no-sandbox", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
@@ -94,32 +94,14 @@ for (const vp of ["desktop", "iphone"]) {
   await page.evaluate(() => window.broski.setFeeling("thinking")); await page.waitForTimeout(1200);
   await page.screenshot({ path: SH + "cloud-thinking-on-clouds-" + vp + ".png" }); await page.evaluate(() => window.broski.setFeeling("calm"));
 
-  // ---------- Interview Scope skill download ----------
   await page.evaluate(() => { localStorage.removeItem("broski-bg"); localStorage.removeItem("broski-style"); });
   await go("?style=feelings");
   await tap("#gear"); await page.waitForTimeout(500);
-  const heads = await page.evaluate(() => [...document.querySelectorAll("#panel h2")].map((h) => h.textContent.trim()));
-  ok(tag("panel has its own 'Interview Scope skill' section, right after Interview Scope (Clone follows, then Voice)"), heads.indexOf("Interview Scope skill") === heads.indexOf("Interview Scope") + 1 && heads.indexOf("Clone") === heads.indexOf("Interview Scope skill") + 1 && heads.indexOf("Voice") === heads.indexOf("Clone") + 1, heads.join(" | "));
-  const a = await page.evaluate(() => { const l = document.getElementById("skilldl"); return l && { tag: l.tagName, href: l.getAttribute("href"), dl: l.getAttribute("download"), text: l.textContent.trim(), inPanel: !!l.closest("#panel"), h: l.getBoundingClientRect().height, note: l.previousElementSibling?.textContent ?? "" }; });
-  ok(tag("download link is an <a download=interview-scope-SKILL.md> to the file, in the panel, 36 px tall or more"), a && a.tag === "A" && a.dl === "interview-scope-SKILL.md" && a.href.endsWith("interview-scope-SKILL.md") && a.inPanel && a.h >= 36, JSON.stringify(a));
-  ok(tag("section has one plain line about the skill"), a && /skill/i.test(a.note) && a.note.length < 160, a && a.note);
-  const src = fs.readFileSync(SRC, "utf8");
-  const res = await page.evaluate(async () => { const r = await fetch(document.getElementById("skilldl").href); return { status: r.status, type: r.headers.get("content-type"), text: await r.text() }; });
-  ok(tag("link returns 200 with markdown text (" + res.type + ")"), res.status === 200 && /^---\nname: interview-scope\n/.test(res.text) && /text\/(markdown|plain)|octet-stream/.test(res.type ?? ""), res.status + " " + res.type);
-  ok(tag("served file matches the source SKILL.md byte for byte"), res.text === src, res.text.length + " vs " + src.length);
-  const [dl] = await Promise.all([page.waitForEvent("download"), tap("#skilldl")]);
-  const path = await dl.path(); const got = fs.readFileSync(path, "utf8");
-  ok(tag("clicking Download saves interview-scope-SKILL.md with the source contents"), dl.suggestedFilename() === "interview-scope-SKILL.md" && got === src, dl.suggestedFilename() + " " + got.length);
-  await page.evaluate(() => document.getElementById("skilldl").scrollIntoView({ block: "center" })); await page.waitForTimeout(300);
-  const box = await page.evaluate(() => { const l = document.getElementById("skilldl").getBoundingClientRect(), p = document.getElementById("panel").getBoundingClientRect(); return { x: p.x, y: p.y, width: p.width, height: p.height, ok: l.top >= p.top && l.bottom <= p.bottom }; });
-  ok(tag("the Download button is fully visible in the panel after scrolling"), box.ok);
-  await page.screenshot({ path: SH + "skill-panel-" + vp + ".png" });
-  await page.hover("#skilldl").catch(() => {}); 
 
   // ---------- credits and sources toggles (every one starts closed, opens to real links) ----------
-  const ids = ["srcs-gear", "srcs-skill", "srcs-guide", "srcs-footer"];
+  const ids = ["srcs-gear", "srcs-guide", "srcs-footer"];
   const meta = await page.evaluate((ids) => ({ all: document.querySelectorAll("details.srcs").length, st: ids.map((id) => { const d = document.getElementById(id); return d && { id, tag: d.tagName, open: d.open, sum: d.querySelector(":scope > summary")?.textContent.trim() }; }), guideOpen: document.getElementById("guide").open }), ids);
-  ok(tag("four credits toggles exist (gear, skill, guide, footer) and each starts closed"), meta.all === 4 && meta.st.every((x) => x && x.tag === "DETAILS" && x.open === false && x.sum), JSON.stringify(meta.st));
+  ok(tag("three credits toggles exist (gear, guide, footer) and each starts closed"), meta.all === 3 && meta.st.every((x) => x && x.tag === "DETAILS" && x.open === false && x.sum), JSON.stringify(meta.st));
   ok(tag("the Build your own guide also starts closed"), meta.guideOpen === false);
   const closedVis = await page.evaluate((ids) => ids.map((id) => [...document.getElementById(id).querySelectorAll("a")].filter((a) => a.getBoundingClientRect().width > 0 && a.checkVisibility && a.checkVisibility()).length), ids);
   ok(tag("closed toggles show no links"), closedVis.every((n) => n === 0), closedVis.join(","));
@@ -131,15 +113,15 @@ for (const vp of ["desktop", "iphone"]) {
     await tap("#" + id + " > summary"); await page.waitForTimeout(350);
     const info = await page.evaluate((id) => { const d = document.getElementById(id); const as = [...d.querySelectorAll("a")]; return { open: d.open, n: as.length, vis: as.filter((a) => a.checkVisibility()).length, links: as.map((a) => ({ href: a.getAttribute("href"), abs: a.href, target: a.target, rel: a.rel, text: a.textContent.trim() })) }; }, id);
     ok(tag(id + " opens and shows its links (" + info.vis + " of " + info.n + " visible)"), info.open && info.n >= 3 && info.vis === info.n);
-    const bad = info.links.filter((l) => !(/^https:\/\/[a-z0-9.-]+\.[a-z]{2,}(\/\S*)?$/i.test(l.href) || l.href === "./interview-scope-SKILL.md") || l.target !== "_blank" || !/noopener/.test(l.rel) || !l.text);
+    const bad = info.links.filter((l) => !(/^https:\/\/[a-z0-9.-]+\.[a-z]{2,}(\/\S*)?$/i.test(l.href)) || l.target !== "_blank" || !/noopener/.test(l.rel) || !l.text);
     ok(tag(id + ": every link has a valid href, target=_blank, rel=noopener and a label"), bad.length === 0, JSON.stringify(bad.slice(0, 3)));
     for (const l of info.links) seen.set(l.abs, l.text);
     if (id === "srcs-footer" || id === "srcs-gear") { await page.evaluate((id) => { document.getElementById(id).scrollIntoView({ block: "start" }); window.scrollBy(0, -12); }, id); await page.waitForTimeout(300); await page.screenshot({ path: SH + "credits-open-" + id.replace("srcs-", "") + "-" + vp + ".png" }); }
   }
   const urls = [...seen.keys()];
-  const need = { "cloud-lab": /github\.com\/lovisdotio\/cloud-lab$/, MediaPipe: /ai\.google\.dev\/edge\/mediapipe/, ElevenLabs: /elevenlabs\.io\/?$/, "skill file": /interview-scope-SKILL\.md$/, "skill inspiration (Koda)": /x\.com\/aimikoda\/status\/2131560823101546625/, Broski: /github\.com\/joeblau\/broski$/, Angelo: /call-me-sensei-app\/angelo/, Phosphor: /phosphoricons\.com/, asciicn: /github\.com\/opencoredev\/asciicn/, Convex: /convex\.dev\/?$/ };
+  const need = { "cloud-lab": /github\.com\/lovisdotio\/cloud-lab$/, MediaPipe: /ai\.google\.dev\/edge\/mediapipe/, ElevenLabs: /elevenlabs\.io\/?$/, Broski: /github\.com\/joeblau\/broski$/, Angelo: /call-me-sensei-app\/angelo/, Phosphor: /phosphoricons\.com/, asciicn: /github\.com\/opencoredev\/asciicn/, Convex: /convex\.dev\/?$/ };
   const missing = Object.entries(need).filter(([, re]) => !urls.some((u) => re.test(u))).map(([k]) => k);
-  ok(tag("the credits list links cloud-lab, the skill and its inspiration, MediaPipe, ElevenLabs, Broski, Angelo, Phosphor, asciicn and Convex"), missing.length === 0, "missing: " + missing.join(", ") + " (" + urls.length + " links)");
+  ok(tag("the credits list links cloud-lab, MediaPipe, ElevenLabs, Broski, Angelo, Phosphor, asciicn and Convex"), missing.length === 0, "missing: " + missing.join(", ") + " (" + urls.length + " links)");
   ok(tag("cloud-lab entry says no licence and own shaders"), await page.evaluate(() => /no licen[cs]e/i.test(document.getElementById("srcs-footer").textContent) && /our own shaders/i.test(document.getElementById("srcs-footer").textContent)));
   if (vp === "iphone") fs.writeFileSync("/workspace/broski-3d-site-test/v30-links.json", JSON.stringify([...seen.entries()], null, 1));
   ok(tag("no console or page errors"), errs.length === 0, errs.slice(0, 4).join(" | "));

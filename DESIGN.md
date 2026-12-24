@@ -162,7 +162,7 @@ Use the title style for the desktop header and the section style for the phone h
 
 ## Layout
 
-**Desktop.** Float the inspector on the right. Center the avatar, status and dock in the remaining stage. Keep the Avatar mark, book, close button and Look, Act, State, Interact, For agents and Settings tabs in place as the body scrolls. Give the dock room to contract before it reaches the inspector.
+**Desktop.** Float the inspector on the right. Center the avatar, status and dock in the remaining stage. Keep the Avatar mark, book, close button and Look, Act, State, Interact and Settings tabs in place as the body scrolls. Give the dock room to contract before it reaches the inspector.
 
 **Phone.** Start the sheet at its middle height. Keep the face above the handle and the dock above the safe area. Let people tap, drag or use the arrow keys on the handle to move between peek, middle and expanded. At peek, keep hidden controls out of the tab order. Leave enough room at the end of the scroller for the last row to clear the dock.
 
@@ -196,7 +196,7 @@ Use two columns for actions and assistant states. Group Sleep with Head bob, Swa
 
 A second tap clears a manual mood or returns a manual state to Idle. A cleared mood stays clear during automatic blinking. Keep a required choice such as Style selected. Show the current caption under the state choices.
 
-Keep Mouth in Look, between Mood and Background. Hide it on styles whose mouth is fixed. Lead Settings with Stage tools. Explain other locked controls beside them. Reveal the background picker when enabled. Keep Reset, Demo, About, Record, Clean view and Picture in picture together. Fold camera, voice, reports and background seed controls under their respective headings.
+Keep Mouth in Look, between Mood and Background. Hide it on styles whose mouth is fixed. Lead Settings with Stage tools. Explain other locked controls beside them. Reveal the background picker when enabled. Keep Reset, Demo, About, Record, Clean view and Picture in picture together. Fold camera, voice and background seed controls under their respective headings.
 
 ### Homepage ring
 
@@ -204,7 +204,7 @@ Show one bot per card with only its name below. Use the pale stage `#eef0f2`, a 
 
 ### Dock and trays
 
-Keep Pick, Move, Moods, Act, Talk, Call, Scope, Copy face, Edit and Hide in that order on desktop. On phones keep Pick, Moods, Act, Talk, Call, More and Hide. Put Edit, Move, Tilt, Scope, Copy face, Demo, Reset and About in More where supported. Keep Show controls and Fit view reachable when needed.
+Keep Pick, Move, Moods, Act, Talk, Call, Copy face, Edit and Hide in that order on desktop. On phones keep Pick, Moods, Act, Talk, Call, More and Hide. Put Edit, Move, Tilt, Copy face, Demo, Reset and About in More where supported. Keep Show controls and Fit view reachable when needed.
 
 Keep all ten avatar names visible in Pick. Put Cards first, on a dark tile, and Edit look or Edit People last. Use one row on desktop and rows of six at 710 px and below. Frame the selected portrait and bold its name. When the keyboard focus ring surrounds that button, omit the inner frame.
 

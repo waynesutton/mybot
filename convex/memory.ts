@@ -1,4 +1,3 @@
-import { closeStage } from "./rooms";
 import { memory as semantic } from "./semantic";
 import { v } from "convex/values";
 import { internalMutation, internalQuery } from "./_generated/server";
@@ -31,7 +30,8 @@ export const update = internalMutation({
     if (!reset && g.writes >= 40 && c.op !== "erase") return { error: "limit" };
     if (c.op === "erase") {
       if (g.space) await semantic.sync(ctx, g.space, g.facts, null);
-      await closeStage(ctx, g._id);
+      const stage = await ctx.db.query("stages").withIndex("by_host", q => q.eq("host", g._id)).unique();
+      if (stage) await ctx.db.delete("stages", stage._id);
       await ctx.db.delete("guests", g._id);
       return { data: null };
     }
@@ -107,10 +107,14 @@ export const expire = internalMutation({
   args: {}, returns: v.null(),
   handler: async ctx => {
     const now = Date.now();
+    // Retire existing rooms and replays on their original expiry without a separate cron.
+    for (const table of ["stages", "replays"] as const) {
+      const expired = await ctx.db.query(table).withIndex("by_expires", q => q.lte("expires", now)).take(100);
+      for (const row of expired) await ctx.db.delete(table, row._id);
+    }
     const batch = await ctx.db.query("guests").withIndex("by_expires", q => q.lte("expires", now)).take(64);
     for (const guest of batch) {
       if (guest.space) await semantic.sync(ctx, guest.space, guest.facts, null);
-      await closeStage(ctx, guest._id);
       await ctx.db.delete("guests", guest._id);
     }
     return null;

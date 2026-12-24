@@ -74,7 +74,6 @@ for (const vp of ["desktop", "iphone"]) {
     ["Chat on", async (t) => { await t.tap("#earbtn"); await t.page.waitForTimeout(900); }],
     ["Type (Emote with me) open", async (t) => { await t.tap("#emotebtn"); await t.page.waitForTimeout(900); }],
     ["Demo running", async (t) => { await t.tap("#demobtn"); await t.page.waitForTimeout(1500); }],
-    ["Scope on", async (t) => { await t.tap("#scopebtn"); await t.page.waitForTimeout(1500); }],
     ["Emotes tray open", async (t) => { await t.tap("#wheelbtn"); await t.page.waitForTimeout(800); }],
     ["Clean view", async (t) => { if (!mobile) { await t.tap("#gear"); await t.page.waitForTimeout(400); } await t.tap("#cleanbtn"); await t.page.waitForTimeout(900); }],
   ];

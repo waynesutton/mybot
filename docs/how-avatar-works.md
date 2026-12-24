@@ -46,7 +46,7 @@ If a blink ends too soon, check both pulse lengths and the gesture duration. Cha
 | [Copy face](../src/camhub.ts) | MediaPipe processes camera frames locally. If enabled, chat can receive an expression description. |
 | [Call and Duo](../src/call.ts) | [Convex](../convex/calls.ts) helps the browsers connect. WebRTC carries microphone audio and a data channel carries the look, gestures, moods and face weights. The other browser draws the face. |
 | [Guest memory](../convex/memory.ts) | A browser cookie identifies the guest. Convex stores saved facts. Optional Supermemory ranking requires host setup and guest consent. |
-| [Agent Rooms](../convex/rooms.ts) | The [host tab](../src/rooms.ts) drives house replies. An invited agent connects through [room-scoped MCP tools](../convex/agentMcp.ts). |
+| [Agent Rooms (removed)](../prds/agent-rooms.md) | The host browser ran a conversation with a house guest or an approved MCP guest. Hosts could interrupt and share a seven-day replay. |
 | [Embed](../src/embed.ts) | The iframe loads site assets and renders the shared look locally. It skips chat and media capture. |
 
 ## Check your setup

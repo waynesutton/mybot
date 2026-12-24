@@ -1,6 +1,4 @@
-import { chatModels, stageEndpoint } from "./roomHttp";
 import { memory as semantic } from "./semantic";
-import { mcp } from "./agentMcp";
 import { memoryEndpoint } from "./memoryHttp";
 import { digest, readCookie } from "./guest";
 import { registerStaticRoutes } from "@convex-dev/static-hosting";
@@ -44,7 +42,6 @@ const ALLOWED_ORIGINS = Array.from(new Set([
   ...(PRIMARY_ORIGIN === "https://mybot.wtf" ? ["https://secret-bass-765.convex.site"] : []),
   ...EXTRA_ORIGINS,
 ]));
-http.route({ path: "/api/stage", method: "POST", handler: stageEndpoint(ALLOWED_ORIGINS) });
 http.route({ path: "/api/memory", method: "POST", handler: memoryEndpoint(ALLOWED_ORIGINS) });
 
 const MODEL = "eleven_v4_turbo";                 // 1.24.0: Eleven v4 Turbo, the expressive real-time model (about 100 ms median)
@@ -192,7 +189,7 @@ http.route({
 // POST /api/chat (1.25.6): Avatar's replies from the Convex AI Gateway (a cheap Gemini model). No provider key: the action asks Convex for a short-lived token
 // with getServiceToken("ai-gateway"). Same guards as /api/tts: same-origin only, JSON only, length caps, per-client rate limit, per-client and site-wide daily caps.
 // The body is { messages: [{ role: "user" | "assistant", text }] } (the last few turns). The answer is { reply, feeling, gesture }; the browser falls back to its own responder on any error.
-const CHAT_MODELS = chatModels;   // the first that answers wins; env CHAT_MODEL goes first
+const CHAT_MODELS = ["google/gemini-2.5-flash-lite", "google/gemini-3.1-flash-lite"];   // the first that answers wins; env CHAT_MODEL goes first
 // style and auto come from newer pages. Older ones send neither and get the everyday set.
 const persona = (style: string, auto: boolean): string => [
   "You are Avatar, a friendly 3D character who lives in a web page and chats by voice and text.",
@@ -493,6 +490,5 @@ http.route({
   }),
 });
 
-mcp.routes(http);
 registerStaticRoutes(http, components.staticHosting);
 export default http;

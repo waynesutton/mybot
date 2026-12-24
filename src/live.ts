@@ -213,7 +213,6 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
   function setCamUi(): void {
     camBtn.setAttribute("aria-pressed", String(camState !== "off"));
     camBtn.classList.toggle("live", camState === "on"); camBtn.classList.toggle("busy", camState === "starting");
-    // 1.18.0: the shared camera can be on for Interview Scope alone; the self view only shows for mimic.
     prev.hidden = camState !== "on" && !hub.active;
     // Hidden = invisible but still laid out and playing (no display:none), so the tracker keeps getting frames.
     prev.classList.toggle("hidden-view", !showPrev || (camState !== "on" && !hub.active));
@@ -480,7 +479,7 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
   const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   const tapOnly = isIOS || /[?&]taptalk\b/.test(location.search);
   let deadRecycles = 0, startFails = 0, quickEnds = 0, audioWaits = 0, lastRecErr = "";
-  // 1.25.11: one visible state machine. The internal phase stays as before (tests and the scope read it); the state the screen shows is
+  // 1.25.11: one visible state machine. The internal phase stays as before (tests read it); the state the screen shows is
   // idle, listening, thinking, speaking, your-turn (iPhone, mic resting until a tap) or error (mic stopped after a failure, Tap to try again).
   type VState = "idle" | "listening" | "thinking" | "speaking" | "your-turn" | "error";
   const mute = $<HTMLButtonElement>("livemute");
@@ -593,8 +592,6 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
   const releaseState = (): void => { if (ownedAssist && scene.assist === ownedAssist) scene.setAssist(null); ownedAssist = null; };
 
   function setEarUi(): void { document.body.classList.toggle("chat-on", earOn); kbBtn.hidden = !(earOn && phase !== "off" && !say.classList.contains("on")); earBtn.setAttribute("aria-pressed", String(earOn)); earBtn.classList.toggle("live", earOn); window.dispatchEvent(new CustomEvent("broski:ear", { detail: { on: earOn, speaking } })); }
-  // 1.18.0: Interview Scope reads what the ear hears (one recogniser for both), and pauses its voice readouts while Broski speaks.
-  const emitHeard = (text: string, final: boolean): void => { window.dispatchEvent(new CustomEvent("broski:heard", { detail: { text, final } })); };
   function setSay(on: boolean): void {
     say.classList.toggle("on", on); say.hidden = !on; document.body.classList.toggle("say-on", on);
     kbBtn.hidden = !(earOn && phase !== "off" && !on); refreshMic();
@@ -616,7 +613,7 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
     clearTimeout(endTimer); lastInterim = "";
     if ((phase !== "listening" && !(explicit && phase === "tap")) || !text) return;
     if (!explicit && isEcho(text)) { logV("ignored echo of her own reply"); pauseRec(); if (tapOnly) goTap("Tap to talk."); else window.setTimeout(() => startRec(), 200); return; }
-    stamp("heard"); emitHeard(text, true); logV("heard speech");
+    stamp("heard"); logV("heard speech");
     setPhase("thinking"); pauseRec();
     void respond(text);
   }
@@ -755,7 +752,7 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
         backToListening(0, false, text ? "" : "I missed that. Try again.");
         return;
       }
-      stamp("heard"); emitHeard(text, true);
+      stamp("heard");
       void respond(text);
     } catch {
       if (controller === pending) micError("Connection lost", "I couldn't transcribe that. Tap Talk to reconnect, or type here.");
@@ -929,7 +926,7 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
       for (let i = 0; i < e.results.length; i++) { const x = e.results[i]; parts.push(x[0].transcript); if (x.isFinal && i >= e.resultIndex) final = true; }
       const text = joinResults(prefix ? [prefix, ...parts] : parts);
       if (!text) return;
-      setState("listening"); caption(text, "you"); emitHeard(text, false);
+      setState("listening"); caption(text, "you");
       if (text !== lastInterim || final) {
         lastInterim = text; stamp("lastWord"); clearTimeout(endTimer);
         if (micBtn && (pttHold || pttLatch)) { micBtn.style.setProperty("--lvl", "1"); window.setTimeout(() => micBtn.style.setProperty("--lvl", ".3"), 140); }
@@ -1396,7 +1393,6 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
   });
   hub.onChange(() => setCamUi());
   setCamUi(); setEarUi(); refreshMic();
-  /** 1.22.2: Interview Scope switches camera mimic on and off through this, sharing the one camera stream. */
   function setMimic(on: boolean): void { if (on) { if (camState === "off") void startCamera(); } else if (camState !== "off") stopCamera(); }
   return { setDirectFit, setSmoothing,
     emotion: () => lastEmotion(), faceRaw: () => (lastRaw ? { ...lastRaw } : null), userFace, lastChatBody: () => lastChatBody, shareFace, hub, setMimic, mimicState: () => camState, voice, earOn: () => earOn, recalibrate, metrics: () => ({ fit: fit.stats, frozen, calibrating: mimic.calibrating, calibrated: mimic.calibrated, progress: mimic.calProgress, dominant: lastOut?.dominant ?? null, strength: lastOut?.strength ?? null, mouth: lastOut?.mouth ?? 0, wide: lastOut?.wide ?? 0, track: lastOut?.track ?? null, cal: { ...mimic.cal } }), camera: () => camState, ear: () => (earOn ? (speaking ? "speaking" : "on") : "off"), lastReply: () => lastReply, phase: () => phase, source: () => replySource, recStats: () => ({ made: recMade, recycles: recRecycles, running: recRunning, alive: recAlive, unstuck }), voiceState: () => vstate, voiceLog: () => [...vlog], timings: () => ({ ...timing, ...Object.fromEntries(Object.entries(voice.state().timings).map(([k, v]) => ["voice_" + k, v])) }), reply: replyFor, feelingFor: (t) => analyze(t).feeling };

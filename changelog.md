@@ -151,6 +151,8 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - Removed Inez and Cora from both Portraits lists. Zuri takes Inez’s spot in the first five.
 
 ### Removed
+- Removed Interview Scope from the dock and More, along with its report viewer, comparison tool and skill download. Camera and voice explains how it worked. Existing browser data stays in place.
+- Removed Agent Rooms and the For agents tab. Private Memory moved to Settings. The camera and voice guide explains how rooms worked.
 - Retired Material breakdown and its Layers guide. Studio light remains available.
 
 - Removed the floating Powered by Convex badge from the homepage.

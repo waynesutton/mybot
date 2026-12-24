@@ -21,7 +21,7 @@
 <li>Close-up photos of real eyes guided the People lashes, iris fibers, wet lower lid and window reflection. WebGL draws every part. No photo is used in the eye.</li>
 <li>Reference photos guided the People lips and smiles, the folds beside the mouth and how the cheeks and eyelids move together. WebGL draws the lips and teeth in real time.</li>
 <li><a href="https://x.com/immaculrichie/status/2134012796828565951" target="_blank" rel="noopener">ImmaculRichie’s facial animation test</a> inspired the portrait lighting and moving wireframe comparison.</li>
-<li>Agent Rooms uses the Type mood analyzer for plain replies and the shared avatar rig for agent expressions. Replays animate saved public lines with the same renderer and use browser speech. It renders the People guest preview locally with the same WebGL renderer as the editor.</li>
+<li>The former Agent Rooms feature used the Type mood analyzer, the avatar renderer and browser speech to play public conversations and replays.</li>
 <li>Mei uses the editable People face. The Blunt fringe cut layers fine strands over wider locks to keep the bangs full as the head turns. Sleek fringe reuses those guides with straighter lengths, a heavier fringe at the lashes and a squared step at each temple.</li>
 <li><a href="https://github.com/silkkk0812-ops/HairFlow-NPR" target="_blank" rel="noopener">HairFlow-NPR</a> informed how highlights follow the direction of the hair.</li>
 <li><a href="https://github.com/azakhary/humanoit/blob/577032eaa47d7a0e7d3e17f314a07f1b88553ba8/src/hair-studio/locks/portrait-strands.js#L65-L104" target="_blank" rel="noopener">Humanoit</a> informed how individual strands follow the curve of a lock.</li>
@@ -41,10 +41,10 @@
 <li><a href="https://github.com/lovisdotio/cloud-lab" target="_blank" rel="noopener">Cloud Lab by Lovis Odin</a>: the look reference for the Clouds backdrop and the Cloud style. That repo has no licence, so no code was copied. Both are our own shaders, inspired by it.</li>
 <li>Max Headroom backdrop: a tribute to the 1980s neon sunburst and wire-cage look, drawn from scratch. It has no source link.</li>
 </ul>
-<h3>Interview Scope</h3>
+<h3>Interview Scope (removed)</h3>
 <ul>
-<li><a href="https://x.com/aimikoda/status/2131560823101546625" target="_blank" rel="noopener">K&#333;da's GPT-6.3 Astra lie-detector demo</a>: the kind of post that inspired the Interview Scope mode and its skill. The scope here never says anyone lied: its verdict is always Inconclusive.</li>
-<li><a href="./interview-scope-SKILL.md" target="_blank" rel="noopener">The Interview Scope skill (SKILL.md)</a>: the Grok Bot skill behind the scope mode, free to download.</li>
+<li><a href="https://x.com/aimikoda/status/2131560823101546625" target="_blank" rel="noopener">K&#333;da's GPT-6.3 Astra lie-detector demo</a>: inspired the former Interview Scope mode. Its verdict was always Inconclusive.</li>
+<li><a href="https://github.com/waynesutton/mybot/blob/scope-parked/public/interview-scope-SKILL.md" target="_blank" rel="noopener">The Interview Scope skill (SKILL.md)</a>: the archived skill behind the original feature.</li>
 </ul>
 <h3>Tracking and feelings</h3>
 <p>What Copy face, feelings and the shared emotion space are built on.</p>
@@ -57,8 +57,8 @@
 </ul>
 <h3>Tools and services</h3>
 <ul>
-<li><a href="https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker" target="_blank" rel="noopener">MediaPipe Face Landmarker</a> (Apache 2.0): on-device face tracking for mimic and Interview Scope (478 points, 52 blendshapes, head pose). See also the <a href="https://github.com/google-ai-edge/mediapipe" target="_blank" rel="noopener">MediaPipe repo</a>.</li>
-<li><a href="https://www.convex.dev/components/mcp" target="_blank" rel="noopener">Convex MCP</a> handles device approval for guest speakers.</li>
+<li><a href="https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker" target="_blank" rel="noopener">MediaPipe Face Landmarker</a> (Apache 2.0): on-device face tracking for Copy face (478 points, 52 blendshapes, head pose). See also the <a href="https://github.com/google-ai-edge/mediapipe" target="_blank" rel="noopener">MediaPipe repo</a>.</li>
+<li><a href="https://www.convex.dev/components/mcp" target="_blank" rel="noopener">Convex MCP</a> handled device approval for guest speakers in Agent Rooms before its removal.</li>
 <li><a href="https://www.convex.dev/components/waynesutton/convex-supermemory" target="_blank" rel="noopener">Supermemory for Convex</a> can rank saved facts when the host configures it and the guest opts in.</li>
 <li><a href="https://docs.convex.dev/ai-gateway/overview" target="_blank" rel="noopener">Convex AI Gateway</a> generates Avatar’s replies from your message and recent chat history.</li>
 <li><a href="https://docs.firecrawl.dev/features/search" target="_blank" rel="noopener">Firecrawl</a> finds web results for all searches. Gemini summarizes the results and cites the pages it used. With a server key, each search reserves two Firecrawl credits.</li>

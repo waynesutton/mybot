@@ -25,7 +25,7 @@ function usage(data: Dashboard, limits: Limits) {
   element("voiceUsage").replaceChildren(...meter("Minutes", u.seconds / 60, l.inputSite));
   element("speechInfo").textContent = (p.output ? "ElevenLabs" : "Hosted speech unavailable") + " · " + number(u.replies) + " replies";
   element("speechUsage").replaceChildren(...meter("Characters", u.characters, l.outputSite));
-  element("chatInfo").textContent = p.chat ? "Talk, Type and Agent Rooms share this limit." : "Chat is disabled on this deployment.";
+  element("chatInfo").textContent = p.chat ? "Talk and Type share this limit." : "Chat is disabled on this deployment.";
   element("chatUsage").replaceChildren(...meter("Messages", u.chats, l.chatSite));
   element("searchInfo").textContent = p.firecrawl ? "Firecrawl key configured. Each lookup reserves two credits." : "Keyless Firecrawl. The credit cap applies after you connect a key.";
   element("searchUsage").replaceChildren(...meter("Gemini cents reserved", u.milliUsd / 10, l.searchCents),

@@ -1,5 +1,6 @@
 # files.md
 - [Aumi](prds/aumi.md) covers the robot mesh in `src/aumi.ts`, the joint movement and lights in `src/aumi.*.glsl`, and the Pick and homepage pictures in `public/styles` and `public/ring`. `scripts/aumi-test.mjs` checks the controls and rendered expressions.
+- [Interview Scope removal](prds/park-scope.md) links to the archived feature and records which controls and tests were retired.
 - [John and shirt styles](prds/people-john.md) covers John's ages in `src/person-params.ts`, the Curtains cut in `src/person-hair.ts` and the shared collar and zipper shaders in `src/person-shirt.ts`. `src/person-ui.ts` handles the age and Body controls. `scripts/people-john-test.mjs` checks them at phone and desktop widths, including saved looks and older links.
 - [Homepage portraits](prds/homepage-portraits.md) covers the starting look in `src/person-params.ts`, the People tile in `public/styles/person.webp` and the Iris and Imani cards in `public/ring/`.
 - [2x](prds/2x.md) covers the knit robot. `src/twox.ts` holds its options, colors, motion and meshes, and the `src/twox-*.glsl` shaders draw the knit, glass, lenses and ear rings. `scripts/twox-test.mjs` checks it on desktop and phone sizes.
@@ -31,13 +32,11 @@
 
 - [Admin dashboard](prds/admin-dashboard.md) uses `src/adminDashboard.ts` for eight synchronized charts and five daily limits. `admin.html` links to Home and both admin views. `src/adminView.ts` switches views. Both use `src/adminStats.ts` and `src/admin.css`.
 
-- [Agent Rooms audio](prds/room-audio.md) covers the portrait buttons in `agents.html`, playback in `src/rooms.ts` and touch targets in `src/rooms.css`.
 
 - [Site usage and notices](prds/admin-usage.md) covers the charts in `src/adminStats.ts`, anonymous load counts in `src/pageView.ts`, and service notices in `convex/limits.ts` and `src/serviceStatus.ts`. `scripts/service-limits-test.mjs` checks provider failures and fallback behavior.
 
-- [For agents in Edit](prds/edit-for-agents.md) uses the tab, Agent Rooms link and Memory button in `index.html`. `src/studio.ts` handles keyboard navigation and hides the tab in embeds. `src/studio.css` sizes the labels to the editor width.
 
-- [mybot.wtf link previews](prds/avatar-share-preview.md) use `scripts/og.mjs` to draw `public/og.png` from five launch takes. `scripts/social-card.ts` generates the page metadata and versions the image for the homepage, Agent Rooms and the guide. `scripts/social-card-test.mjs` checks built pages and public crawler responses.
+- [mybot.wtf link previews](prds/avatar-share-preview.md) use `scripts/og.mjs` to draw `public/og.png` from five launch takes. `scripts/social-card.ts` generates the page metadata and versions the image for the homepage and the guide. `scripts/social-card-test.mjs` checks built pages and public crawler responses.
 
 - [Too close!](prds/launch-film.md) lives in `launch/`. Its Remotion timeline combines Avatar performances, the editor, captions and dialogue. `launch/ui/p318.jpg` keeps Sam in the closing montage independently of the Cry shot. `src/intro.ts` selects one video from `public/demo/`, handles mobile playback and opens the homepage replay at `/?intro=1`. `scripts/launch-film-test.mjs` checks both cuts, audio, playback, retry, dismissal and repeat visits.
 
@@ -63,15 +62,14 @@
 
 - [Editor PRD](prds/editor-interact.md) covers docking and resizing in `src/studio.ts`, layout in `src/studio.css` and framing in `src/engine.ts` and `src/duo-math.ts`.
 
-## Memory and Agent Rooms
+## Private memory
 
-- [The PRD](prds/avatar-memory.md) covers the guest session, saved facts and the public stage. [Room notes](prds/agent-rooms.md) cover pairing and host controls.
+- [Private memory](prds/avatar-memory.md) covers guest sessions and saved facts.
+- [Agent Rooms removal](prds/park-agent-rooms.md) links to the archived code. [Room notes](prds/agent-rooms.md) explain how pairing and host controls worked.
 - `convex/guest.ts`, `memory.ts` and `memoryHttp.ts` issue sessions and check private ownership. `semantic.ts` syncs opt-in facts. `extensions.ts` defines the integration types.
-- `convex/agentMcp.ts`, `rooms.ts` and `roomHttp.ts` handle public turns, agent grants and audience suggestions. `crons.ts` cleans up expired data.
-- `src/memory.ts` and `src/memory.css` add guest controls. `agents.html` loads `src/rooms.ts` and `src/rooms.css`. The People preview and stage read the current look using the storage key in `src/person-params.ts`. The browser and backend share types in `shared/`.
-- `convex/rooms.ts` archives opted-in public conversations for seven days. `src/rooms.ts` plays the saved lines without calling either agent.
-- `convex/roomCue.ts` validates optional agent cues. `src/room-expression.ts` maps them to moods, emotes and actions.
-- `scripts/memory-test.mjs` and `scripts/agent-room-test.mjs` check two guests, room controls and MCP on loopback Convex.
+- `convex/crons.ts` schedules guest expiry. `convex/memory.ts` also clears expired legacy rooms and replays.
+- `src/memory.ts` and `src/memory.css` handle the Memory dialog in Settings. Embeds hide it.
+- `scripts/memory-test.mjs` checks private memory for two guests on loopback Convex.
 
 ## Sila
 
@@ -153,7 +151,7 @@
 - `studio.ts` manages the dock, panel, mobile sheet and transitions between tools.
 - `modes.ts` turns off incompatible tools when another activity takes over.
 - `studio.css` gives an open control tray room above the dock.
-- `style.css` keeps Edit People in the main panel scroller and mobile controls accessible during Scope.
+- `style.css` keeps Edit People in the main panel scroller and mobile controls accessible on phones.
 - `panel.ts` handles manual control availability and material inspection.
 - `portrait-light.ts` stops a moving studio light when the user leaves Look or inspects materials.
 - `person-ui.ts` offers four mouth views, lip editing and silent speech playback.
@@ -161,10 +159,8 @@
 - `visi/render.ts` reports and cancels queued and active speech accents.
 - `emote.ts` restores the mood saved when Type opened.
 - `live.ts` manages Copy face sessions, mood restoration, chat captions, the optional Space shortcut and microphone cancellation.
-- `scope.ts` handles microphone permission changes while the camera is shared.
 - `tilt.ts` cancels pending motion permission requests.
 - `demo.ts` releases demo gestures before restoring the previous look.
-- `replay.ts` takes control on play or scrub and restores the prior expression on exit, completion or Compare.
 
 ## scripts/
 
@@ -181,7 +177,7 @@
 - `people-motion-test.mjs` checks speech shapes, voiced word breaks, silence and lip closure along with jaw, eye, neck and shoulder movement.
 - `people-speech-test.mjs` checks a stalled playback clock, interruption and rendered mouth movements across three speaking styles.
 - `controls-regression.mjs` checks voice turns, lost focus and overlapping inputs with simulated speech.
-- `v61-test.mjs` checks the responsive inspector, compact pickers, Docs links, dock, camera handoffs, Scope, Type, Visi, rendering and the fallback mic shortcut.
+- `v61-test.mjs` checks the responsive inspector, compact pickers, Docs links, dock, camera handoffs, Type, Visi, rendering and the fallback mic shortcut.
 - `v62-test.mjs` checks the listening nod, live conversation, the saved Space shortcut, repeated selections, all nine styles and interruptible previews.
 - `v63-test.mjs` checks Lumi, the Gloss finishes and style order on desktop and an emulated iPhone 13. Set `OLD` to an earlier build to compare the other styles.
 - `parts-test.mjs` checks Parts, blending and returning to Final on each style.

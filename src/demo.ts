@@ -1,6 +1,6 @@
 // 1.22.8: Demo mode. A scripted tour of about 25 s: Avatar says hi, then shows styles, faces and feelings, backgrounds and gestures,
 // with a caption for each. Pause/Resume, Stop (or Esc), a progress bar and the time left. Stopping or finishing puts back the style, colours,
-// feeling, mouth and background exactly as they were. It is one of the one-at-a-time modes (Chat, Scope, Type and Copy face turn it off and it turns them off).
+// feeling, mouth and background exactly as they were. It is one of the one-at-a-time modes (Chat, Type and Copy face turn it off and it turns them off).
 import type { BroskiScene, FeelingId, GestureId, StyleId, ColorKey } from "./engine";
 import { COLOR_KEYS, FEELINGS, STYLES } from "./engine";
 import type { Voice } from "./voice";

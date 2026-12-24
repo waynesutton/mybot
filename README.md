@@ -4,7 +4,7 @@
 
 ## About
 
-[mybot.wtf](https://mybot.wtf/) is a demo app for talking to 3D avatars in your browser. Pick a face and watch it mirror your expressions or speak a reply. You can also call a friend or bring your own AI agent into a conversation.
+[mybot.wtf](https://mybot.wtf/) is a demo app for talking to 3D avatars in your browser. Pick a face and watch it mirror your expressions or speak a reply. You can also call a friend.
 
 [Read the docs](https://mybot.wtf/docs.html) · [Watch the 34-second demo](https://mybot.wtf/docs.html#launch-film)
 
@@ -18,7 +18,7 @@
 | Voice | ElevenLabs, Silero VAD, ONNX Runtime Web |
 | Chat and search | Convex AI Gateway, Gemini, Firecrawl |
 | Calls and recording | WebRTC, MediaRecorder |
-| Agent Rooms and memory | Convex MCP, optional Supermemory |
+| Private memory | Convex, optional Supermemory |
 | Backend and hosting | Convex, Convex Auth, Convex Static Hosting |
 
 ## Credits

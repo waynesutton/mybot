@@ -8,7 +8,6 @@ const origin = "https://mybot.wtf";
 const live = process.argv.includes("--live");
 const pages = [
   "index.html",
-  "agents.html",
   "docs.html",
   ...readdirSync(join(root, "docs"))
     .filter((f) => f.endsWith(".html"))

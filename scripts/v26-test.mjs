@@ -93,7 +93,7 @@ for (const vp of ["desktop", "iphone"]) {
   ok(tag("mouth opens and closes in time with the audio loudness"), lv.length > 10 && Math.max(...opens) > 0.5 && Math.min(...opens) < 0.25 && corr > 0.4, "n " + lv.length + " min " + Math.min(...opens).toFixed(2) + " max " + Math.max(...opens).toFixed(2) + " corr " + corr.toFixed(2));
   ok(tag("request sent once with the reply text, same origin"), reqs.length === 1 && typeof reqs[0].text === "string" && reqs[0].text.length > 0 && reqs[0].text.length <= 300 && reqs[0].origin === new URL(base).origin, JSON.stringify(reqs[0]));
   const earEv = await page.evaluate(() => window.__ear);
-  ok(tag("ear reports speaking true then false (scope ignores Broski's own voice)"), earEv.includes(true) && earEv[earEv.length - 1] === false, JSON.stringify(earEv.slice(-6)));
+  ok(tag("ear reports speaking true then false"), earEv.includes(true) && earEv[earEv.length - 1] === false, JSON.stringify(earEv.slice(-6)));
   await page.waitForTimeout(1200);
   ok(tag("after the audio the mouth settles and level returns to none"), (await page.evaluate(() => window.broski.mouthState().open)) < 0.3 && (await V()).level === 0 && (await page.evaluate(() => window.broski.assist)) !== "speaking");
   if (!mobile) await page.screenshot({ path: SH + "speaking-eleven-" + vp + ".png" });

@@ -5,7 +5,7 @@ const base = process.argv[2] ?? "http://localhost:4310/";
 const SH = "/workspace/broski-3d-site-shots/v33-";
 let fails = 0, passes = 0;
 const ok = (name, cond, info = "") => { if (cond) passes++; else fails++; console.log((cond ? "PASS " : "FAIL ") + name + (info ? "  " + info : "")); };
-const IDS = ["resetbtn", "gear", "clonebtn", "cambtn", "earbtn", "scopebtn", "demobtn", "info"];   // 1.22.8: Demo added
+const IDS = ["resetbtn", "gear", "clonebtn", "cambtn", "earbtn", "demobtn", "info"];   // 1.22.8: Demo added
 const tipState = () => { const t = document.getElementById("tooltip"); const r = t.getBoundingClientRect(); return { hidden: t.hidden, text: t.querySelector("span")?.textContent, sub: t.querySelector("strong")?.textContent, x: r.left, y: r.top, r: r.right, b: r.bottom, vw: document.documentElement.clientWidth, vh: innerHeight, role: t.getAttribute("role") }; };
 
 for (const vp of ["desktop", "iphone"]) {

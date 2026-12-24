@@ -90,8 +90,8 @@ touch-action:manipulation; height:52px; min-width:60px; padding:0 8px; flex-dire
   --marker:#d22429;
   position:absolute; width:0; height:0; pointer-events:none; color:var(--marker);
 }
-body:is([data-pop],.panel-open,.scope-on,.reports-on,.demo-on,.chat-on,.say-on) #pick-hint,
-body:has(:is(#livebar,#campreview,#em-caption,#rpcue):not([hidden])) #pick-hint {display:none}
+body:is([data-pop],.panel-open,.demo-on,.chat-on,.say-on) #pick-hint,
+body:has(:is(#livebar,#campreview,#em-caption):not([hidden])) #pick-hint {display:none}
 body:not([data-pop],.panel-open) #dock:has(#pick-hint:not([hidden])) #lookbtn:not(:focus-visible) {box-shadow:var(--press)}
 .pick-arrow {position:absolute; bottom:0; left:-20px; width:120px; height:76px}
 .pick-note {position:absolute; left:30px; bottom:67px; display:flex; align-items:center; gap:1px; transform:rotate(-6deg)}
@@ -276,12 +276,6 @@ body.fit-page:not(.typing) {
 @container (max-width:320px) {
   #panel #tabs button {font-size:12px;padding:0 2px}
 }
-#panel #open-agents {
-  display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:10px;
-  background:var(--ink);color:var(--paper);font-size:15px;font-weight:600;text-decoration:none;
-}
-#panel #open-agents:hover {background:#2b2d34}
-#panel #open-agents:focus-visible {outline:2px solid var(--ink);outline-offset:2px}
 #panel #tabs button::before {content:"";position:absolute;inset:-4px 0}
 #panel #tabs [aria-selected=true] {background:var(--paper);color:var(--ink);box-shadow:var(--seg-thumb);transform:none;font-weight:700}
 .panel-scroll {
@@ -503,7 +497,7 @@ body.fit-page:not(.typing) {
   box-shadow:0 0 0 2px var(--paper),0 0 0 4px var(--accent); transform:none;
 }
 
-/* Live captions and the existing recording, Scope and self-view tools. */
+/* Live captions and the existing recording and self-view tools. */
 #livebar,#demobar {bottom:calc(var(--lower) + 6px);left:50%;transform:translateX(calc(-50% + var(--shift)));transition:var(--slide);z-index:3}
 #livebar {
   width:min(640px,calc(100% - 48px + 2 * min(var(--shift), -1 * var(--shift)))); color:var(--ink);
@@ -557,13 +551,6 @@ body:not(.chat-on) #liverow,#campreview .cp-dot,#liveicon,#statecap,#livephase::
 #camhide {right:auto;left:4px}
 #campreview.mini {width:40px;height:34px}
 #campreview.mini :is(.cp-title,video),#campreview.mini::after {visibility:hidden}
-#scope,#reports {
-  --sc-bg:var(--paper); --sc-bg2:var(--fill); --sc-fg:var(--ink); --sc-mut:#575f4d; --sc-acc:var(--ink);
-  max-height:calc(100svh - var(--lower) - 74px);z-index:3;background:var(--paper);
-  box-shadow:var(--float);font:400 13px/1.35 "Figtree",system-ui,sans-serif;
-}
-#sc-status {background:#1b1c18db;color:var(--paper)}
-.sc-grab {touch-action:none}
 #clip,#emote {
   --bg:var(--paper);--fg:var(--ink);--hud-bg:var(--fill);--hud-fg:var(--ink);--hud-mut:#58604b;--hud-line:transparent;
   color-scheme:light;color:var(--ink);font:400 15px/1.35 "Figtree",system-ui,sans-serif;
@@ -572,14 +559,8 @@ body:not(.chat-on) #liverow,#campreview .cp-dot,#liveicon,#statecap,#livephase::
 #clip textarea,#em-input {background:var(--fill);color:var(--ink);font:inherit}
 #clip #clipStart,#clip #clipShare,#emote .em-btn.primary {background:var(--selection);color:var(--ink)}
 #clip p {font-size:15px}
-@media (max-width:640px) {
-  #scope {max-height:min(178px,50svh);border-radius:18px;margin-inline:10px;overflow-y:auto;transition:none}
-  #scope.open,#reports {max-height:calc(100svh - var(--lower) - 74px)}
-  .scope-on #campreview {bottom:calc(var(--lower) + 188px)}
-  .scope-on:has(#scope.open) #campreview {visibility:hidden}
-}
-#rpcue,#em-caption {bottom:var(--lower)}
-body[data-pop] :is(#livebar,#demobar,#campreview,#scope,#reports),body.panel-open :is(#scope,#reports),body.reports-on #scope,
+#em-caption {bottom:var(--lower)}
+body[data-pop] :is(#livebar,#demobar,#campreview),
 body.emote-on #hud,body.kb-open :is(#dock,#dockshow) {display:none}
 #hud :is(#tray,#acttray) button:is(.sel,.on,.hot,.lit),
 #panel #styles button.on,#panel :is(details,.row,.utility) button:is(.on,.lit,[aria-pressed=true]),
@@ -645,7 +626,6 @@ body.emote-on #hud,body.kb-open :is(#dock,#dockshow) {display:none}
   #bgpick {grid-template-columns:repeat(3,minmax(0,1fr))}
   #bgopts {right:12px;top:58px}
   #campreview {width:136px;height:102px;left:calc(14px + var(--safe-l))}
-  #scope,#reports {bottom:var(--lower)}
   #livebar {bottom:calc(112px + var(--safe-b))}
   #liverow {gap:4px}
   #livephase {font-size:13px}
@@ -1051,7 +1031,7 @@ body:not(.kb-open):has(#dock:not([hidden]) #livemic[data-ptt=live]) #endchat {di
 #db-hint:empty {display:none}
 body.duo-black #db-hint {color:#c9ccd3}
 /* Anything else that uses the space above the dock comes first. */
-body:is(.clean,.emote-on,.kb-open,.say-on,.call-on,.demo-on,.scope-on,[data-pop]) #duobar,
+body:is(.clean,.emote-on,.kb-open,.say-on,.call-on,.demo-on,[data-pop]) #duobar,
 #hud:has(#dock[hidden]) #duobar,body:has(#calljoin:not([hidden])) #duobar {display:none!important}
 /* Captions take the same spot. The bar keeps its place, so Auto does not resize the avatar with every line. */
 body:has(#livebar:not([hidden])) #duobar {visibility:hidden}

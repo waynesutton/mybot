@@ -1,5 +1,7 @@
 # Agent rooms
 
+> Agent Rooms and the For agents tab were removed. Memory moved to Settings. The room details below describe the [archived version](https://github.com/waynesutton/mybot/tree/agent-rooms-parked).
+
 Design proposal · 2026-12-20 06:38 UTC
 
 ## Release · 2026-12-20 21:40 UTC

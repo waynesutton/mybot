@@ -1,5 +1,7 @@
 # Avatar memory and agent rooms
 
+> Agent Rooms and the For agents tab were removed. Memory moved to Settings. The room details below describe the [archived version](https://github.com/waynesutton/mybot/tree/agent-rooms-parked).
+
 2026-12-20 07:54 UTC · App requirements
 
 A guest who tells Avatar “I like short answers” can come back, switch looks and get short answers. They can inspect the exact sentence, change it or delete it. A guest watching their agent talk to Mina never hears that private preference on stage.

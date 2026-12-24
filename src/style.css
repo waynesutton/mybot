@@ -480,80 +480,6 @@ canvas#view{z-index:1}
 .seedstat{margin:6px 0 0;font-size:13px;color:var(--mut);overflow-wrap:anywhere}
 .seedstat.on{color:var(--fg);font-weight:600}
 
-/* ---------- 1.18.0 Interview Scope ---------- */
-/* Palette: deep teal (3 shades) + lime accent (2 shades). Type: system UI at 12, 13, 15 and 22 px, regular and bold only. */
-#scope{--sc-bg:#0e2a2c;--sc-bg2:#1d4a4c;--sc-mut:#8fb9b4;--sc-fg:#eef6f3;--sc-acc:#c8f06a;position:fixed;z-index:8;top:calc(62px + var(--safe-t));right:calc(10px + var(--safe-r));width:300px;max-height:calc(100svh - 62px - 228px - var(--safe-t) - var(--safe-b));overflow-y:auto;overscroll-behavior:contain;padding:10px 12px 12px;border-radius:18px;background:color-mix(in srgb,var(--sc-bg) 95%,transparent);color:var(--sc-fg);box-shadow:0 12px 40px rgba(0,0,0,.35);font-size:13px;line-height:1.35}
-#scope[hidden]{display:none}
-#scope::-webkit-scrollbar{width:0}
-.sc-head{display:flex;align-items:center;gap:8px}
-.sc-title{font-size:15px;font-weight:700}
-.sc-verdict{margin-left:auto;font-size:12px;color:var(--sc-mut)}
-.sc-verdict b{color:var(--sc-bg);background:var(--sc-acc);padding:2px 6px;border-radius:5px;margin-left:3px}
-.sc-grab{display:none}
-.sc-b{min-height:36px;padding:0 12px;border-radius:10px;border:0;background:var(--sc-bg2);color:var(--sc-fg);font-size:13px;font-weight:700}
-.sc-b.primary{background:var(--sc-acc);color:var(--sc-bg)}
-.sc-b:active:not(:disabled){transform:translateY(1px) scale(.97);box-shadow:inset 0 2px 5px rgba(0,0,0,.45)}
-.sc-b[aria-pressed="true"]{background:var(--sc-acc);color:var(--sc-bg);box-shadow:inset 0 2px 5px rgba(0,0,0,.4);transform:translateY(1px)}
-.sc-b:disabled{opacity:.45;cursor:default}
-.sc-priv{margin:4px 0 8px;font-size:12px;color:var(--sc-mut)}
-.sc-cam{position:relative;border-radius:12px;overflow:hidden;background:var(--sc-bg2);aspect-ratio:4/3}
-.sc-cam canvas{display:block;width:100%;height:100%}
-#sc-status{position:absolute;left:8px;bottom:8px;max-width:calc(100% - 16px);padding:2px 7px;border-radius:6px;background:rgba(14,42,44,.86);font-size:12px;font-weight:700}
-#scope[data-phase="on"] #sc-status::before{content:"";display:inline-block;width:7px;height:7px;margin-right:6px;border-radius:50%;background:var(--sc-acc);vertical-align:1px}
-.sc-cue{display:flex;flex-direction:column;gap:1px;margin:10px 0 0}
-.sc-cue .k,.sc-read dt,.sc-final .k,#sc-sum h4{font-size:12px;color:var(--sc-mut)}
-.sc-cue b{font-size:15px}
-#sc-cue-d{color:var(--sc-fg)}
-.sc-crops{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}
-.sc-crops canvas{width:100%;border-radius:8px;display:block}
-.sc-read{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;margin:12px 0 10px}
-.sc-read div{display:flex;flex-direction:column}
-.sc-read dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums;transition:color 120ms ease-out}
-.sc-read dd.hot{color:var(--sc-acc)}
-.sc-read .sc-w{display:none}
-#scope.words .sc-read .sc-w{display:flex}
-#sc-pitch,#sc-tl{display:block;width:100%;border-radius:8px}
-#sc-tl{margin-top:6px}
-#sc-moments{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
-#sc-moments li,.sc-top li{display:grid;grid-template-columns:auto 1fr;column-gap:8px}
-#sc-moments .n,.sc-top .n{font-weight:700;color:var(--sc-acc);font-variant-numeric:tabular-nums}
-#sc-moments .w,.sc-top .w{font-weight:700}
-#sc-moments .d,.sc-top .d{grid-column:2;color:var(--sc-mut)}
-#sc-moments li:nth-child(n+4){display:none}
-.sc-opts{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:12px}
-#sc-words-note{flex:1 1 150px;font-size:12px;color:var(--sc-mut)}
-.sc-react{display:flex;align-items:center;gap:6px;color:var(--sc-mut);font-size:12px}
-#sc-sum h3{margin:12px 0 2px;font-size:15px}
-.sc-meta{margin:0;color:var(--sc-mut)}
-#sc-sum h4{margin:14px 0 6px;font-weight:400;text-transform:none;letter-spacing:0}
-.sc-top{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
-.sc-final{margin-top:14px;padding:12px;border-radius:12px;background:var(--sc-bg2)}
-.sc-final strong{display:block;font-size:22px;color:var(--sc-acc)}
-.sc-final p{margin:6px 0 0}
-.sc-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-#scope.in{animation:sc-in 200ms cubic-bezier(.23,1,.32,1)}
-@keyframes sc-in{from{opacity:0;transform:translateY(6px) scale(.98)}}
-body.scope-on #campreview:not(.hidden-view){right:calc(320px + var(--safe-r))}
-@media (max-width:640px){
-  #scope{top:auto;left:0;right:0;bottom:0;width:auto;max-height:178px;overflow:hidden;padding:4px 12px calc(10px + var(--safe-b));border-radius:18px 18px 0 0;transition:max-height 240ms cubic-bezier(.23,1,.32,1)}
-  #scope.open{max-height:68svh;overflow-y:auto}
-  .sc-grab{display:block;position:absolute;left:50%;top:0;transform:translateX(-50%);width:88px;height:22px;padding:0;border:0;background:none}
-  .sc-grab span{display:block;width:40px;height:5px;margin:7px auto 0;border-radius:3px;background:var(--sc-mut)}
-  .sc-head{padding-top:14px}
-  .sc-priv{margin:2px 0 6px}
-  #sc-live{display:grid;grid-template-columns:112px 1fr;column-gap:10px}
-  #sc-live>*{grid-column:1/-1}
-  #sc-live>.sc-cam{grid-column:1;grid-row:1}
-  #sc-live>.sc-cue{grid-column:2;grid-row:1;margin:0;overflow:hidden}
-  #sc-cue-d{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-  #sc-status{left:4px;bottom:4px;font-size:12px;padding:1px 5px}
-  body.scope-on #hint{display:none}
-  body.scope-on #campreview:not(.hidden-view){right:calc(10px + var(--safe-r))}
-}
-@media (prefers-reduced-motion:reduce){#scope{transition:none}#scope.in{animation:none}.sc-read dd{transition:none}}
-
-@media (min-width:641px){.sc-head{flex-wrap:wrap}.sc-title{white-space:nowrap}.sc-verdict{order:3;flex-basis:100%;margin:2px 0 0}}
-
 /* ---------- 1.19.0 Voice setting (gear): ElevenLabs or Device. The chosen side is pressed in. ---------- */
 .voiceseg{display:flex;margin-top:6px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:color-mix(in srgb,var(--fg) 6%,var(--bg))}
 .voiceseg button{flex:1 1 0;min-height:40px;border:0;border-radius:0;background:transparent;font-size:13px;font-weight:700;color:var(--mut);transition:background-color 90ms ease-out,box-shadow 90ms ease-out,color 90ms ease-out,transform 90ms cubic-bezier(.23,1,.32,1)}
@@ -567,66 +493,6 @@ body.scope-on #campreview:not(.hidden-view){right:calc(320px + var(--safe-r))}
 @keyframes ph-pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.45);opacity:.55}}
 @keyframes ph-blink{0%,100%{opacity:.35}50%{opacity:1}}
 @media (prefers-reduced-motion:reduce){#livephase::before{animation:none!important}#livestop{transition:none}}
-
-/* ---------- 1.20.0 Scope reports: Replay on Broski and Compare two takes. Same dark teal as Interview Scope. ---------- */
-#reports{--sc-bg:#0e2a2c;--sc-bg2:#1d4a4c;--sc-mut:#8fb9b4;--sc-fg:#eef6f3;--sc-acc:#c8f06a;position:fixed;z-index:8;top:calc(62px + var(--safe-t));right:calc(10px + var(--safe-r));width:300px;max-height:calc(100svh - 62px - 228px - var(--safe-t) - var(--safe-b));overflow-y:auto;overscroll-behavior:contain;padding:10px 12px 12px;border-radius:18px;background:color-mix(in srgb,var(--sc-bg) 95%,transparent);color:var(--sc-fg);box-shadow:0 12px 40px rgba(0,0,0,.35);font-size:13px;line-height:1.35}
-#reports[hidden],#rpcue[hidden]{display:none}
-#reports::-webkit-scrollbar{width:0}
-#reports.in{animation:sc-in 200ms cubic-bezier(.23,1,.32,1)}
-.rp-tabs{display:flex;gap:6px;margin:10px 0 8px}
-.rp-tabs .sc-b{flex:1 1 0}
-.rp-pick{display:flex;gap:6px;align-items:center;margin-bottom:6px}
-.rp-pick select{flex:1 1 auto;min-width:0;min-height:36px;border:0;border-radius:10px;background:var(--sc-bg2);color:var(--sc-fg);font-size:13px;font-weight:700;padding:0 8px}
-.rp-up{display:inline-flex;align-items:center;cursor:pointer}
-.rp-ab{width:18px;font-size:15px;font-weight:700;color:var(--sc-acc)}
-.rp-err{margin:4px 0 8px;padding:8px 10px;border-radius:10px;background:#f2d36b;color:var(--sc-bg);font-size:13px;font-weight:700}
-.rp-now{display:grid;gap:2px;min-height:72px;margin:6px 0 8px}
-.rp-now .k{font-size:12px;color:var(--sc-mut)}
-.rp-now b{font-size:15px;color:var(--sc-acc)}
-.rp-now span:last-child{font-size:13px;color:var(--sc-fg)}
-#rp-tl{display:block;width:100%;height:auto;border-radius:10px;touch-action:none;cursor:pointer}
-#rp-scrub{width:100%;margin:8px 0 4px;accent-color:var(--sc-acc)}
-.rp-ctl{display:flex;align-items:center;gap:8px}
-.rp-ctl #rp-play{min-width:84px}
-#rp-time{font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--sc-mut);margin-right:auto}
-.rp-disc{margin:10px 0 0;font-size:12px;line-height:1.4;color:var(--sc-mut)}
-.rp-durs{display:flex;gap:14px;margin:6px 0;font-size:13px;font-weight:700}
-.rp-words{margin:6px 0 10px;padding:0;list-style:none;display:grid;gap:4px}
-.rp-words li{font-size:13px;color:var(--sc-mut)}
-.rp-words li[data-change="down"],.rp-words li[data-change="up"]{color:var(--sc-fg);font-weight:700}
-.rp-words li[data-change="down"]::before{content:"\2193  ";color:var(--sc-acc)}
-.rp-words li[data-change="up"]::before{content:"\2191  ";color:var(--sc-acc)}
-.rp-table{width:100%;border-collapse:collapse;font-size:12px}
-.rp-table th{text-align:left;color:var(--sc-mut);font-weight:700;padding:2px 4px}
-.rp-table td{padding:4px;background:color-mix(in srgb,var(--sc-bg2) 55%,transparent)}
-.rp-table td.num{font-variant-numeric:tabular-nums;white-space:nowrap}
-.rp-table td.chg{font-weight:700;color:var(--sc-mut)}
-.rp-table td.chg.up,.rp-table td.chg.down{color:var(--sc-acc)}
-.rp-empty{font-size:13px;color:var(--sc-mut)}
-.rp-final{margin-top:10px}
-.rp-final .k{font-size:12px;color:var(--sc-mut)}
-.rp-final strong{font-size:15px;color:var(--sc-acc)}
-#reports[data-playing="true"] #rp-play{box-shadow:inset 0 2px 6px rgba(0,0,0,.45)}
-#rpcue{position:fixed;z-index:9;left:50%;top:calc(70px + var(--safe-t));transform:translateX(-50%) translateY(-4px);padding:6px 12px;border-radius:10px;background:#0e2a2c;color:#c8f06a;font-size:13px;font-weight:700;opacity:0;transition:opacity 160ms cubic-bezier(.23,1,.32,1),transform 160ms cubic-bezier(.23,1,.32,1);pointer-events:none}
-#rpcue.on{opacity:1;transform:translateX(-50%) translateY(0)}
-body.reports-on #campreview:not(.hidden-view){right:calc(320px + var(--safe-r))}
-@media (min-width:641px){#reports .sc-head{flex-wrap:wrap}}
-@media (max-width:640px){
-  #reports{top:auto;left:0;right:0;bottom:0;width:auto;max-height:56svh;padding:10px 12px calc(10px + var(--safe-b));border-radius:18px 18px 0 0}
-  #reports .rp-now{min-height:60px}
-  #rp-now-d{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-  #reports .rp-disc{font-size:12px}
-  #rpcue{top:calc(64px + var(--safe-t))}
-  body.reports-on #railwrap,body.reports-on #joywrap,body.reports-on #actions,body.reports-on #wheel,body.reports-on #tray,body.reports-on #hint,body.reports-on #wheelstrip{display:none}
-}
-@media (prefers-reduced-motion:reduce){#reports.in{animation:none}#rpcue{transition:none}}
-
-/* 1.21.0 Interview Scope skill download: an anchor that looks and presses like the other panel buttons */
-.dlbtn{box-sizing:border-box;width:100%;text-align:center;text-decoration:none;font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 11px;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
-.dlbtn:hover{border-color:var(--mut)}
-.dlbtn:active{transform:translateY(1px) scale(.97);box-shadow:inset 0 2px 5px rgba(0,0,0,.28);background-color:color-mix(in srgb,var(--fg) 10%,var(--card))}
-.dlbtn:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.skillnote{margin:6px 0 0}
 
 /* 1.21.0: every credits area is one closed toggle. */
 .srcs{margin:8px 0;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:12px;color:var(--fg);text-align:left}
@@ -799,14 +665,14 @@ body.demo-on :is(#cleanbtn,#railtab){pointer-events:auto}
 @media (prefers-reduced-motion:reduce){:is(.iconbtn,#emotebtn,.em-btn,.act,#wheel .wi)::before{transition:none}}
 
 /* ============ 1.23.0 Clean view ============
-   The tab on the rail hides everything. One small glass pill stays: it shows what is running (Chat, Demo, Scope) and brings the controls back.
+   The tab on the rail hides everything. One small glass pill stays: it shows what is running (Chat, Demo) and brings the controls back.
    It can be dragged out of the way or minimised to a dot. Esc also restores. Everything keeps running underneath. */
 #cleanbtn{position:absolute;left:100%;top:50%;margin-top:32px;width:44px;height:48px;padding:0 0 0 0;display:grid;place-items:center;border:1px solid var(--lg-dark-line);border-left:0;border-radius:0 16px 16px 0;color:#f5f4f1;cursor:pointer;touch-action:manipulation;transition:transform 90ms cubic-bezier(.23,1,.32,1)}
 #cleanbtn svg{width:19px;height:19px;margin-left:-12px}
 #cleanbtn:active{transform:scale(.96)}
 #cleanbtn:focus-visible{outline:2px solid #fff;outline-offset:-3px}
 @media (max-width:640px){#cleanbtn{width:40px;height:44px;margin-top:30px}#cleanbtn svg{margin-left:-11px}}
-body.clean :is(#hud,#railwrap,#bgopts,#panel,#statecap,#em-caption,#demobar,#scope,#reports,#rpcue,#emote,#toast,#tooltip,#aboutfab){opacity:0!important;visibility:hidden!important;pointer-events:none!important;transition:opacity 180ms ease-out,visibility 0s linear 180ms}
+body.clean :is(#hud,#railwrap,#bgopts,#panel,#statecap,#em-caption,#demobar,#emote,#toast,#tooltip,#aboutfab){opacity:0!important;visibility:hidden!important;pointer-events:none!important;transition:opacity 180ms ease-out,visibility 0s linear 180ms}
 body.clean #campreview{opacity:0!important;pointer-events:none!important}
 body.clean{overflow:hidden}
 #cleanpill{position:fixed;z-index:70;left:50%;bottom:calc(14px + var(--safe-b));transform:translateX(-50%);display:flex;align-items:center;gap:2px;padding:4px;border-radius:999px;color:#fff;background-color:var(--lg-dark);background-image:var(--lg-sheen-dark);-webkit-backdrop-filter:var(--lg-bf-dark);backdrop-filter:var(--lg-bf-dark);border:1px solid var(--lg-dark-line);box-shadow:var(--lg-rim-dark),var(--lg-drop-dark);opacity:.62;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:opacity 160ms ease-out}
@@ -826,7 +692,7 @@ body.clean{overflow:hidden}
 #cleanpill[data-status="listening"] #cleandot{background:#7ee2a8;box-shadow:0 0 0 2px rgba(126,226,168,.3);animation:ph-pulse 1.2s ease-in-out infinite}
 #cleanpill[data-status="thinking"] #cleandot{background:#ffd27a;box-shadow:0 0 0 2px rgba(255,210,122,.3)}
 #cleanpill[data-status="speaking"] #cleandot{background:#9fd2ff;box-shadow:0 0 0 2px rgba(159,210,255,.3)}
-#cleanpill[data-status="demo"] #cleandot,#cleanpill[data-status="scope"] #cleandot{background:#c9a2ff;box-shadow:0 0 0 2px rgba(201,162,255,.3)}
+#cleanpill[data-status="demo"] #cleandot,#cleanpill[data-status="copy"] #cleandot{background:#c9a2ff;box-shadow:0 0 0 2px rgba(201,162,255,.3)}
 #cleanst{font-weight:700;color:#fff}
 #cleanst::after{content:"";display:inline-block;width:1px;height:12px;margin-left:8px;vertical-align:-2px;background:rgba(255,255,255,.3)}
 #cleanst:empty{display:none}
@@ -835,7 +701,7 @@ body.clean{overflow:hidden}
 #cleanpill.min #cleanmin,#cleanpill.min .cl-t,#cleanpill.min #cleanst{display:none}
 #cleanpill.min #cleanshow{width:34px;min-height:34px;padding:0;justify-content:center}
 #cleanpill.min{opacity:.5}
-@media (prefers-reduced-motion:reduce){#cleanpill,#cleanpill.in,#cleanpill.free.in{animation:none;transition:none}#cleanpill button{transition:none}#cleanpill #cleandot{animation:none!important}body.clean :is(#hud,#railwrap,#bgopts,#panel,#statecap,#em-caption,#demobar,#scope,#reports,#rpcue,#emote,#toast,#tooltip,#aboutfab){transition:none}#cleanbtn{transition:none}}
+@media (prefers-reduced-motion:reduce){#cleanpill,#cleanpill.in,#cleanpill.free.in{animation:none;transition:none}#cleanpill button{transition:none}#cleanpill #cleandot{animation:none!important}body.clean :is(#hud,#railwrap,#bgopts,#panel,#statecap,#em-caption,#demobar,#emote,#toast,#tooltip,#aboutfab){transition:none}#cleanbtn{transition:none}}
 
 /* 1.24.1: double click / double tap reset cue */
 #resetcue{position:fixed;left:50%;top:60px;z-index:62;padding:6px 12px;border-radius:10px;background:var(--fg);color:var(--bg);font-size:13px;font-weight:600;line-height:1.3;box-shadow:0 6px 20px rgba(0,0,0,.22);pointer-events:none;opacity:0;visibility:hidden;transform:translate(-50%,-4px) scale(.97);transition:opacity 160ms ease-out,transform 160ms cubic-bezier(.23,1,.32,1),visibility 0s linear 160ms}

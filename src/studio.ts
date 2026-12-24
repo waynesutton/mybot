@@ -16,7 +16,6 @@ const paths: Record<string, string> = {
   actbtn: "m12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5ZM19 2v4m-2-2h4",
   callbtn: "M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92Z",
   emotebtn: "M4 7V4h16v3m-8-3v16m-4 0h8",
-  scopebtn: "M3 8V4h5m8 0h5v4m0 8v4h-5m-8 0H3v-4m0-4h5l2-4 4 8 2-4h5",
   cambtn: "M3 8V4h5m8 0h5v4m0 8v4h-5m-8 0H3v-4m12-6a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM7 17q5-6 10 0",
   gear: "M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm9 0v16",
   morebtn: "M5 12h.2m6.7 0h.2m6.7 0h.2",
@@ -137,11 +136,6 @@ export function initStudio(scene: BroskiScene, editor: PersonDebug) {
   const minimize = byId("dockhide"), restore = byId("dockshow");
   const styles = byId("styles"), look = byId("lookbtn");
   const scroll = panel.querySelector<HTMLElement>(".panel-scroll")!;
-  // Leave guest tools out of embedded views and their keyboard navigation.
-  if (window.top !== window.self) {
-    byId("tab-agents").remove();
-    byId("pane-agents").remove();
-  }
   const tabs = [...panel.querySelectorAll<HTMLButtonElement>("#tabs button")];
   const person = byId("person"), gear = byId("gear");
   const tilt = byId("tiltbtn");
@@ -184,19 +178,14 @@ export function initStudio(scene: BroskiScene, editor: PersonDebug) {
     // Match tab order to the visible placement of the portrait editor button.
     (mobile.matches ? styleToggle : byId("portrait-library")).after(editPeople);
     // Move the live buttons so long presses, camera status and focus stay intact.
-    if (mobile.matches) more.append(gear,tilt,byId("scopebtn"),byId("cambtn"),...shortcuts);
+    if (mobile.matches) more.append(gear,tilt,byId("cambtn"),...shortcuts);
     else {
       byId("stage-tools").after(tilt);
-      byId("morebtn").before(byId("scopebtn"),byId("cambtn"),gear);
+      byId("morebtn").before(byId("cambtn"),gear);
     }
     settle(snap);
   }
-  function closeReports() {
-    // Paused replays still hold a pose until the report actually closes.
-    if (!byId("reports").hidden) byId("rp-close").click();
-  }
   function manualControl() {
-    closeReports();
     if (body.classList.contains("demo-on")) byId("demo-stop").click();
   }
   function panelState(on: boolean) {
@@ -431,14 +420,12 @@ export function initStudio(scene: BroskiScene, editor: PersonDebug) {
   });
   layout();
   const closeTools = () => {
-    closeReports();
     hidePop();
     if (open) panelState(false);
   };
-  for (const id of ["callbtn","emotebtn","cambtn","scopebtn","recordbtn","cleanbtn","pipbtn","demobtn","resetbtn","reportsopen","earbtn","livemic"]) {
+  for (const id of ["callbtn","emotebtn","cambtn","recordbtn","cleanbtn","pipbtn","demobtn","resetbtn","earbtn","livemic"]) {
     byId(id).addEventListener("click",closeTools,true);
   }
-  addEventListener("broski:reports-open", closeTools, true);
   byId("livemic").addEventListener("pointerdown",closeTools,true);
   byId("view").addEventListener("pointerdown", () => hidePop());
   addEventListener("keydown",e=>{
@@ -498,15 +485,14 @@ function initStatus(scene: BroskiScene) {
   const status = byId("status"), live = byId("livebar"), camera = byId("cambtn");
   function update() {
     const chat = document.body.classList.contains("chat-on");
-    const scope = document.body.classList.contains("scope-on");
     const copy = camera.getAttribute("aria-pressed") === "true";
-    const state = chat ? live.dataset.vstate || "listening" : scope ? "scope" : copy ? "copy" : scene.assist ?? "idle";
-    const label = ({"mic-off":"Mic off","hearing-you":"Hearing you","tap-to-resume":"Tap to resume","no-microphone":"No microphone","mic-blocked":"Mic blocked","connection-lost":"Connection lost","voice-limit":"Voice limit",scope:"Scope on",copy:"Copy face on","your-turn":"Your turn",error:"Error"} as Record<string,string>)[state] ?? state[0].toUpperCase()+state.slice(1);
+    const state = chat ? live.dataset.vstate || "listening" : copy ? "copy" : scene.assist ?? "idle";
+    const label = ({"mic-off":"Mic off","hearing-you":"Hearing you","tap-to-resume":"Tap to resume","no-microphone":"No microphone","mic-blocked":"Mic blocked","connection-lost":"Connection lost","voice-limit":"Voice limit",copy:"Copy face on","your-turn":"Your turn",error:"Error"} as Record<string,string>)[state] ?? state[0].toUpperCase()+state.slice(1);
     if (status.dataset.state === state) return;
     status.dataset.state = state;
     byId("statusword").textContent = label;
-    byId("statusnote").textContent = state === "scope" ? "Reading cues from your camera" : state === "copy" ? "Avatar mirrors your face" : "";
-    byId("statusicon").innerHTML = state === "scope" ? icon("scopebtn") : state === "copy" ? icon("cambtn") : paths[state] ? icon(state) : "";
+    byId("statusnote").textContent = state === "copy" ? "Avatar mirrors your face" : "";
+    byId("statusicon").innerHTML = state === "copy" ? icon("cambtn") : paths[state] ? icon(state) : "";
     if (state === "listening" && byId("livemic").dataset.ptt !== "live") status.append(byId("livemic").querySelector(".wave")!.cloneNode(true));
     else status.querySelector(".wave")?.remove();
   }
@@ -533,7 +519,7 @@ function frameStage(scene: BroskiScene) {
     scene.setSideInset(onLeft ? -inset : inset, matchMedia("(prefers-reduced-motion: reduce)").matches);
     if (body.matches(".typing,.emote-on")) { ownsFrame = false; return; }
     const sheetOpen = sheet() && body.classList.contains("panel-open");
-    const tray = ["looktray","tray","acttray","demobar","livebar","scope","reports"].map(byId).find(el=>!(sideTray && el === moodTray || sideAct && el === actions) && !el.hidden && el.offsetHeight && (sheet() || !["scope","reports"].includes(el.id)));
+    const tray = ["looktray","tray","acttray","demobar","livebar"].map(byId).find(el=>!(sideTray && el === moodTray || sideAct && el === actions) && !el.hidden && el.offsetHeight);
     // Measure the open space in canvas coordinates, independent of page scroll
     // and the scale animation used when a tray first opens.
     const bottom = sheetOpen ? stage.clientHeight - panel.offsetHeight + parseFloat(panel.style.getPropertyValue("--offset")) :
@@ -548,7 +534,7 @@ function frameStage(scene: BroskiScene) {
   addEventListener("resize",frame);
   matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change",frame);
   const resize = new ResizeObserver(frame);
-  for (const id of ["stage","topbar","dock","looktray","tray","acttray","demobar","livebar","scope","reports","panel"]) resize.observe(byId(id));
+  for (const id of ["stage","topbar","dock","looktray","tray","acttray","demobar","livebar","panel"]) resize.observe(byId(id));
   new MutationObserver(frame).observe(actions.querySelector(".baymax-actions")!,{attributes:true,attributeFilter:["hidden"]});
   // Track the handle between stops too. The transform is the only inline layout style.
   new MutationObserver(frame).observe(panel,{attributes:true,attributeFilter:["style","data-snap"]});

@@ -1,6 +1,5 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
-import { cue } from "./roomCue";
 
 export const face = v.union(v.literal("auto"), v.literal("feelings"), v.literal("alloy"), v.literal("person"),
   v.literal("visor"), v.literal("broski"), v.literal("clay"), v.literal("lumi"), v.literal("visi"), v.literal("sila"), v.literal("2x"), v.literal("aumi"));
@@ -10,8 +9,11 @@ export const personal = {
   facts: v.array(v.object({ id: v.string(), profile: v.string(), text: v.string(), updated: v.number() })),
 };
 
+// Legacy data stays valid until the expiry job clears it.
+const cues = ["calm", "nod", "shake", "curious", "think", "smile", "surprise", "skeptical", "wink", "sympathy"] as const;
+const cue = v.optional(v.union(...cues.map(value => v.literal(value))));
 const speaker = v.union(v.literal("mina"), v.literal("guest"));
-export const stage = {
+const stage = {
   replayId: v.optional(v.string()), id: v.string(), topic: v.string(), name: v.string(), face,
   mode: v.union(v.literal("house"), v.literal("external"), v.literal("demo")),
   expires: v.number(), turn: v.number(), speaker, paused: v.boolean(), pauseNotice: v.optional(v.string()), audience: v.number(),

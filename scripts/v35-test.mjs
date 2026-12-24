@@ -1,4 +1,4 @@
-// 1.22.3: one-at-a-time modes. Emote conflicts with Copy face, Listen and Scope (both directions); the rest combine.
+// 1.22.3: one-at-a-time modes. Emote conflicts with Copy face and Chat (both directions); the rest combine.
 // Desktop + iPhone 13 emulation, Chrome fake camera and mic, fake SpeechRecognition.  usage: node scripts/v35-test.mjs [base]
 import { chromium, devices } from "playwright-core";
 const base = process.argv[2] ?? "http://localhost:4310/";
@@ -16,7 +16,7 @@ const guard = () => {
 };
 const sleep = (p, ms) => p.waitForTimeout(ms);
 const MSG = (a, b) => a + " is off. Only one of " + a + " and " + b + " can run at a time.";
-const IDS = ["emotebtn", "cambtn", "earbtn", "scopebtn", "clonebtn"];
+const IDS = ["emotebtn", "cambtn", "earbtn", "clonebtn"];
 
 for (const vp of ["desktop", "iphone"]) {
   const mobile = vp === "iphone"; const tag = (s) => vp + ": " + s;
@@ -32,17 +32,14 @@ for (const vp of ["desktop", "iphone"]) {
     const pr = {}; for (const id of ids) pr[id] = document.getElementById(id).getAttribute("aria-pressed") === "true";
     const live = window.__streams.flatMap((s) => s.getTracks()).filter((t) => t.readyState === "live");
     const t = document.getElementById("toast");
-    return { pr, v: live.filter((t) => t.kind === "video").length, a: live.filter((t) => t.kind === "audio").length, sr: window.__sr.running, toast: t ? t.textContent : null, toastOn: !!t && t.classList.contains("on"), emote: !document.getElementById("emote").hidden, scope: window.broskiScope.phase(), cam: window.broskiLive.mimicState(), ear: window.broskiLive.earOn(), mouth: window.broski.mouthOn };
+    return { pr, v: live.filter((t) => t.kind === "video").length, a: live.filter((t) => t.kind === "audio").length, sr: window.__sr.running, toast: t ? t.textContent : null, toastOn: !!t && t.classList.contains("on"), emote: !document.getElementById("emote").hidden, cam: window.broskiLive.mimicState(), ear: window.broskiLive.earOn(), mouth: window.broski.mouthOn };
   }, IDS);
   const onSet = (s) => Object.entries(s.pr).filter(([, v]) => v).map(([k]) => k.replace("btn", "")).sort().join("+") || "none";
   const reset = async () => { // everything off between cases
-    await page.evaluate(() => { if (window.broskiScope.phase() === "on" || window.broskiScope.phase() === "starting") document.getElementById("sc-stop").click(); });
-    await sleep(page, 200);
-    await page.evaluate(() => { if (window.broskiScope.phase() === "summary") document.getElementById("sc-stop").click(); if (window.broskiLive.mimicState() !== "off") document.getElementById("cambtn").click(); if (window.broskiLive.earOn()) document.getElementById("earbtn").click(); if (!document.getElementById("emote").hidden) document.getElementById("em-close").click(); });
+    await page.evaluate(() => { if (window.broskiLive.mimicState() !== "off") document.getElementById("cambtn").click(); if (window.broskiLive.earOn()) document.getElementById("earbtn").click(); if (!document.getElementById("emote").hidden) document.getElementById("em-close").click(); });
     await sleep(page, 500); await waitFor(() => !document.getElementById("toast").classList.contains("on"), null, 4000);
   };
   const camOn = async () => { await tap("#cambtn"); await waitFor(() => window.broskiLive.mimicState() === "on", null, 30000); };
-  const scopeOn = async () => { await tap("#scopebtn"); await waitFor(() => window.broskiScope.phase() === "on", null, 45000); await sleep(page, 400); };
   await page.goto(base, { waitUntil: "networkidle" }); await sleep(page, 900);
   const eyesY = await page.evaluate(() => window.broski.headBox().y);
 
@@ -79,19 +76,6 @@ for (const vp of ["desktop", "iphone"]) {
   ok(tag("toast says: " + MSG("Type", "Chat")), s.toast === MSG("Type", "Chat"), s.toast);
   await reset();
 
-  await page.evaluate(() => window.broski.setMouth(false));
-  await scopeOn(); s = await st();
-  ok(tag("Scope on: Scope and Copy face (its mirror) pressed, 1 video + 1 audio stream, no toast"), onSet(s) === "cam+scope" && s.v === 1 && s.a === 1 && s.toast === "" && s.mouth, JSON.stringify({ on: onSet(s), v: s.v, a: s.a, toast: s.toast }));
-  await tap("#emotebtn"); await sleep(page, 700); s = await st();
-  ok(tag("Scope -> Emote: Scope, its mirror, camera and mic all stop; mouth restored; only Emote pressed"), onSet(s) === "emote" && s.scope === "off" && s.cam === "off" && s.v === 0 && s.a === 0 && !s.mouth && s.emote, JSON.stringify({ on: onSet(s), scope: s.scope, v: s.v, a: s.a, mouth: s.mouth }));
-  ok(tag("toast says: " + MSG("Scope", "Type") + " (Copy face is part of Scope, not named)"), s.toast === MSG("Scope", "Type"), s.toast);
-  ok(tag("the Scope panel is closed so it does not sit over Emote"), await page.evaluate(() => document.getElementById("scope").hidden));
-  await scopeOn(); s = await st();
-  ok(tag("Emote -> Scope: Emote exits, Scope runs with 1 video + 1 audio, only Scope and its mirror pressed"), onSet(s) === "cam+scope" && !s.emote && s.v === 1 && s.a === 1, JSON.stringify({ on: onSet(s), v: s.v, a: s.a }));
-  ok(tag("toast says: " + MSG("Type", "Scope")), s.toast === MSG("Type", "Scope"), s.toast);
-  await page.screenshot({ path: SH + "toast-scope-" + vp + ".png" });
-  await reset();
-
   // several at once
   await camOn(); await tap("#earbtn"); await sleep(page, 300);
   s = await st(); ok(tag("Copy face + Listen run together with no toast (designed to)"), onSet(s) === "cam+ear" && s.toast === "" && s.v === 1 && s.sr === 1, JSON.stringify({ on: onSet(s), toast: s.toast }));
@@ -101,13 +85,6 @@ for (const vp of ["desktop", "iphone"]) {
   await reset();
 
   // ---------- combinations that must still work ----------
-  await scopeOn(); await tap("#earbtn"); await sleep(page, 400); s = await st();
-  ok(tag("Scope + Listen together: no toast, both pressed, 1 recognizer, 1 video + 1 audio"), onSet(s) === "cam+ear+scope" && s.toast === "" && s.sr === 1 && s.v === 1 && s.a === 1 && s.scope === "on", JSON.stringify({ on: onSet(s), sr: s.sr, v: s.v, a: s.a, toast: s.toast }));
-  await reset();
-  await scopeOn(); await tap("#cambtn"); await sleep(page, 300); s = await st();
-  ok(tag("Copy face tapped during Scope turns only Copy face off, no toast, Scope keeps running"), onSet(s) === "scope" && s.scope === "on" && s.toast === "" && s.v === 1, JSON.stringify({ on: onSet(s), toast: s.toast }));
-  await reset();
-
   // clone stays with everything
   await tap("#clonebtn"); await sleep(page, 300); await tap("#cl-take");
   await waitFor(() => window.broskiClone.state().phase === "review" && !document.getElementById("cl-use").hidden && document.getElementById("cl-use").disabled === false, null, 45000);
@@ -117,21 +94,19 @@ for (const vp of ["desktop", "iphone"]) {
   ok(tag("Clone + Emote: clone stays on, no toast"), s.pr.clonebtn && s.emote && s.toast === "" && await page.evaluate(() => window.broskiClone.state().active), onSet(s));
   await tap("#cambtn"); await sleep(page, 700); s = await st();
   ok(tag("Clone + Copy face: only Emote is switched off; clone stays on"), s.pr.clonebtn && s.pr.cambtn && !s.pr.emotebtn && s.toast === MSG("Type", "Copy face") && await page.evaluate(() => window.broskiClone.state().active), onSet(s) + " / " + s.toast);
-  await tap("#scopebtn"); await waitFor(() => window.broskiScope.phase() === "on", null, 45000); await sleep(page, 500); s = await st();
-  ok(tag("Clone + Scope + Copy face run together, no toast, 1 video + 1 audio"), s.pr.clonebtn && s.pr.scopebtn && s.pr.cambtn && s.v === 1 && s.a === 1, JSON.stringify({ on: onSet(s), v: s.v, a: s.a }));
   await tap("#emotebtn"); await sleep(page, 700); s = await st();
-  ok(tag("Emote over Clone + Scope: Scope and its camera stop, clone stays, only Emote and Clone pressed"), onSet(s) === "clone+emote" && s.v === 0 && s.a === 0 && await page.evaluate(() => window.broskiClone.state().active), JSON.stringify({ on: onSet(s), v: s.v, a: s.a }));
+  ok(tag("Emote over Clone + Copy face: camera stops, clone stays, only Emote and Clone pressed"), onSet(s) === "clone+emote" && s.v === 0 && s.a === 0 && await page.evaluate(() => window.broskiClone.state().active), JSON.stringify({ on: onSet(s), v: s.v, a: s.a }));
   await reset();
 
   // ---------- pressed states are instant, tooltips say what they turn off ----------
-  const tr = await page.evaluate(() => ["emotebtn", "cambtn", "earbtn", "scopebtn"].map((id) => { const c = getComputedStyle(document.getElementById(id)); return [id, c.transitionProperty, c.transitionDuration]; }));
+  const tr = await page.evaluate(() => ["emotebtn", "cambtn", "earbtn"].map((id) => { const c = getComputedStyle(document.getElementById(id)); return [id, c.transitionProperty, c.transitionDuration]; }));
   ok(tag("pressed look is not animated (only the tap press scale transitions)"), tr.every(([, p]) => !/background|box-shadow|all|color/.test(p)), JSON.stringify(tr));
   if (!mobile) {
     const tips = {};
-    for (const id of ["emotebtn", "cambtn", "earbtn", "scopebtn", "clonebtn"]) { await page.mouse.move(5, 500); await sleep(page, 150); await page.hover("#" + id); await page.waitForFunction(() => !document.getElementById("tooltip").hidden, null, { timeout: 3000 }).catch(() => {}); tips[id] = await page.evaluate(() => document.getElementById("tooltip").textContent); }
+    for (const id of ["emotebtn", "cambtn", "earbtn", "clonebtn"]) { await page.mouse.move(5, 500); await sleep(page, 150); await page.hover("#" + id); await page.waitForFunction(() => !document.getElementById("tooltip").hidden, null, { timeout: 3000 }).catch(() => {}); tips[id] = await page.evaluate(() => document.getElementById("tooltip").textContent); }
     console.log("  tips: " + JSON.stringify(tips));
-    ok(tag("Emote tooltip: Turns off Copy face, Listen and Scope."), /Turns off Copy face, Chat and Scope\.$/.test(tips.emotebtn), tips.emotebtn);
-    ok(tag("Copy face, Listen and Scope tooltips each end with Turns off Emote."), ["cambtn", "earbtn", "scopebtn"].every((id) => /Turns off Type\.$/.test(tips[id])), JSON.stringify(tips));
+    ok(tag("Emote tooltip: Turns off Copy face and Chat."), /Turns off Copy face and Chat\.$/.test(tips.emotebtn), tips.emotebtn);
+    ok(tag("Copy face and Chat tooltips each end with Turns off Emote."), ["cambtn", "earbtn"].every((id) => /Turns off Type\.$/.test(tips[id])), JSON.stringify(tips));
     ok(tag("Clone tooltip has no Turns off line"), !/Turns off/.test(tips.clonebtn), tips.clonebtn);
     await page.mouse.move(5, 500);
   }

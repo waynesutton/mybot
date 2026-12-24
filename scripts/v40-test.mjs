@@ -43,7 +43,7 @@ for (const vp of ["desktop", "iphone"]) {
   // ---------- 1. the button, the layout, a full run ----------
   await session(vp, async ({ page, tap, tag, run, waitEl, reqs, clips }) => {
     const ids = await run(() => [...document.querySelectorAll("#topbtns button")].map((b) => b.id));
-    ok(tag("top bar order: Chat, Scope, Type, Copy face, Reset, Settings, Demo, About"), ids.join(",") === "earbtn,scopebtn,emotebtn,cambtn,resetbtn,gear,demobtn,info", ids.join(","));
+    ok(tag("top bar order: Chat, Type, Copy face, Reset, Settings, Demo, About"), ids.join(",") === "earbtn,emotebtn,cambtn,resetbtn,gear,demobtn,info", ids.join(","));
     const db = await run(() => { const b = document.getElementById("demobtn"); const r = b.getBoundingClientRect(); const vw = innerWidth; const all = [...document.querySelectorAll("#topbtns button")].map((x) => x.getBoundingClientRect()); const rows = new Set(all.map((x) => Math.round(x.top))); let overlap = false; for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) { const a = all[i], c = all[j]; if (a.left < c.right - 0.5 && c.left < a.right - 0.5 && a.top < c.bottom - 0.5 && c.top < a.bottom - 0.5) overlap = true; } return { label: b.getAttribute("aria-label"), word: b.querySelector(".tb-l").textContent, pressed: b.getAttribute("aria-pressed"), tip: b.dataset.tip, icon: !!b.querySelector("svg"), h: r.height, w: r.width, inside: all.every((x) => x.left >= 0 && x.right <= vw), rows: rows.size, overlap }; });
     ok(tag("Demo button: word, icon, aria-label, tooltip, 44 px high, not pressed"), db.label === "Demo" && db.word === "Demo" && db.icon && db.tip === "1" && db.h >= 44 && db.pressed === "false", JSON.stringify(db));
     ok(tag("top bar stays inside the screen, no overlaps, " + (vp === "iphone" ? "two tidy rows" : "one row")), db.inside && !db.overlap && db.rows === (vp === "iphone" ? 2 : 1), JSON.stringify({ inside: db.inside, overlap: db.overlap, rows: db.rows }));
@@ -148,13 +148,6 @@ for (const vp of ["desktop", "iphone"]) {
     await tap("#emotebtn"); await page.waitForTimeout(300);
     await run(() => { const b = document.getElementById("emotebtn"); if (b.getAttribute("aria-pressed") === "true") b.click(); });
     await tap("#demobtn"); await page.waitForTimeout(400);
-    // Type is off now; open it while Demo is on, then check Demo went
-    await tap("#scopebtn"); await page.waitForTimeout(500);
-    s = await run(() => ({ demo: window.broskiDemo.running(), scope: window.broskiScope.phase() }));
-    ok(tag("Scope while Demo runs: Demo stops"), !s.demo, JSON.stringify(s));
-    await run(() => { if (window.broskiScope.phase() === "on" || window.broskiScope.phase() === "starting") document.getElementById("sc-stop").click(); });
-    await page.waitForTimeout(400); await run(() => { if (window.broskiScope.phase() === "summary") document.getElementById("sc-stop").click(); });
-    await tap("#demobtn"); await page.waitForTimeout(300);
     await page.waitForTimeout(300);
     await tap("#gear"); await page.waitForTimeout(300);
     ok(tag("Settings while Demo runs: Demo stops"), !(await run(() => window.broskiDemo.running())));

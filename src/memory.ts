@@ -26,7 +26,6 @@ export function fillFaces(select: HTMLSelectElement) {
 
 export function initMemory(choose: (face: Exclude<Face, "auto">) => void) {
   if (window.top !== window.self) {
-    // Studio already removes the Agents pane in embedded views.
     document.getElementById("guest-tools")?.setAttribute("hidden", "");
     return;
   }
@@ -38,7 +37,7 @@ export function initMemory(choose: (face: Exclude<Face, "auto">) => void) {
       <p class="mem-note">Private to this browser profile. Anyone using it can see saved facts. Clearing site data loses access.</p>
       <div id="mem-start" hidden>
         <h3>Remember across looks</h3>
-        <p>Save only facts you choose. Avatar sends them to its chat model during Talk and Type. Rooms and web searches stay separate.</p>
+        <p>Save only facts you choose. Avatar sends them to its chat model during Talk and Type. Web searches stay separate.</p>
         <p>Guest data expires after 30 days of inactivity. Avoid private credentials.</p>
         <button id="mem-create" class="mem-primary">Start guest memory</button>
       </div>

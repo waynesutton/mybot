@@ -1,5 +1,5 @@
 // 1.23.0 Clean view (Wayne): a tab on the rail hides every control so the avatar fills the screen like a screensaver. One small glass pill stays and brings
-// everything back. The pill shows what is running (Chat phase, Demo, Scope), can be dragged out of the way or minimised to a dot, and Esc restores.
+// everything back. The pill shows what is running (Chat phase, Demo), can be dragged out of the way or minimised to a dot, and Esc restores.
 // Modes keep running underneath: only CSS hides the UI (body.clean), nothing is stopped. The state lives in sessionStorage, so it is remembered for the session only.
 import { toast } from "./modes";
 
@@ -33,8 +33,7 @@ export function initClean(): CleanDebug {
       const ph = document.getElementById("livebar")?.dataset.phase ?? "";
       return { text: ph === "listening" ? "Listening" : ph === "thinking" ? "Thinking" : ph === "speaking" ? "Speaking" : "Chat", kind: ph || "chat" };
     }
-    if (b.classList.contains("scope-on")) return { text: "Scope", kind: "scope" };
-    if ($("cambtn").getAttribute("aria-pressed") === "true") return { text: "Copy face", kind: "scope" };
+    if ($("cambtn").getAttribute("aria-pressed") === "true") return { text: "Copy face", kind: "copy" };
     return { text: "", kind: "" };
   }
   function paintStatus(): void {

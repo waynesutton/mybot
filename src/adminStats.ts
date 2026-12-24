@@ -25,7 +25,7 @@ export const metrics: Metric[] = [
   { title: "Spoken characters", value: d => d.characters, cap: "outputSite", line: true },
   { title: "Gemini cents reserved", value: d => d.milliUsd / 10, cap: "searchCents", line: true },
   { title: "Firecrawl credits reserved", value: d => d.credits, cap: "credits", line: true },
-  { title: "App page loads", value: d => d.views, note: "App and Agent Rooms loads, including repeats." + noData },
+  { title: "App page loads", value: d => d.views, note: "App loads, including repeats." + noData },
   ...callMetrics,
 ];
 const metric = () => byId("metric") as HTMLSelectElement;

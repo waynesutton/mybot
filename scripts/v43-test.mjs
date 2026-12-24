@@ -94,7 +94,7 @@ for (const vp of ["desktop", "iphone"]) {
     const hn = await hold("#resetbtn"); ok(tag("pressed: a nav button looks pressed in"), hn.before !== hn.during && /rgba\(18, 14, 30/.test(hn.during), hn.during.slice(0, 50) + " tf=" + hn.tf + " same=" + (hn.before === hn.during));
   }
   // selected states stay obvious
-  const idleBg = await css(page, "#scopebtn", "background-color");
+  const idleBg = await css(page, "#cambtn", "background-color");
   await tap("#earbtn"); await page.waitForTimeout(500);
   const onBg = await css(page, "#earbtn", "background-color"); const onC = await css(page, "#earbtn", "color");
   const cl = (s) => s.match(/[\d.]+/g).map(Number);
