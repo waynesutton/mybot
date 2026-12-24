@@ -37,9 +37,13 @@ export async function checkExpressions() {
     b.setTracking(null); b.setVoiceLevel(null); b.holdLook(null); b.setEyesClosed(false);
     return frame(4);
   }
-  await reset();
-  const calm = await reset();
-  const noise = diff(calm, await reset());
+  // The camera eases by drawn frame, so a busy machine needs longer. A face that never rests still fails.
+  let calm = await reset(), noise = Infinity;
+  for(const end=performance.now()+12000; noise>=100 && performance.now()<end;) {
+    await wait(250);
+    const next = await reset();
+    noise = diff(calm, next); calm = next;
+  }
   results.push(["calm", noise<100, noise]);
   // Copy face supplies the same lip gap to the generic and calibrated paths.
   // A fast closure should reach the rendered jaw on the next frame.
@@ -157,11 +161,18 @@ export async function checkVoice() {
     check("no recognition opens text",vis("sayin") && live.earOn());
     check("chat uses regular local type",["sayin","liveyou","livetext"].every(id=>{
       const style=getComputedStyle(document.getElementById(id));
-      return style.fontFamily.startsWith("Arial") && style.fontWeight==="400" && parseFloat(style.fontSize)>=16;
+      // Notices are smaller than replies. The text box stays at 16 px, or iPhone zooms in on it.
+      const least=id==="livetext" && livebar.dataset.kind==="info" ? 14 : 16;
+      return style.fontFamily.startsWith("Arial") && style.fontWeight==="400" && parseFloat(style.fontSize)>=least;
     }));
     submit("how does sound travel");
     await answer();
     check("text without recognition",live.source()==="ai" && vis("sayin") && !window.speech);
+    audioStatus=502;
+    submit("what makes thunder");
+    await answer();
+    check("device voice answers when an admin allows it",live.voice.state().last==="device" && window.deviceSpoken===live.lastReply(),[live.voice.state().last,window.deviceSpoken]);
+    audioStatus=200;
     click("sayclose");
     check("exit text-only chat",!live.earOn() && !vis("sayin") && !issues.length && !errors.length);
     clearInterval(noOverlap);
@@ -280,7 +291,8 @@ export async function checkVoice() {
 
   audioStatus=502;
   await hold("tell me about rain");
-  check("failed voice uses device",live.voice.state().last==="device" && window.deviceSpoken===live.lastReply());
+  check("failed voice shows a caption and stays silent",!window.deviceSpoken && live.voice.state().last!=="device" &&
+    livetext.textContent.trim()===live.lastReply(),[window.deviceSpoken,livetext.textContent]);
   audioStatus=200;chatStatus=502;
   await hold("tell me about clouds");
   check("transient chat error uses local reply",live.source()==="local" && live.voice.state().last==="eleven",[live.source(),live.voice.state()]);

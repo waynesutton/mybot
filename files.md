@@ -175,7 +175,7 @@
 - `people-motion-test.mjs` checks speech shapes, voiced word breaks, silence and lip closure along with jaw, eye, neck and shoulder movement.
 - `people-speech-test.mjs` checks a stalled playback clock, interruption and rendered mouth movements across three speaking styles.
 - `controls-regression.mjs` checks voice turns, lost focus and overlapping inputs with simulated speech.
-- `v61-test.mjs` checks the responsive inspector, compact pickers, About, dock, camera handoffs, Scope, Type, Visi, rendering and the fallback mic shortcut.
+- `v61-test.mjs` checks the responsive inspector, compact pickers, Docs links, dock, camera handoffs, Scope, Type, Visi, rendering and the fallback mic shortcut.
 - `v62-test.mjs` checks the listening nod, live conversation, the saved Space shortcut, repeated selections, all nine styles and interruptible previews.
 - `v63-test.mjs` checks Lumi, the Gloss finishes and style order on desktop and an emulated iPhone 13. Set `OLD` to an earlier build to compare the other styles.
 - `parts-test.mjs` checks Parts, blending and returning to Final on each style.

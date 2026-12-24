@@ -64,6 +64,7 @@ function fixtures() {
   };
   window.vis = id => !!el(id)?.offsetWidth && !el(id).closest("[inert]") && getComputedStyle(el(id)).visibility!=="hidden";
   window.css = id => getComputedStyle(el(id));
+  window.listsAll = (found,wanted) => new Set(found).size===found.length && wanted.every(x=>found.includes(x));
   window.key = (key,type="keydown") => document.body.dispatchEvent(new KeyboardEvent(type,{key,code:key===" "?"Space":key,bubbles:true,cancelable:true}));
   window.dragSheet = distance => {
     const y=box("handle").top+10;
@@ -76,8 +77,12 @@ function fixtures() {
     el("livemic").dispatchEvent(new PointerEvent("pointer"+type,{pointerId:73, pointerType:"touch",bubbles:true,cancelable:true,clientX:r.x+r.width/2,clientY:r.y+(away?-160:22)}));
   };
 }
-const sent=[];
-const server=createServer(async (req,res)=>{
+// Adding a mood, action or portrait is fine. Losing one of these, or listing one twice, is a break.
+const MOODS="calm warm listening curious thinking unsure delighted startled angry cry deflated stern furious scream skeptical afraid bashful flirty smitten softSmile smirk amazed indignant".split(" ");
+const ACTIONS="smile nod angry winkRight blink doubleBlink tilt shake lookAround surprised think squint listen leanIn".split(" ");
+const PORTRAITS="Robin Mei Mina Darius Zuri Vera Romy Imani Nia Amara Zola Sylvie Nola June Theo Kofi Miles Leon Ezra Andre Malik Iris Tess Noa Simone Dev Mara Jade Ellis Sam Hana".split(" ");
+// Each size gets its own server, tab and sent messages, so both can run at once.
+const serve=sent=>createServer(async (req,res)=>{
   try {
     const url = new URL(req.url,base);
     if(url.origin!==base.origin) return res.writeHead(400).end();
@@ -90,6 +95,8 @@ const server=createServer(async (req,res)=>{
       await sleep(1800);
       return res.writeHead(200,{"content-type":"application/json"}).end(JSON.stringify({reply:"I can hear you.",feeling:"warm"}));
     }
+    // An admin can let the browser's own voice answer when ElevenLabs fails.
+    if(url.pathname==="/api/voice") return res.writeHead(200,{"content-type":"application/json"}).end(JSON.stringify({device:/devicevoice/.test(req.headers.referer)}));
     if(url.pathname==="/api/tts"){
       const wav=Buffer.alloc(8044);
       wav.write("RIFF");wav.writeUInt32LE(8036,4);wav.write("WAVEfmt ",8);wav.writeUInt32LE(16,16);
@@ -102,11 +109,12 @@ const server=createServer(async (req,res)=>{
     res.writeHead(source.status,{"content-type":source.headers.get("content-type")||"application/octet-stream"}).end(Buffer.from(await source.arrayBuffer()));
   } catch(e){res.writeHead(500).end(String(e));}
 });
-await new Promise(r=>server.listen(0,"127.0.0.1",r));
 const bear=async(...args)=>(await run("browserbear",[...args,"--profile","agent"],{timeout:30000})).stdout.trim();
 let passed=0,failed=0;
 async function suite(phone){
   const tag=phone?"iphone":"desktop";
+  const sent=[], server=serve(sent);
+  await new Promise(r=>server.listen(0,"127.0.0.1",r));
   const id=await bear("open","http://127.0.0.1:"+server.address().port+"/suite","--id");
   const outer=expr=>bear("eval",id,expr);
   const js=expr=>outer("app.contentWindow.eval("+JSON.stringify(expr)+")");
@@ -162,7 +170,7 @@ async function suite(phone){
     if(!group || group==="avatars") await regression(checkExpressions,"?style=person");
     if(!group || group==="voice"){
       await regression(checkVoice,"?style=person&voice"+(phone?"&taptalk":""));
-      await regression(checkVoice,"?style=person&nospeech");
+      await regression(checkVoice,"?style=person&nospeech&devicevoice");
       await check("text-only browsers leave the shortcut unavailable",
         "el('talkspace').disabled && key(' ') && !broskiLive.earOn() && !livemic.hasAttribute('aria-keyshortcuts')");
       if(phone){
@@ -174,8 +182,9 @@ async function suite(phone){
         await check("cancel cannot activate mic","!window.speech && broskiLive.recStats().made===0");
         await act("ptr('down')",450);
         await check("no request before touch activation","!window.speech && broskiLive.recStats().made===0");
-        await check("start inside release","(ptr('up'),window.speech && livemic.dataset.ptt==='latched')");
-        await act("click('livemic');say('Can you hear me now');speech.stop()",1400);
+        // Phones send the click straight after the release. Sent later, it counts as a second tap.
+        await check("start inside release","(ptr('up'),click('livemic'),window.speech && livemic.dataset.ptt==='latched')");
+        await act("say('Can you hear me now');speech.stop()",1400);
         await check("no duplicate request or automatic send","broskiLive.recStats().made===1 && !window.speech && livemic.dataset.ptt==='latched'");
         const n=sent.length;
         await act("ptr('down');ptr('up');click('livemic')",400);
@@ -245,7 +254,7 @@ async function suite(phone){
     await check("choosing a style folds the grid","!vis('styles') && el('style-name').textContent==='Feelings' && document.activeElement===el('style-toggle')");
     await act("key('Escape')");
     await click("wheelbtn");
-    await check("emotes","vis('tray') && wheelstrip.children.length===19 && !tray.querySelector('[data-gesture]') && !/\\p{Extended_Pictographic}/u.test(tray.textContent)");
+    await check("emotes","vis('tray') && listsAll([...wheelstrip.children].map(b=>b.dataset.feeling),"+JSON.stringify(MOODS)+") && [...wheelstrip.children].every(b=>b.offsetWidth && b.textContent.trim()) && !tray.querySelector('[data-gesture]') && !/\\p{Extended_Pictographic}/u.test(tray.textContent)");
     await shot(phone?"m9-emote":"d2-emote");
     await click("dockhide");
     await check("hide closes tray","!vis('tray') && !vis('dock') && canTap(dockshow) && vis('statusword')");
@@ -257,8 +266,9 @@ async function suite(phone){
     if(!phone)await shot("d3-act");
     for(const group of ["quickacts","panelacts"]){
       if(group==="panelacts")await click("tab-act");
-      await act(`played.length=0;[...el('${group}').children].filter(b=>!b.hidden).forEach(b=>b.click())`,80);
-      await check(group,"new Set(played).size===13");
+      await act(`played.length=0;window.offered=[...el('${group}').children].filter(b=>b.offsetWidth);offered.forEach(b=>b.click())`,80);
+      await check(group,`played.join()===offered.map(b=>b.dataset.gesture).join() && listsAll(played,${JSON.stringify(ACTIONS)})`);
+      await check(group+" leaves People and Lumi actions out",`el('${group}').querySelectorAll('.people-act,.lumi-act').length===5 && !offered.some(b=>b.matches('.people-act,.lumi-act'))`);
       await act("if(broski.isAsleep())original('sleep');key('Escape')");
       if(group==="quickacts"){
         if(phone){
@@ -330,9 +340,11 @@ async function suite(phone){
         await check("People",await until("window.__personReal?.ready && vis('personedit') && !vis('person') && broskiPerson.link().includes('#p=')"));
         await check("featured portraits and moods",`(()=>{
           const visible=id=>[...el(id).children].filter(b=>!b.hidden).map(b=>b.textContent).join();
-          return visible('portrait-grid')==='Mei,Mina,Darius,Zuri,Vera' &&
-            ['portrait-grid','portraits'].every(id=>el(id).children.length===21 &&
-              [...el(id).children].every(b=>!['Inez','Cora'].includes(b.textContent))) &&
+          const names=id=>[...el(id).children].map(b=>b.textContent.trim());
+          return visible('portrait-grid')==='Robin,Mei,Mina,Darius,Zuri' &&
+            ['portrait-grid','portraits'].every(id=>listsAll(names(id),${JSON.stringify(PORTRAITS)}) &&
+              !names(id).some(name=>['Inez','Cora'].includes(name))) &&
+            names('portrait-grid').sort().join()===names('portraits').sort().join() &&
             visible('feelbtns')==='Calm,Warm,Curious,Delighted,Thinking,Startled,Angry,Bashful';
         })()`);
         await check("folded lists retain an outside choice",`[
@@ -371,7 +383,11 @@ async function suite(phone){
       });
     })()`);
     await click("mood-toggle");
-    await check("colours","[...swatches.children].every(b=>{b.click();return b.getAttribute('aria-pressed')==='true'})&&pickers.children.length===9");
+    const pressSwatches="[...swatches.children].filter(b=>b.offsetWidth).filter(b=>{b.click();return b.getAttribute('aria-pressed')==='true'}).length";
+    await check("colours","swatches.children.length===5 && "+pressSwatches+"===4 && pickers.children.length===9");
+    await act("document.querySelector('#styles [data-style=broski]').click()");
+    await check("Gloss adds the dotted colour",pressSwatches+"===5");
+    await act("document.querySelector('#styles [data-style=feelings]').click()");
     await act("broski.setFeeling('calm');swatches.firstElementChild.click();click('tab-settings');click('camprevtoggle');click('cleanbtn')");
     await check("Clean","document.body.classList.contains('clean') && !vis('dock')");
     await act("broskiClean.set(false)");
@@ -485,8 +501,9 @@ async function suite(phone){
     await check("hold","css('livemic').backgroundColor==='rgb(24, 25, 29)' && css('livemic').boxShadow.includes('inset') && livemic.dataset.release==='true'");
     await act("say('Tell me something about the ocean')",120);
     await shot(phone?"m7-hold":"d7-chat");
+    await js("window.states=[];new MutationObserver(()=>states.push(livebar.dataset.vstate)).observe(livebar,{attributeFilter:['data-vstate']});void 0");
     await act("ptr('up')",500);
-    await check("release",await until("livebar.dataset.vstate==='thinking'"));
+    await check("release",await until("states.includes('thinking')"));
     if(phone)await shot("m8-thinking");
     const n=sent.length;
     await check("send",sent.at(-1)==="Tell me something about the ocean");
@@ -554,41 +571,52 @@ async function suite(phone){
       await check("narrow phone pad and restore","box('joywrap').right<box('dockshow').left && box('dockshow').right<=innerWidth && canTap(dockshow)");
       await click("dockshow");await act("key('Escape')");
     }
-    await menu("gear");await click("tab-settings");
-    await act("window.scroller=document.querySelector('.panel-scroll');scroller.scrollTop=70;window.scrollBefore=scroller.scrollTop;click('edit-guide')");
-    await check("About opens over Edit",`el('about').open && document.querySelectorAll('.ab-nav a').length===6 &&
-      document.querySelector('.ab-picker select').options.length===6 && !!document.querySelector('.ab-picker').offsetWidth===${phone}`);
-    if(phone) await act(`document.querySelector('.ab-picker select').selectedIndex=3;
-      document.querySelector('.ab-picker select').dispatchEvent(new Event('change'));`);
-    else await act("document.querySelector('.ab-nav a[href=\"#share\"]').click()");
-    await check("phone selector and desktop guide agree",await until(`
-      document.querySelector('.ab-nav [aria-current]').hash==='#share' &&
-      document.querySelector('.ab-picker select').value==='#share' && Math.abs(box('share').top-box('about-body').top)<2`));
-    await click("about-close");
-    await check("guide preserves Edit","document.activeElement===el('edit-guide') && vis('pane-settings') && scroller.scrollTop===scrollBefore");
-    await click("info");
-    await check("Settings About","el('about').open && document.querySelector('.ab-body').scrollTop===0");
-    await click("about-close");await click("panelclose");
-    if(phone) { await click("morebtn");await act("el('moremenu').lastElementChild.click()"); }
-    else await click("aboutfab");
-    await check("About from stage", "el('about').open && !vis('panel')");
-    await click("about-close");
     await check("errors","!errors.length && view.getContext('webgl2').getError()===0");
     console.log(tag,await js("errors.slice(0,4)"));
-    for (const path of ["share","costs"]) {
-      await outer(`app.src='/?article=${path}#${path}'`);
-      await check("direct link to "+path,await until(`location.hash==='#${path}' && window.el && el('about').open &&
-        ('${path}'!=='costs'||el('costs').open) && Math.abs(box('${path}').top-box('about-body').top)<2`));
+    // Docs are separate pages. Each button leaves the app, and Back returns to the address it came from.
+    const app="window.broskiLive && window.el && document.fonts.status==='loaded'";
+    const from=await js("location.href");
+    for(const [place,open] of [
+      ["Edit",async()=>{await menu("gear");await click("edit-guide",0);}],
+      ["Settings",async()=>{await menu("gear");await click("tab-settings");await click("info",0);}],
+      ["the stage",async()=>{
+        if(phone)await click("morebtn");
+        await js("window.docsButton="+(phone?"[...moremenu.children].find(b=>b.textContent.trim()==='Docs')":"aboutfab")+";void 0");
+        await check("Docs button","canTap(docsButton)");
+        await act("docsButton.click()",0);
+      }],
+    ]){
+      await open();
+      await check("Docs open from "+place,await until("location.pathname==='/docs.html' && document.readyState==='complete' && document.querySelector('article h1')"));
+      await check("Docs came from "+place,`document.querySelector('#back').href===${JSON.stringify(from)}`);
+      if(place==="Edit"){
+        await check("Docs list six pages",`document.querySelectorAll('.side .links a').length===6 && document.querySelector('.menu').open===${!phone} &&
+          document.querySelector('.side [aria-current=page]').pathname==='/docs.html' && document.documentElement.scrollWidth<=innerWidth`);
+        await check("every Docs page loads",await js(`(async()=>(await Promise.all([...document.querySelectorAll('.side .links a')].map(async a=>{
+          const page=new DOMParser().parseFromString(await (await fetch(a.href)).text(),'text/html');
+          return !!page.querySelector('article h1') && page.querySelector('.side [aria-current=page]')?.getAttribute('href')===a.getAttribute('href');
+        }))).every(Boolean))()`)==="true");
+      }
+      await js("document.querySelector('#back').click();void 0");
+      if(!await until(app)) throw Error("The app did not return from Docs");
+      await sleep(500);
+    }
+    // Links to the old About window still reach the right page and section.
+    for (const [hash,page] of [["share","/docs/share.html"],["costs","/docs/share.html"],["credits","/docs/credits.html"]]) {
+      await outer(`app.src='/?article=${hash}#${hash}'`);
+      await check("old link to "+hash,await until(`location.pathname==='${page}' && document.readyState==='complete' && document.querySelector('article h1') &&
+        ('${hash}'!=='costs' || location.hash==='#costs' && document.getElementById('costs')?.open && document.getElementById('costs').getBoundingClientRect().top<innerHeight)`));
     }
     await js("localStorage.setItem('broski-style','clay')");
     await outer("app.src='/?returning=1'");
     await check("saved choice",await until("window.broski?.styleId==='clay'"));
     await outer("app.src='/?style=person'");
     await check("link overrides saved choice",await until("window.broski?.styleId==='person' && window.__personReal?.ready"));
-  }finally{await bear("close",id);}
+  }finally{await bear("close",id);server.close();}
 }
 function livemicReady(s){return /ready|busy/.test(s);}
-try {
-  for(const mode of process.argv[3] && process.argv[3]!=="both"?[process.argv[3]]:["desktop","iphone"])await suite(mode==="iphone");
-}finally{server.close();console.log({passed,failed,out});}
+const modes=process.argv[3] && process.argv[3]!=="both"?[process.argv[3]]:["desktop","iphone"];
+// Count a crash as a failure, so one stale step can't hide the other size.
+await Promise.all(modes.map(mode=>suite(mode==="iphone").catch(e=>{failed++;console.error("FAIL",mode,"stopped early:",e.message);})));
+console.log({passed,failed,out});
 if(failed)process.exitCode=1;
