@@ -1,6 +1,7 @@
 import type { BroskiScene } from "./engine";
 import type { PersonDebug } from "./person-ui";
 import { initTilt } from "./tilt";
+import { openRing, preloadRing } from "./ring";
 
 const byId = (id: string) => document.getElementById(id)!;
 const mobile = matchMedia("(max-width: 899px)");
@@ -251,7 +252,11 @@ export function initStudio(scene: BroskiScene, editor: PersonDebug) {
     body.dataset.pop = id;
     const box = byId(id), trigger = byId(pops[id]);
     // Share the editor's style radios, including the current selection and shortcuts.
-    if (id === "looktray") box.prepend(styles);
+    if (id === "looktray") {
+      cards.after(styles);
+      // The cards would cover your friend, and the Duo preview would cover the cards.
+      cards.disabled = body.classList.contains("call-on") || body.classList.contains("duo-preview");
+    }
     box.hidden = false;
     pressed(trigger,true);
     if (id === "tray" || id === "acttray") box.scrollTop = 0;
@@ -266,6 +271,13 @@ export function initStudio(scene: BroskiScene, editor: PersonDebug) {
       else show(id);
     });
   }
+  const cards = byId("lookcards") as HTMLButtonElement;
+  cards.onpointerdown = () => { if (!cards.disabled) preloadRing(); };
+  cards.onclick = () => {
+    hidePop();
+    if (open) panelState(false);
+    openRing(picked => { if (!picked) look.focus({ preventScroll: true }); }, true);
+  };
   look.addEventListener("click", e => {
     if (pop === "looktray" && !e.detail) styles.querySelector<HTMLElement>('[tabindex="0"]')?.focus({preventScroll:true});
   });

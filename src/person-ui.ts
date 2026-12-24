@@ -149,7 +149,7 @@ const SMILE = new Set<PKey>(["smileWidth", "smileCurve"]);
 const TEETH = new Set<PKey>(["enamel", "teethSize", "teethShape", "teethEven", "teethLength", "teethGap", "gums", "lowerTeeth"]);
 const K_CUR = P.currentPersonKey, K_SLOTS = "broski-person-slots";
 const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-export interface PersonDebug { get(): PersonParams; set(p: Partial<PersonParams>): void; link(): string; open(): void; close(): void; isOpen(): boolean; slots(): (string | null)[]; tab(id: string): void; wear(name: string, changes?: Partial<PersonParams>): void }
+export interface PersonDebug { get(): PersonParams; set(p: Partial<PersonParams>): void; link(): string; open(): void; close(): void; isOpen(): boolean; slots(): (string | null)[]; tab(id: string): void; wear(name: string, changes?: Partial<PersonParams>): void; wears(name: string, changes?: Partial<PersonParams>): boolean; edited(): boolean }
 
 export function initPerson(scene: BroskiScene): PersonDebug {
   const ls = { get: (k: string): string | null => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k: string, v: string): void => { try { localStorage.setItem(k, v); } catch { /* storage blocked */ } } };
@@ -210,8 +210,10 @@ export function initPerson(scene: BroskiScene): PersonDebug {
     gallery.append(button);
     return { name, button, tile, preset };
   });
+  const portrait = (name: string, changes?: Partial<PersonParams>) => P.clampPerson({ ...P.defaultPerson(), ...P.portraits[name], ...changes });
+  const same = (look: PersonParams) => P.P_KEYS.every(key => look[key] === cur[key]);
   function wear(next: PersonParams) {
-    if (P.P_KEYS.every(key => next[key] === cur[key])) return;
+    if (same(next)) return;
     undo = { ...cur };
     apply(next, null, false);
     $<HTMLButtonElement>('[data-act="undo"]').hidden = false;
@@ -709,7 +711,9 @@ export function initPerson(scene: BroskiScene): PersonDebug {
   const dbg: PersonDebug = {
     get: () => ({ ...cur }), set: (p) => { apply({ ...cur, ...p } as PersonParams, null, false); if (!el.hidden) syncAll(); }, link,
     open, close, isOpen: () => !el.hidden, slots, tab: selectTab,
-    wear: (name, changes) => wear(P.clampPerson({ ...P.defaultPerson(), ...P.portraits[name], ...changes })),
+    wear: (name, changes) => wear(portrait(name, changes)),
+    wears: (name, changes) => same(portrait(name, changes)),
+    edited: () => !Object.keys(P.portraits).some(name => same(portrait(name))),
   };
   (window as unknown as { broskiPerson: PersonDebug }).broskiPerson = dbg;
   return dbg;

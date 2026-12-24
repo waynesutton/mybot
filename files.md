@@ -1,5 +1,5 @@
 # files.md
-- [Homepage ring](prds/homepage-ring.md) covers the bot cards after the film in `src/ring.ts`. `scripts/ring-cards.mjs` renders the pictures in `public/ring` and `scripts/ring-test.mjs` checks the ring at five screen sizes.
+- [Homepage ring](prds/homepage-ring.md) covers the bot cards after the film and in Pick → Cards, in `src/ring.ts`. `scripts/ring-cards.mjs` renders the pictures in `public/ring` and `scripts/ring-test.mjs` checks the ring at five screen sizes.
 - [Breathing in Act](prds/breathing.md) covers the Light, Mid and Heavy breathing model in `src/breath.ts`, engine layering in `src/engine.ts`, chest/shoulder/nostril deformation in `src/person-real-shaders.ts` and `src/person-real.ts`, and the Act controls in `src/main.ts` and `src/studio.css`. Checks live in `scripts/breath-test.mjs`.
 - [Quiff, earrings and Romy](prds/people-quiff-and-earrings.md) covers the swept-up cut in `src/person-hair.ts` and `src/person-real.ts`, and the earrings in `src/person-earrings.ts`. `scripts/people-quiff-test.mjs` checks both.
 - [Voices](prds/voices.md) covers the list in `shared/voices.ts`, portrait matching in `src/voice-match.ts` and the picker in `src/voice-picker.ts`. `convex/http.ts` accepts only listed voices. Checks live in `scripts/voice-match-test.mjs` and `scripts/voice-picker-test.mjs`.

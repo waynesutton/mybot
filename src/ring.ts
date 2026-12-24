@@ -16,7 +16,7 @@ interface Card {
 }
 
 // The two People sit opposite each other, never side by side.
-const CARDS: Card[] = [
+export const CARDS: Card[] = [
   { id: "robin", style: "person", name: "People", color: "#f3cdbd", portrait: "Robin" },
   { id: "broski", style: "broski", name: "Gloss", color: "#2b1745" },
   { id: "visi", style: "visi", name: "Visi", color: "#05060f" },
@@ -41,6 +41,8 @@ interface Hooks {
   /** Put this bot on stage and remember it. */
   choose(card: Card): void;
   edit(keyboard: boolean): void;
+  /** True if this card shows exactly what is on stage. */
+  worn(card: Card): boolean;
   /** Resolves once the new bot can be drawn. */
   ready(style: StyleId): Promise<void>;
   /** Load the shared People renderer early, since the ring opens on People. */
@@ -75,8 +77,9 @@ export function preloadRing(): void {
   (view ??= build()).load();
 }
 
-export function openRing(closed: (picked: boolean) => void): void {
-  const start = () => (view ??= build()).open(closed);
+/** `browse` reopens the cards on the bot you have on, without the opening turn. */
+export function openRing(closed: (picked: boolean) => void, browse = false): void {
+  const start = () => (view ??= build()).open(closed, browse);
   // Without a film this runs before the dock and editor exist.
   if (hooks) start();
   else waiting = start;
@@ -113,7 +116,8 @@ function build() {
 
   // ---- Images: every front first, then the turning heads from the nearest card out.
   // Each angle is decoded once and kept ready. Leaving it to <img> decodes a sheet again whenever its card returns.
-  let fronts: Promise<unknown> | undefined, over = false;
+  // Leaving frees them all and starts a new load number, so a late picture from the last visit is dropped.
+  let fronts: Promise<unknown> | undefined, visit = 0;
   const fetchImage = async (file: string, priority: "auto" | "low") => {
     const response = await fetch("/ring/" + file + ".webp" + VERSION, { priority } as RequestInit);
     if (!response.ok) throw new Error("Could not load " + file);
@@ -126,48 +130,54 @@ function build() {
     c.ink.clearRect(0, 0, WIDE, TALL);
     c.ink.drawImage(picture, 0, 0, WIDE, TALL);
   };
-  async function loadFront(i: number) {
-    const c = cards[i];
-    try { c.frames[FRONT] = await fetchImage(CARDS[i].id, "auto"); } catch { return; }   // The card keeps its color and name.
-    if (over) return release();
-    paint(c, FRONT);
+  async function loadFront(i: number, id: number) {
+    let picture: ImageBitmap;
+    try { picture = await fetchImage(CARDS[i].id, "auto"); } catch { return; }   // The card keeps its color and name.
+    if (id !== visit) return picture.close();
+    cards[i].frames[FRONT] = picture;
+    paint(cards[i], FRONT);
   }
-  async function loadTurns(i: number) {
+  async function loadTurns(i: number, id: number) {
     let sheet: ImageBitmap;
     try { sheet = await fetchImage(CARDS[i].id + "-turn", "low"); } catch { return; }
     // A phone never rests on a turned head, so smaller frames save memory there.
     const small = matchMedia("(pointer: coarse)").matches;
     for (const [frame, [x, y, half]] of Object.entries(SHEET)) {
       const w = half ? WIDE / 2 : WIDE, h = half ? TALL / 2 : TALL, k = small && !half ? 2 : 1;
-      if (over) break;
-      cards[i].frames[Number(frame)] = await createImageBitmap(sheet, x * w, y * h, w, h, { resizeWidth: w / k, resizeHeight: h / k, resizeQuality: "medium" });
+      if (id !== visit) break;
+      const picture = await createImageBitmap(sheet, x * w, y * h, w, h, { resizeWidth: w / k, resizeHeight: h / k, resizeQuality: "medium" });
+      if (id === visit) cards[i].frames[Number(frame)] = picture;
+      else picture.close();
     }
     sheet.close();
-    if (over) release();
-    else if (active && !raf) draw();
+    if (id === visit && active && !raf) draw();
   }
   function load(): Promise<unknown> {
     if (fronts) return fronts;
-    fronts = Promise.all(CARDS.map((_, i) => loadFront(i)));
+    const id = visit;
+    for (const c of cards) if (!c.art.width) { c.art.width = WIDE; c.art.height = TALL; }
+    fronts = Promise.all(CARDS.map((_, i) => loadFront(i, id)));
     const lite = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
     if (!still.matches && !lite) void fronts.then(async () => {
-      const order = CARDS.map((_, i) => i).filter(i => !CARDS[i].still).sort((a, b) => Math.abs(gap(a, 0)) - Math.abs(gap(b, 0)));
+      const order = CARDS.map((_, i) => i).filter(i => !CARDS[i].still).sort((a, b) => Math.abs(gap(a, pos)) - Math.abs(gap(b, pos)));
       const next = async (): Promise<void> => {
         const i = order.shift();
-        if (i === undefined || over) return;
-        await loadTurns(i);
+        if (i === undefined || id !== visit) return;
+        await loadTurns(i, id);
         return next();
       };
       await Promise.all([next(), next(), next()]);
     });
     return fronts;
   }
-  /** The ring opens once per visit. Give back its pictures when it leaves. */
+  /** Give back the pictures when the ring leaves. Opening it again fetches them from the browser's cache. */
   function release() {
-    over = true;
+    visit++;
+    fronts = undefined;
     for (const c of cards) {
       for (const frame of c.frames) frame?.close();
       c.frames.length = 0;
+      c.frame = -1;
       c.art.width = c.art.height = 0;
     }
   }
@@ -274,18 +284,20 @@ function build() {
   const step = (n: number) => go((raf ? goal : Math.round(pos)) + n);
   const perCard = () => width * .8;
 
-  /** People first, then once around past everyone else. Any input takes over. */
-  function parade() {
+  /** Deal out the cards, then go once around past everyone else. Browsing again only deals. Any input takes over. */
+  function parade(browse: boolean) {
     stop();
-    pos = goal = vel = 0;
+    vel = 0;
     if (still.matches) return finish();
-    const start = performance.now(), hold = 260, deal = 520, turn = 2600;
+    const start = performance.now(), hold = browse ? 60 : 260, deal = 520, turn = 2600;
     spread = 0;
     draw();
     const tick = (now: number) => {
       const t = now - start, x = Math.max(0, Math.min(1, (t - hold - deal - 160) / turn));
       spread = 1 - Math.pow(1 - Math.max(0, Math.min(1, (t - hold) / deal)), 3);
-      pos = N * (x < .5 ? 4 * x * x * x : 1 - Math.pow(2 - 2 * x, 3) / 2);
+      if (browse) {
+        if (spread === 1) return finish();
+      } else pos = N * (x < .5 ? 4 * x * x * x : 1 - Math.pow(2 - 2 * x, 3) / 2);
       if (x >= 1) { goal = 0; return finish(); }
       draw();
       raf = requestAnimationFrame(tick);
@@ -438,7 +450,7 @@ function build() {
   const sizes = new ResizeObserver(() => { if (active) layout(); });
   addEventListener("resize", () => { if (active) layout(); });
 
-  function open(done: (picked: boolean) => void) {
+  function open(done: (picked: boolean) => void, browse: boolean) {
     if (active) return;
     closed = done;
     active = true;
@@ -447,14 +459,15 @@ function build() {
     root.classList.remove("leaving", "keys");
     document.body.classList.add("ring-on");
     hooks!.cover(true);
-    pos = goal = vel = gaze = 0;
+    vel = gaze = 0;
+    pos = goal = browse ? Math.max(0, CARDS.findIndex(hooks!.worn)) : 0;
     spread = still.matches ? 1 : 0;
     layout();
     for (const el of [dock, tray]) sizes.observe(el);
     track.focus({ preventScroll: true });
     // Start on time even if a slow connection still owes us a few cards.
     const wait = new Promise(r => setTimeout(r, 1200));
-    void Promise.race([load(), wait]).then(() => { if (active && !raf && !drag && spread === 0) parade(); });
+    void Promise.race([load(), wait]).then(() => { if (active && !raf && !drag && spread === 0) parade(browse); });
   }
   return { load, open };
 }

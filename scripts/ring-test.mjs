@@ -158,6 +158,47 @@ async function suite(w, h) {
   await visit("/?intro=1", { keep: true }); await skip(); key("Escape");
   ok("Escape closes a replayed ring without the arrow", await until(() => $("#ring").hidden) && $("#pick-hint").hidden);
 
+  // ---- Cards in Pick opens the ring again on the bot that is on stage.
+  const cards2 = async () => { $("#lookbtn").click(); await wait(250); $("#lookcards").click(); await until(() => doc.body.classList.contains("ring-on")); };
+  const wearing = () => JSON.stringify(win.broskiPerson.get());
+  await visit("/?style=clay");
+  $("#lookbtn").click(); await wait(400);
+  const picks = [...doc.querySelectorAll("#looktray button")].filter(b => b.offsetWidth), last = box($("#lookedit")), trayBox = box($("#looktray"));
+  ok("Cards is first in Pick and every bot follows", picks[0].id === "lookcards" && picks.length === 11 && picks.at(-1).id === "lookedit", picks.map(b => b.id || b.dataset.style));
+  ok("Pick has two even rows on phones and one above", new Set(picks.map(b => Math.round(box(b).top))).size === (w <= 710 ? 2 : 1), picks.map(b => Math.round(box(b).top)));
+  ok("Pick labels fit", picks.every(b => box(b).width >= 44 && box(b).height >= 44 && b.scrollWidth <= b.clientWidth + 1), picks.map(b => [b.textContent, Math.round(box(b).width), b.scrollWidth]));
+  ok("Pick stays on screen above the dock", trayBox.left >= 0 && trayBox.right <= w && trayBox.top >= 0 && trayBox.bottom <= box($("#dock")).top && last.right <= trayBox.right, [trayBox.left, trayBox.right, trayBox.top]);
+  $("#lookbtn").click();
+  await cards2(); const first = [name()]; await rested(); first.push(name());
+  ok("Cards opens on the bot you have on, with no tour", first.join() === "Clay,Clay" && $("#looktray").hidden && !$("#intro").open && win.broski.covered, first);
+  ok("reopened cards are drawn", await until(() => files() === 19 && drawn(), 9000), [files(), drawn()]);
+  key("ArrowRight"); await rested(); key("Escape");
+  ok("closing keeps your bot and returns to Pick", await until(() => $("#ring").hidden) && win.broski.styleId === "clay" && doc.activeElement.id === "lookbtn" && $("#pick-hint").hidden && !win.broski.covered, [win.broski.styleId, doc.activeElement?.id]);
+  await until(() => $(".ring-card canvas").width === 0);
+  await cards2(); await rested(); ok("opens a second time, drawn", name() === "Clay" && await until(drawn, 9000), name());
+  key("ArrowRight"); key("ArrowRight"); await rested(); key("Enter");
+  ok("a pick from the second visit lands in Edit", await until(() => win.broski.styleId === "feelings" && !$("#panel").inert && $("#ring").hidden), win.broski.styleId);
+  $("#panelclose").click(); await until(() => $(".ring-card canvas").width === 0);
+  for (let i = 0; i < 4; i++) { await cards2(); await wait(40); key("Escape"); await wait(i % 2 ? 320 : 20); }
+  await cards2(); await rested(); ok("quick open and close still ends with cards", name() === "Feelings" && await until(drawn, 9000) && !$("#ring").hidden, name());
+  key("Escape"); await until(() => $("#ring").hidden);
+
+  await visit("/?style=person"); await until(() => win.broski.realActive(), 9000);
+  win.broskiPerson.wear("Andre", { shirt: 2 }); await cards2(); await rested();
+  ok("Andre opens on his own card", card() === 5, card());
+  key("Home"); await rested(); key("Enter"); await until(() => $("#ring").hidden, 9000);
+  const robin = wearing(); ok("Robin replaces a stock portrait", win.broskiPerson.wears("Robin"));
+  win.broskiPerson.set({ hairColor: 9, noseSize: 77, jaw: 12 }); const own = wearing();
+  await cards2(); await rested(); const at = card(); key("Enter"); await until(() => $("#ring").hidden, 9000);
+  ok("your edited look survives the People card", own !== robin && at === 0 && wearing() === own, [at, own === robin]);
+  await cards2(); await rested(); key("ArrowRight"); await rested(); key("Enter"); await until(() => win.broski.styleId === "broski" && $("#ring").hidden, 9000);
+  await cards2(); await rested(); key("Home"); await rested(); key("Enter"); await until(() => win.broski.styleId === "person" && $("#ring").hidden, 9000);
+  ok("it also survives a trip to another bot", wearing() === own);
+  doc.body.classList.add("call-on"); $("#panelclose").click(); $("#lookbtn").click(); await wait(100); $("#lookcards").click(); await wait(100);
+  ok("Cards rests during a call", $("#lookcards").disabled && !doc.body.classList.contains("ring-on")); doc.body.classList.remove("call-on");
+  $("#lookbtn").click(); doc.body.classList.add("duo-preview"); $("#lookbtn").click(); await wait(100);
+  ok("Cards rests under the Duo preview", $("#lookcards").disabled); doc.body.classList.remove("duo-preview");
+
   await visit("/", { reduce: true }); await skip(); await wait(300);
   const calm = card() === 0; key("ArrowRight"); ok("reduced motion skips the opening and jumps", calm && name() === "Gloss", [card(), name()]);
 

@@ -15,6 +15,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - Talk and Call mode no longer hold Delighted as a waiting face (Talk starts in calm and relaxes delighted replies to warm once speech ends; Call clears Delighted while waiting and stops live camera smiles from saving into your resting look). People Delighted now uses a softer candid smile with clear lower-lid smiling eyes and smoother cheeks. See [People lips, teeth and smiles](prds/people-lips-and-teeth.md#sixth-pass).
 
 ### Added
+- Pick has **Cards**, which opens the homepage ring again on the bot you have on, without the film. An edited People look is safe when you pick the People card. See [Homepage ring](prds/homepage-ring.md#open-the-cards-again).
 - Moods has **Amazed** and **Indignant**. People can also puff out their cheeks: pick **Puff cheeks** in Act or say “puff out your cheeks” in Talk. See [New expressions](prds/people-expressions.md).
 - People can pucker. Pick **Pucker** in Act or say “pucker up” or “duck face” in Talk. The lips gather and push forward, the brows lift and your mood comes back. See [Pucker](prds/people-pucker.md).
 - After the homepage film, every bot appears as a card in a ring you can spin. Swipe, scroll, drag or use the arrow keys, then tap a card or press Enter to edit that bot. See [Homepage ring](prds/homepage-ring.md).

@@ -218,8 +218,9 @@ body.fit-page:not(.typing) {
 
 /* Keep the full hit area. Frame only the portrait that's on stage. */
 #hud #looktray {
-  display:grid; grid-template-columns:repeat(9,minmax(0,1fr)) 88px;gap:0;
-  width:min(792px,100% - 20px - var(--safe-l) - var(--safe-r)); padding:8px;
+  /* --picks counts Cards and every bot, so a new bot widens the row. */
+  display:grid; grid-template-columns:repeat(var(--picks,10),minmax(0,1fr)) 88px;gap:0;
+  width:min(var(--picks,10) * 77px + 104px,100% - 20px - var(--safe-l) - var(--safe-r)); padding:8px;
 }
 #hud #looktray #styles {display:contents}
 #hud #looktray button {
@@ -231,17 +232,19 @@ body.fit-page:not(.typing) {
 #hud #looktray .on:not(:focus-visible) .swatch {outline:2px solid var(--ink);outline-offset:2px}
 #hud #looktray #lookedit {font-weight:700}
 #hud #lookedit svg {box-sizing:content-box;width:24px;height:24px;padding:8px}
+#hud #looktray #lookcards {font-weight:700}
+#hud #looktray #lookcards:disabled {opacity:.35; cursor:default}
+#hud #lookcards svg {box-sizing:border-box;width:40px;height:40px;padding:8px;border-radius:12px;background:var(--ink);color:#fff}
 @media (hover:hover) and (pointer:fine) {
-  #hud #looktray button:not(.on):hover {background:var(--fill)}
+  #hud #looktray button:not(.on,:disabled):hover {background:var(--fill)}
 }
 @media (max-width:710px) {
-  #hud #looktray {grid-template-columns:repeat(5,minmax(0,1fr));width:min(410px,100% - 20px);row-gap:8px}
+  #hud #looktray {grid-template-columns:repeat(6,minmax(0,1fr));width:min(410px,100% - 20px);row-gap:8px}
   #hud #looktray button {font-size:12px;min-height:68px}
   #hud #looktray .swatch {width:36px;height:36px}
   #hud #lookedit svg {padding:6px}
-}
-@media (max-width:355px) {
-  #hud #looktray #lookedit.people svg {padding:0}
+  #hud #looktray #lookedit {grid-column:-3/-1}
+  #hud #lookcards svg {width:36px;height:36px;padding:7px}
 }
 
 /* Edit keeps the header and tabs fixed. All controls share one scroller. */

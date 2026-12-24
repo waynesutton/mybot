@@ -1,7 +1,7 @@
 import "./pageView";
 import { initMemory } from "./memory";
 import { initIntro } from "./intro";
-import { initRing, ringStyle } from "./ring";
+import { CARDS, initRing, ringStyle } from "./ring";
 import { compactPicker } from "./inspector";
 import { initStudio } from "./studio";
 import { initClips } from "./clips";
@@ -141,6 +141,7 @@ for (const s of RAIL) {
   b.addEventListener("click", () => chooseStyle(s.id));
   $("styles").appendChild(b); styleBtns.set(s.id, b);
 }
+$("looktray").style.setProperty("--picks", String(railOrder.length + 1));
 function takeFaceControl(): void {
   scopeDbg.cancelAutoMirror();
   if (document.body.classList.contains("emote-on")) $("em-close").click();
@@ -852,12 +853,16 @@ const duo = initDuo(scene, live.hub, {
   },
   sync: syncControls,
 });
+// A stock portrait can be picked again. Any other look is the visitor's own work.
+const ownLook = () => personEditor.edited() && !CARDS.some(card => card.portrait && personEditor.wears(card.portrait, card.changes));
 initRing({
   cover: on => { scene.covered = on; },
   choose: ({ style, portrait, changes }) => {
     chooseStyle(style);
-    if (portrait) personEditor.wear(portrait, changes);
+    // The first People card stands for your own look once you have edited one.
+    if (portrait && !(portrait === "Robin" && ownLook())) personEditor.wear(portrait, changes);
   },
+  worn: ({ style, portrait, changes }) => style === scene.styleId && (!portrait || portrait === "Robin" && ownLook() || personEditor.wears(portrait, changes)),
   edit: keyboard => studio.pickLook({ detail: keyboard ? 0 : 1 }),
   ready: async style => {
     const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
