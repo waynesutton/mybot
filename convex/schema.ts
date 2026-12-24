@@ -74,6 +74,8 @@ export default defineSchema({
     answer: v.optional(v.string()),
     hostIce: v.array(v.string()),
     guestIce: v.array(v.string()),
+    // Goes up each time the host rebuilds the connection. The answer and candidates belong to this attempt.
+    gen: v.optional(v.number()),
     ended: v.boolean(),
   })
     .index("by_roomId", ["roomId"])

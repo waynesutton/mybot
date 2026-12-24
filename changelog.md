@@ -5,6 +5,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 ## [Unreleased]
 
 ### Added
+- Calls can use a Cloudflare relay when a network blocks a direct connection. They also reconnect after a dropped or changed network, keep the phone screen awake and accept a mic turned on mid-call. See [Call relay and reconnecting](prds/call-relay.md).
 - People has 11 natural lip shades for brown and Black skin, in Mouth → Natural lip shade. Facial hair is redrawn with fine, curling strands, a patch under the lower lip and new Curl and Fullness sliders. See [Natural shades and beards](prds/people-natural-shades-and-beards.md).
 - Duo view has new touch controls. Pinch to size the avatar, use two fingers to move it or tap Place to drag it with guides for the middle and the fold. Auto fits any avatar to the screen. A bar on the stage has Start head tracking, Place and Auto. Choose Glow, Dots, Lines or Off for the stage, or Drift to move the view without a camera. See [Duo settings](prds/duo-settings.md).
 - Duo view works with the iPhone Duo closed, flat, a quarter open, half-folded or held sideways like a book. In the book pose the avatar has one page and the controls and Call buttons move to the other. Links carry left and right placement in `duoX`.

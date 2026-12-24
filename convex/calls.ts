@@ -4,7 +4,7 @@ import { internalMutation, internalQuery } from "./_generated/server";
 
 // Ephemeral WebRTC room signaling for Avatar calls.
 // Rooms hold only SDP/ICE handshake data and the current serialized avatar look.
-// Live voice audio and face pose travel directly peer-to-peer over WebRTC.
+// Live voice audio and face pose travel peer-to-peer over WebRTC, through a TURN relay when a network blocks the direct route.
 export const CALL_LIMITS = {
   createWindowMs: 10 * 60 * 1000,
   maxSdpChars: 24_000,
@@ -125,6 +125,8 @@ export const joinRoom = internalMutation({
         peerId: room.hostId,
         secret: room.hostSecret,
         role: "host" as const,
+        expiresAt: room.expiresAt,
+        gen: room.gen ?? 0,
         peerJoined: !!room.guestId,
         peerLook: room.guestLook ?? null,
         offer: null,
@@ -143,6 +145,8 @@ export const joinRoom = internalMutation({
         peerId: room.guestId,
         secret: room.guestSecret,
         role: "guest" as const,
+        expiresAt: room.expiresAt,
+        gen: room.gen ?? 0,
         peerJoined: true,
         peerLook: room.hostLook ?? null,
         offer: room.offer ?? null,
@@ -170,6 +174,8 @@ export const joinRoom = internalMutation({
       peerId: guestId,
       secret: guestSecret,
       role: "guest" as const,
+      expiresAt: room.expiresAt,
+      gen: room.gen ?? 0,
       peerJoined: true,
       peerLook: room.hostLook ?? null,
       offer: room.offer ?? null,
@@ -190,6 +196,7 @@ export const postSignal = internalMutation({
     ice: v.optional(v.array(v.string())),
     look: v.optional(v.string()),
     ended: v.optional(v.boolean()),
+    gen: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
     const room = await ctx.db
@@ -211,6 +218,7 @@ export const postSignal = internalMutation({
       hostLook: string;
       guestLook: string;
       ended: boolean;
+      gen: number;
     }> = { updatedAt: args.now };
 
     if (args.ended) patch.ended = true;
@@ -219,21 +227,33 @@ export const postSignal = internalMutation({
       if (isHost) patch.hostLook = safe;
       else patch.guestLook = safe;
     }
-    if (args.offer && isHost) {
+    // A new offer starts a fresh attempt, so the last attempt's answer and candidates must go.
+    const current = room.gen ?? 0;
+    const restart = isHost && !!args.offer && args.gen !== undefined && args.gen > current;
+    const gen = restart ? args.gen! : current;
+    // Pages loaded before gen existed send none. Treat them as current.
+    const fresh = args.gen === undefined || args.gen === gen;
+    if (args.offer && isHost && fresh) {
       patch.offer = args.offer.slice(0, CALL_LIMITS.maxSdpChars);
+      if (restart) {
+        patch.gen = gen;
+        patch.answer = undefined;
+        patch.hostIce = [];
+        patch.guestIce = [];
+      }
     }
-    if (args.answer && isGuest) {
+    if (args.answer && isGuest && fresh) {
       patch.answer = args.answer.slice(0, CALL_LIMITS.maxSdpChars);
     }
-    if (args.ice && args.ice.length) {
-      const current = isHost ? room.hostIce : room.guestIce;
-      const roomLeft = Math.max(0, CALL_LIMITS.maxIceCount - current.length);
+    if (args.ice && args.ice.length && fresh) {
+      const held = restart ? [] : isHost ? room.hostIce : room.guestIce;
+      const roomLeft = Math.max(0, CALL_LIMITS.maxIceCount - held.length);
       if (roomLeft > 0) {
         const added = args.ice
           .slice(0, roomLeft)
           .map((c) => c.slice(0, CALL_LIMITS.maxIceChars));
-        if (isHost) patch.hostIce = [...current, ...added];
-        else patch.guestIce = [...current, ...added];
+        if (isHost) patch.hostIce = [...held, ...added];
+        else patch.guestIce = [...held, ...added];
       }
     }
 
@@ -267,6 +287,7 @@ export const pollRoom = internalQuery({
     return {
       ok: true as const,
       ended: room.ended,
+      gen: room.gen ?? 0,
       peerJoined: isHost ? !!room.guestId : true,
       offer: isGuest ? (room.offer ?? null) : null,
       answer: isHost ? (room.answer ?? null) : null,

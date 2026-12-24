@@ -40,6 +40,7 @@ export interface CallDebug {
     peerMuted: boolean;
     faceOn: boolean;
     peerConnected: boolean;
+    attempt: number;
     peerLook: string | null;
     myLook: string;
     transport: "convex" | "local" | null;
@@ -63,7 +64,7 @@ type Role = "host" | "guest";
 
 type DataMsg =
   | { t: "look"; v: string }
-  | { t: "pose"; k: number[]; f?: number[]; m?: Record<string, number> }
+  | { t: "pose"; n?: number; k: number[]; f?: number[]; m?: Record<string, number> }
   | { t: "gesture"; g: GestureId }
   | { t: "mood"; m: FeelingId | null }
   | { t: "mode"; duo: boolean }
@@ -72,9 +73,10 @@ type DataMsg =
 interface SignalTransport {
   kind: "convex" | "local";
   create(look: string): Promise<{ ok: true; roomId: string; peerId: string; secret: string; role: Role; iceServers?: RTCIceServer[] } | { ok: false; error: string }>;
-  join(roomId: string, look: string): Promise<{ ok: true; roomId: string; peerId: string; secret: string; role: Role; peerLook: string | null; offer: string | null; peerIce: string[]; iceServers?: RTCIceServer[] } | { ok: false; error: string }>;
-  signal(payload: { roomId: string; peerId: string; secret: string; offer?: string; answer?: string; ice?: string[]; look?: string; ended?: boolean }): Promise<boolean>;
-  poll(roomId: string, peerId: string, secret: string, afterIce: number): Promise<{ ok: true; ended: boolean; peerJoined: boolean; offer: string | null; answer: string | null; peerLook: string | null; ice: string[]; nextIce: number } | { ok: false; error: string }>;
+  // gen counts connection attempts. Offers, answers and candidates from an older attempt are ignored.
+  join(roomId: string, look: string): Promise<{ ok: true; roomId: string; peerId: string; secret: string; role: Role; peerLook: string | null; offer: string | null; peerIce: string[]; gen: number; iceServers?: RTCIceServer[] } | { ok: false; error: string }>;
+  signal(payload: { roomId: string; peerId: string; secret: string; gen?: number; offer?: string; answer?: string; ice?: string[]; look?: string; ended?: boolean }): Promise<boolean>;
+  poll(roomId: string, peerId: string, secret: string, afterIce: number): Promise<{ ok: true; ended: boolean; peerJoined: boolean; offer: string | null; answer: string | null; peerLook: string | null; ice: string[]; nextIce: number; gen: number } | { ok: false; error: string }>;
   close(): void;
 }
 
@@ -82,6 +84,10 @@ const ICE_SERVERS: RTCIceServer[] = [
   { urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302", "stun:stun.cloudflare.com:3478"] },
 ];
 const USER = "call";
+// How long a drop may heal by itself, then how long each new attempt gets.
+const HEAL_MS = 4000, TRY_MS = 12000, SLOW_TRY_MS = 30000;
+// A waiting phone changes networks and sleeps, so an old offer often points nowhere.
+const STALE_OFFER_MS = 120000;
 const ROOM_RE = /^[a-z0-9-]{4,24}$/i;
 const ROUND = (n: number): number => Math.round(n * 1000) / 1000;
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
@@ -117,14 +123,22 @@ function sampleFromResult(res: FLResult, w: number, h: number): { sample: Camera
 // Same-origin Convex HTTP signaling (/api/call/*).
 function convexTransport(): SignalTransport {
   async function post<T>(path: string, body: Record<string, unknown>): Promise<{ status: number; data: T | null }> {
-    const res = await fetch("/api/call/" + path, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(body),
-    });
-    let data: T | null = null;
-    try { data = (await res.json()) as T; } catch { /* non-json */ }
-    return { status: res.status, data };
+    const ctl = new AbortController();
+    const timer = window.setTimeout(() => ctl.abort(), 10000);
+    try {
+      const res = await fetch("/api/call/" + path, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+        signal: ctl.signal,
+        // Hanging up often closes the page too.
+        keepalive: body.ended === true,
+      });
+      let data: T | null = null;
+      try { data = (await res.json()) as T; } catch { /* non-json */ }
+      return { status: res.status, data };
+    } catch { return { status: 0, data: null }; } // Offline or timed out.
+    finally { clearTimeout(timer); }
   }
   return {
     kind: "convex",
@@ -136,9 +150,9 @@ function convexTransport(): SignalTransport {
       return { ok: false, error: data?.error ?? "http_" + status };
     },
     async join(roomId, look) {
-      const { status, data } = await post<{ ok: boolean; roomId?: string; peerId?: string; secret?: string; role?: Role; peerLook?: string | null; offer?: string | null; peerIce?: string[]; iceServers?: RTCIceServer[]; error?: string }>("join", { roomId, look });
+      const { status, data } = await post<{ ok: boolean; roomId?: string; peerId?: string; secret?: string; role?: Role; peerLook?: string | null; offer?: string | null; peerIce?: string[]; gen?: number; iceServers?: RTCIceServer[]; error?: string }>("join", { roomId, look });
       if (status === 200 && data?.ok && data.roomId && data.peerId && data.secret) {
-        return { ok: true, roomId: data.roomId, peerId: data.peerId, secret: data.secret, role: data.role ?? "guest", peerLook: data.peerLook ?? null, offer: data.offer ?? null, peerIce: data.peerIce ?? [], iceServers: Array.isArray(data.iceServers) && data.iceServers.length ? data.iceServers : undefined };
+        return { ok: true, roomId: data.roomId, peerId: data.peerId, secret: data.secret, role: data.role ?? "guest", peerLook: data.peerLook ?? null, offer: data.offer ?? null, peerIce: data.peerIce ?? [], gen: data.gen ?? 0, iceServers: Array.isArray(data.iceServers) && data.iceServers.length ? data.iceServers : undefined };
       }
       return { ok: false, error: data?.error ?? "http_" + status };
     },
@@ -147,9 +161,9 @@ function convexTransport(): SignalTransport {
       return status === 200;
     },
     async poll(roomId, peerId, secret, afterIce) {
-      const { status, data } = await post<{ ok: boolean; ended?: boolean; peerJoined?: boolean; offer?: string | null; answer?: string | null; peerLook?: string | null; ice?: string[]; nextIce?: number; error?: string }>("poll", { roomId, peerId, secret, afterIce });
+      const { status, data } = await post<{ ok: boolean; ended?: boolean; peerJoined?: boolean; offer?: string | null; answer?: string | null; peerLook?: string | null; ice?: string[]; nextIce?: number; gen?: number; error?: string }>("poll", { roomId, peerId, secret, afterIce });
       if (status === 200 && data?.ok) {
-        return { ok: true, ended: !!data.ended, peerJoined: !!data.peerJoined, offer: data.offer ?? null, answer: data.answer ?? null, peerLook: data.peerLook ?? null, ice: data.ice ?? [], nextIce: data.nextIce ?? afterIce };
+        return { ok: true, ended: !!data.ended, peerJoined: !!data.peerJoined, offer: data.offer ?? null, answer: data.answer ?? null, peerLook: data.peerLook ?? null, ice: data.ice ?? [], nextIce: data.nextIce ?? afterIce, gen: data.gen ?? 0 };
       }
       return { ok: false, error: data?.error ?? "http_" + status };
     },
@@ -160,7 +174,7 @@ function convexTransport(): SignalTransport {
 // Local same-browser fallback via BroadcastChannel when running Vite without a Convex backend (or for ?call=local-...).
 function localTransport(): SignalTransport {
   let ch: BroadcastChannel | null = null;
-  let state = { ended: false, peerJoined: false, offer: null as string | null, answer: null as string | null, peerLook: null as string | null, ice: [] as string[] };
+  let state = { ended: false, peerJoined: false, offer: null as string | null, answer: null as string | null, peerLook: null as string | null, ice: [] as string[], gen: 0 };
   let role: Role = "host";
   let myLook = "";
   let myOffer: string | null = null;
@@ -170,15 +184,17 @@ function localTransport(): SignalTransport {
   function open(roomId: string, r: Role, look: string): void {
     ch?.close();
     role = r; myLook = look; myOffer = null; myAnswer = null; myIce = [];
-    state = { ended: false, peerJoined: false, offer: null, answer: null, peerLook: null, ice: [] };
+    state = { ended: false, peerJoined: false, offer: null, answer: null, peerLook: null, ice: [], gen: 0 };
     ch = new BroadcastChannel("avatar-call-" + roomId);
     ch.onmessage = (e) => {
-      const d = e.data as { from?: Role; type?: string; offer?: string; answer?: string; ice?: string[]; look?: string; ended?: boolean };
+      const d = e.data as { from?: Role; type?: string; offer?: string; answer?: string; ice?: string[]; look?: string; ended?: boolean; gen?: number };
       if (!d || d.from === role) return;
+      if (d.gen !== undefined && d.gen < state.gen) return;
+      if (d.offer && d.gen && d.gen > state.gen) { state.gen = d.gen; state.answer = null; state.ice = []; myAnswer = null; myIce = []; }
       if (d.type === "hello") {
         state.peerJoined = true;
         if (d.look) state.peerLook = d.look;
-        ch?.postMessage({ from: role, type: "sync", look: myLook, offer: myOffer ?? undefined, answer: myAnswer ?? undefined, ice: myIce });
+        ch?.postMessage({ from: role, type: "sync", look: myLook, offer: myOffer ?? undefined, answer: myAnswer ?? undefined, ice: myIce, gen: state.gen });
       } else if (d.type === "sync" || d.type === "sig") {
         state.peerJoined = true;
         if (d.look) state.peerLook = d.look;
@@ -201,18 +217,19 @@ function localTransport(): SignalTransport {
     async join(roomId, look) {
       open(roomId, "guest", look);
       await new Promise((r) => window.setTimeout(r, 120));
-      return { ok: true, roomId, peerId: "g_local00002", secret: "1".repeat(32), role: "guest", peerLook: state.peerLook, offer: state.offer, peerIce: [...state.ice] };
+      return { ok: true, roomId, peerId: "g_local00002", secret: "1".repeat(32), role: "guest", peerLook: state.peerLook, offer: state.offer, peerIce: [...state.ice], gen: state.gen };
     },
     async signal(payload) {
       if (payload.look) myLook = payload.look;
+      if (payload.offer && payload.gen && payload.gen > state.gen) { state.gen = payload.gen; state.answer = null; state.ice = []; myIce = []; }
       if (payload.offer) myOffer = payload.offer;
       if (payload.answer) myAnswer = payload.answer;
       if (payload.ice?.length) myIce.push(...payload.ice);
-      ch?.postMessage({ from: role, type: "sig", offer: payload.offer, answer: payload.answer, ice: payload.ice, look: payload.look, ended: payload.ended });
+      ch?.postMessage({ from: role, type: "sig", offer: payload.offer, answer: payload.answer, ice: payload.ice, look: payload.look, ended: payload.ended, gen: payload.gen });
       return true;
     },
     async poll(_roomId, _peerId, _secret, afterIce) {
-      return { ok: true, ended: state.ended, peerJoined: state.peerJoined, offer: state.offer, answer: state.answer, peerLook: state.peerLook, ice: state.ice.slice(afterIce), nextIce: state.ice.length };
+      return { ok: true, ended: state.ended, peerJoined: state.peerJoined, offer: state.offer, answer: state.answer, peerLook: state.peerLook, ice: state.ice.slice(afterIce), nextIce: state.ice.length, gen: state.gen };
     },
     close() { ch?.close(); ch = null; },
   };
@@ -227,6 +244,8 @@ export function initCall(scene: BroskiScene, hub: CamHub, hooks: CallHooks): Cal
   let transport: SignalTransport | null = null;
   let pc: RTCPeerConnection | null = null;
   let dc: RTCDataChannel | null = null;
+  let poseDc: RTCDataChannel | null = null;
+  let iceServers: RTCIceServer[] | undefined;
   let micStream: MediaStream | null = null;
   let micMuted = false;
   let peerMuted = false;
@@ -241,11 +260,16 @@ export function initCall(scene: BroskiScene, hub: CamHub, hooks: CallHooks): Cal
   let peerLook: string | null = null;
   let myLook = serializeLook(scene, hooks.shareVisi());
   let applyingRemote = false;
-  let pollTimer = 0;
+  let pollTimer = 0, polling = false, fastUntil = 0;
+  let gen = 0, tries = 0, offerAt = 0, repairAt = Infinity, lostAt = 0;
+  let everLive = false, peerSeen = false, warned = false;
+  let poseSeq = 0, lastPeerPose = 0;
+  let wakeLock: WakeLockSentinel | null = null;
   let afterIce = 0;
   let remoteDescSet = false;
   let pendingIce: RTCIceCandidateInit[] = [];
   let pendingOutIce: string[] = [];
+  let descSent = false;
   let iceFlushTimer = 0;
   let sentPoses = 0;
   let recvPoses = 0;
@@ -263,6 +287,7 @@ export function initCall(scene: BroskiScene, hub: CamHub, hooks: CallHooks): Cal
   remoteAudio.setAttribute("playsinline", "");
   (remoteAudio as unknown as { playsInline: boolean }).playsInline = true;
   let audioCtx: AudioContext | null = null;
+  let remoteSource: MediaStreamAudioSourceNode | null = null;
   let remoteAnalyser: AnalyserNode | null = null;
   let remoteData: Uint8Array<ArrayBuffer> | null = null;
   let localAnalyser: AnalyserNode | null = null;
@@ -370,7 +395,8 @@ export function initCall(scene: BroskiScene, hub: CamHub, hooks: CallHooks): Cal
       if (!AC) return;
       if (!audioCtx) audioCtx = new AC();
       if (audioCtx.state === "suspended") void audioCtx.resume();
-      const src = audioCtx.createMediaStreamSource(stream);
+      remoteSource?.disconnect();
+      const src = remoteSource = audioCtx.createMediaStreamSource(stream);
       remoteAnalyser = audioCtx.createAnalyser();
       remoteAnalyser.fftSize = 256;
       remoteData = new Uint8Array(remoteAnalyser.fftSize);
@@ -567,12 +593,16 @@ export function initCall(scene: BroskiScene, hub: CamHub, hooks: CallHooks): Cal
       selfScene.setRawFace(out.face, dt);
       if (out.mix) selfScene.setFeelingMix(out.mix);
     }
-    if (dc && dc.readyState === "open" && now - lastPoseSent >= 33) {
+    const lane = poseDc?.readyState === "open" ? poseDc : dc;
+    // Skip a frame when the network is behind. A late face is worse than a missed one.
+    if (lane?.readyState === "open" && lane.bufferedAmount < 4096 && now - lastPoseSent >= 33) {
       lastPoseSent = now;
       const k = [out.track.yaw, out.track.pitch, out.track.roll, out.track.blinkL, out.track.blinkR, out.track.jaw].map(ROUND);
       const f = out.face ? RAW_KEYS.map((key) => ROUND(out.face![key] ?? 0)) : undefined;
-      sendData({ t: "pose", k, f, m: out.mix });
-      sentPoses++;
+      try {
+        lane.send(JSON.stringify({ t: "pose", n: ++poseSeq, k, f, m: out.mix } satisfies DataMsg));
+        sentPoses++;
+      } catch { /* channel closing */ }
     }
   }
 
@@ -670,6 +700,10 @@ export function initCall(scene: BroskiScene, hub: CamHub, hooks: CallHooks): Cal
       else if (peerConnected && !recvPoses) setViewTarget("peer");
       syncUi();
     } else if (msg.t === "pose" && Array.isArray(msg.k) && msg.k.length === 6) {
+      if (msg.n !== undefined) {
+        if (msg.n <= lastPeerPose) return;
+        lastPeerPose = msg.n;
+      }
       recvPoses++;
       if (viewTarget === "peer" || viewTarget === "split") {
         const [yaw, pitch, roll, blinkL, blinkR, jaw] = msg.k;
@@ -694,42 +728,75 @@ export function initCall(scene: BroskiScene, hub: CamHub, hooks: CallHooks): Cal
     }
   }
 
-  function wireChannel(channel: RTCDataChannel): void {
+  function markLive(): void {
+    peerConnected = true;
+    phase = "live";
+    repairAt = Infinity;
+    tries = 0;
+    lostAt = 0;
+    warned = false;
+    syncUi();
+  }
+
+  // Keep the last face on screen and give the network a moment. The host then starts a new attempt.
+  function markLost(wait: number): void {
+    peerConnected = false;
+    if (!lostAt) lostAt = Date.now();
+    phase = "connecting";
+    repairAt = Math.min(repairAt, Date.now() + wait);
+    fastUntil = Date.now() + 60000;
+    pollSoon(0);
+    syncUi();
+  }
+
+  function wireChannel(channel: RTCDataChannel, conn: RTCPeerConnection): void {
+    const receive = (e: MessageEvent): void => {
+      if (pc === conn && typeof e.data === "string") handleData(e.data);
+    };
+    channel.onmessage = receive;
+    if (channel.label === "pose") { poseDc = channel; return; }
     dc = channel;
     channel.onopen = () => {
-      peerConnected = true;
-      phase = "live";
+      if (pc !== conn) return;
+      const first = !everLive;
+      everLive = true;
+      markLive();
       sendData({ t: "look", v: myLook });
       sendData({ t: "mode", duo: hooks.duo.view.active });
-      if (viewTarget === "me") {
+      // A reconnect must not move someone off the view they chose.
+      if (first && viewTarget === "me") {
         if (peerLook) setViewTarget("peer");
         else { viewTarget = "peer"; applyVoiceBinding(); }
-      } else if (viewTarget === "split" && peerLook) {
+      } else if (viewTarget !== "me" && peerLook) {
         applyStageLook(peerLook);
       }
       syncUi();
     };
-    channel.onmessage = (e) => {
-      if (typeof e.data === "string") handleData(e.data);
-    };
     channel.onclose = () => {
-      if (phase === "live") {
-        peerConnected = false;
-        phase = "waiting";
-        syncUi();
-      }
+      if (pc === conn && phase === "live") markLost(HEAL_MS / 2);
     };
   }
 
   function queueOutIce(candidate: RTCIceCandidate): void {
     pendingOutIce.push(JSON.stringify(candidate.toJSON()));
-    if (iceFlushTimer) return;
-    iceFlushTimer = window.setTimeout(() => {
+    flushOutIce();
+  }
+
+  // Send in batches until none are left. Candidates wait for their offer or answer to land first,
+  // because the server clears old ones when a new offer arrives.
+  function flushOutIce(delay = 120): void {
+    if (iceFlushTimer || !descSent || !pendingOutIce.length) return;
+    const conn = pc;
+    iceFlushTimer = window.setTimeout(async () => {
       iceFlushTimer = 0;
-      if (!transport || !roomId || !peerId || !secret || !pendingOutIce.length) return;
+      if (!transport || !roomId || !peerId || !secret || pc !== conn) return;
       const batch = pendingOutIce.splice(0, 16);
-      void transport.signal({ roomId, peerId, secret, ice: batch });
-    }, 120);
+      if (!batch.length) return;
+      const sent = await transport.signal({ roomId, peerId, secret, gen, ice: batch });
+      if (pc !== conn) return;
+      if (!sent) pendingOutIce.unshift(...batch);
+      flushOutIce(sent ? 20 : 1000);
+    }, delay);
   }
 
   async function addRemoteIce(list: string[]): Promise<void> {
@@ -750,86 +817,215 @@ export function initCall(scene: BroskiScene, hub: CamHub, hooks: CallHooks): Cal
     }
   }
 
-  function setupPeerConnection(servers?: RTCIceServer[]): RTCPeerConnection {
-    pc?.close();
-    remoteDescSet = false;
-    pendingIce = [];
-    const conn = new RTCPeerConnection({ iceServers: servers?.length ? servers : ICE_SERVERS });
-    pc = conn;
+  function audioLane(conn: RTCPeerConnection): RTCRtpTransceiver | undefined {
+    return conn.getTransceivers().find((t) => t.receiver.track.kind === "audio");
+  }
 
-    if (micStream) {
-      for (const track of micStream.getAudioTracks()) conn.addTrack(track, micStream);
-    } else {
-      conn.addTransceiver("audio", { direction: "recvonly" });
-    }
+  function setupPeerConnection(): RTCPeerConnection {
+    const old = pc;
+    remoteDescSet = descSent = false;
+    pendingIce = [];
+    pendingOutIce = [];
+    clearTimeout(iceFlushTimer); iceFlushTimer = 0;
+    afterIce = 0;
+    poseSeq = lastPeerPose = 0;
+    dc = poseDc = null;
+    const conn = new RTCPeerConnection({ iceServers: iceServers?.length ? iceServers : ICE_SERVERS });
+    pc = conn;
+    old?.close();
 
     conn.onicecandidate = (e) => {
-      if (e.candidate) queueOutIce(e.candidate);
+      if (pc === conn && e.candidate) queueOutIce(e.candidate);
     };
     conn.ontrack = (e) => {
-      const stream = e.streams[0] ?? new MediaStream([e.track]);
-      startRemoteAudio(stream);
+      if (pc === conn) startRemoteAudio(e.streams[0] ?? new MediaStream([e.track]));
     };
-    conn.ondatachannel = (e) => wireChannel(e.channel);
+    conn.ondatachannel = (e) => { if (pc === conn) wireChannel(e.channel, conn); };
     conn.onconnectionstatechange = () => {
+      if (pc !== conn) return;
       const s = conn.connectionState;
-      if (s === "connected") {
-        peerConnected = true;
-        phase = "live";
-        syncUi();
-      } else if (s === "failed" || s === "disconnected") {
-        peerConnected = false;
-        if (phase === "live") { phase = "connecting"; syncUi(); }
-      }
+      if (s === "connected") markLive();
+      else if (s === "disconnected") markLost(HEAL_MS);
+      else if (s === "failed") markLost(0);
     };
     return conn;
   }
 
-  function startPolling(): void {
-    clearInterval(pollTimer);
-    const step = async (): Promise<void> => {
-      if (!transport || !roomId || !peerId || !secret || phase === "idle" || phase === "ended") return;
-      const res = await transport.poll(roomId, peerId, secret, afterIce);
-      if (!res.ok) return;
-      if (res.ended) {
-        toast("Call ended.");
-        endCall(false);
+  // Host only. Every call, first or repaired, starts from a new connection and a new offer.
+  async function sendOffer(): Promise<void> {
+    if (!transport || !roomId || !peerId || !secret) return;
+    gen++;
+    offerAt = Date.now();
+    repairAt = peerSeen ? offerAt + (tries < 3 ? TRY_MS : SLOW_TRY_MS) : Infinity;
+    const attempt = gen;
+    const conn = setupPeerConnection();
+    const track = micStream?.getAudioTracks()[0];
+    // Always offer two-way audio, so a mic allowed later needs no new handshake.
+    if (track && micStream) conn.addTrack(track, micStream);
+    else conn.addTransceiver("audio", { direction: "sendrecv" });
+    wireChannel(conn.createDataChannel("avatar", { ordered: true }), conn);
+    wireChannel(conn.createDataChannel("pose", { ordered: false, maxRetransmits: 0 }), conn);
+    try {
+      const offer = await conn.createOffer();
+      if (pc !== conn) return;
+      await conn.setLocalDescription(offer);
+      await deliver(conn, { gen: attempt, offer: JSON.stringify(offer), look: myLook });
+    } catch { /* Replaced or closed while negotiating. The next attempt starts over. */ }
+  }
+
+  async function answerOffer(offer: string, attempt: number, ice: string[] = []): Promise<void> {
+    gen = attempt;
+    const conn = setupPeerConnection();
+    afterIce = ice.length;
+    const track = micStream?.getAudioTracks()[0];
+    if (track && micStream) conn.addTrack(track, micStream);
+    try {
+      await conn.setRemoteDescription(JSON.parse(offer) as RTCSessionDescriptionInit);
+      if (pc !== conn) return;
+      remoteDescSet = true;
+      await addRemoteIce(ice);
+      const lane = audioLane(conn);
+      if (!track && lane) lane.direction = "sendrecv";
+      const answer = await conn.createAnswer();
+      if (pc !== conn) return;
+      await conn.setLocalDescription(answer);
+      await deliver(conn, { gen: attempt, answer: JSON.stringify(answer), look: myLook });
+    } catch { /* The host offers again when this attempt fails. */ }
+  }
+
+  async function deliver(conn: RTCPeerConnection, payload: { gen: number; offer?: string; answer?: string; look: string }): Promise<void> {
+    for (let i = 0; i < 4; i++) {
+      if (pc !== conn || !transport || !roomId || !peerId || !secret) return;
+      if (await transport.signal({ roomId, peerId, secret, ...payload })) {
+        if (pc !== conn) return;
+        descSent = true;
+        flushOutIce();
         return;
       }
-      if (res.peerLook && res.peerLook !== peerLook) {
-        peerLook = res.peerLook;
-        if (viewTarget === "peer" || viewTarget === "split") applyStageLook(peerLook);
+      await new Promise((r) => window.setTimeout(r, 700 * (i + 1)));
+    }
+  }
+
+  async function step(): Promise<void> {
+    if (!transport || !roomId || !peerId || !secret) return;
+    const session = callSession;
+    const asked = gen;
+    const res = await transport.poll(roomId, peerId, secret, afterIce);
+    if (session !== callSession) return;
+    if (!res.ok) {
+      // The room has a time limit. A live call may outlast it but cannot reconnect after it.
+      if (res.error === "not_found" && phase !== "live") {
+        toast("This call has expired. Start a new one.");
+        endCall(false);
       }
-      if (res.ice.length) {
-        afterIce = res.nextIce;
-        await addRemoteIce(res.ice);
+      return;
+    }
+    if (res.ended) {
+      toast("Call ended.");
+      endCall(false);
+      return;
+    }
+    if (res.peerLook && res.peerLook !== peerLook) {
+      peerLook = res.peerLook;
+      if (viewTarget === "peer" || viewTarget === "split") applyStageLook(peerLook);
+      syncUi();
+    }
+    if (role === "guest" && res.offer && (res.gen > gen || !pc)) {
+      await answerOffer(res.offer, res.gen);
+      pollSoon(0);
+      return;
+    }
+    // Anything left belongs to an attempt we have already replaced.
+    if (asked !== gen || res.gen !== gen) return;
+    if (role === "host" && res.answer && pc && !remoteDescSet) {
+      const conn = pc;
+      try {
+        await conn.setRemoteDescription(JSON.parse(res.answer) as RTCSessionDescriptionInit);
+        if (pc !== conn) return;
+        remoteDescSet = true;
+        await flushPendingIce();
+        if (phase === "waiting") { phase = "connecting"; syncUi(); }
+      } catch { /* ignore duplicate */ }
+    }
+    if (res.ice.length) {
+      afterIce = res.nextIce;
+      await addRemoteIce(res.ice);
+    }
+    if (role === "host" && res.peerJoined && !peerConnected) {
+      const now = Date.now();
+      if (!peerSeen) {
+        peerSeen = true;
+        lostAt = now;
+        repairAt = now - offerAt > STALE_OFFER_MS ? now : now + TRY_MS;
+        fastUntil = now + 60000;
       }
-      if (role === "host" && res.answer && pc && !remoteDescSet) {
-        try {
-          await pc.setRemoteDescription(JSON.parse(res.answer) as RTCSessionDescriptionInit);
-          remoteDescSet = true;
-          await flushPendingIce();
-          if (phase === "waiting") { phase = "connecting"; syncUi(); }
-        } catch { /* ignore duplicate */ }
-      } else if (role === "guest" && res.offer && pc && !remoteDescSet) {
-        try {
-          await pc.setRemoteDescription(JSON.parse(res.offer) as RTCSessionDescriptionInit);
-          remoteDescSet = true;
-          await flushPendingIce();
-          const answer = await pc.createAnswer();
-          await pc.setLocalDescription(answer);
-          await transport.signal({ roomId, peerId, secret, answer: JSON.stringify(answer) });
-          phase = "connecting";
-          syncUi();
-        } catch { /* ignore duplicate */ }
+      if (now >= repairAt) {
+        tries++;
+        phase = "connecting";
+        syncUi();
+        void sendOffer();
       }
-      if (phase === "live") {
-        clearInterval(pollTimer);
-        pollTimer = window.setInterval(() => void step(), 4000);
+    }
+  }
+
+  // One request at a time, so a slow network never applies the same candidates twice.
+  function pollSoon(ms: number): void {
+    clearTimeout(pollTimer);
+    pollTimer = window.setTimeout(async () => {
+      if (polling) return pollSoon(100);
+      if (!transport || phase === "idle") return;
+      polling = true;
+      try { await step(); } finally { polling = false; }
+      if (!transport) return;
+      if (!warned && phase === "connecting" && lostAt && Date.now() - lostAt > 20000) {
+        warned = true;
+        toast(everLive ? "Lost the connection. Still trying to reconnect." : "Taking longer than usual. Still trying to connect.");
       }
-    };
-    pollTimer = window.setInterval(() => void step(), 650);
-    void step();
+      pollSoon(phase === "live" ? 4000 : Date.now() < fastUntil ? 650 : 2000);
+    }, ms);
+  }
+
+  function startPolling(): void {
+    fastUntil = Date.now() + 120000;
+    pollSoon(0);
+  }
+
+  // Phones lock during a hands-free call, which stops the camera and mic.
+  async function keepAwake(): Promise<void> {
+    if (wakeLock || phase === "idle" || document.hidden) return;
+    try {
+      const lock = await navigator.wakeLock?.request("screen");
+      if (!lock) return;
+      if ((phase as CallPhase) === "idle") { void lock.release(); return; }
+      wakeLock = lock;
+      lock.addEventListener("release", () => { if (wakeLock === lock) wakeLock = null; });
+    } catch { /* Low power mode or an older browser. */ }
+  }
+
+  function recheck(): void {
+    if (phase === "idle") return;
+    void keepAwake();
+    if (audioCtx?.state === "suspended") void audioCtx.resume();
+    if (phase === "live") return;
+    fastUntil = Date.now() + 60000;
+    // The old route is probably dead after coming back online or from the background.
+    if (role === "host") {
+      if (peerSeen) repairAt = Math.min(repairAt, Date.now() + 500);
+      else if (Date.now() - offerAt > 15000) offerAt = 0; // Offer again as soon as a friend joins.
+    }
+    pollSoon(0);
+    syncUi();
+  }
+  addEventListener("online", recheck);
+  addEventListener("offline", () => { if (phase !== "idle") syncUi(); });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) recheck(); });
+
+  function resetAttempt(): void {
+    gen = tries = offerAt = lostAt = 0;
+    repairAt = Infinity;
+    everLive = peerSeen = warned = false;
+    iceServers = undefined;
+    afterIce = sentPoses = recvPoses = 0;
   }
 
   function callLink(duo: boolean, explicitId?: string): string {
@@ -862,9 +1058,7 @@ export function initCall(scene: BroskiScene, hub: CamHub, hooks: CallHooks): Cal
     peerLook = null;
     peerConnected = false;
     peerDuo = false;
-    afterIce = 0;
-    sentPoses = 0;
-    recvPoses = 0;
+    resetAttempt();
     phase = "creating";
     if (opts?.duo !== undefined) hooks.duo.setActive(opts.duo);
     syncUi();
@@ -893,12 +1087,11 @@ export function initCall(scene: BroskiScene, hub: CamHub, hooks: CallHooks): Cal
     phase = "waiting";
     syncUrl();
     void setFaceTracking(true);
+    void keepAwake();
 
-    const conn = setupPeerConnection(created.iceServers);
-    wireChannel(conn.createDataChannel("avatar", { ordered: true }));
-    const offer = await conn.createOffer();
-    await conn.setLocalDescription(offer);
-    await transport.signal({ roomId, peerId, secret, offer: JSON.stringify(offer), look: myLook });
+    iceServers = created.iceServers;
+    await sendOffer();
+    if (session !== callSession) return null;
     startPolling();
     applyVoiceBinding();
     syncUi();
@@ -926,9 +1119,7 @@ export function initCall(scene: BroskiScene, hub: CamHub, hooks: CallHooks): Cal
     peerLook = null;
     peerConnected = false;
     peerDuo = false;
-    afterIce = 0;
-    sentPoses = 0;
-    recvPoses = 0;
+    resetAttempt();
     phase = "joining";
     if (opts?.duo !== undefined) hooks.duo.setActive(opts.duo);
     syncUi();
@@ -942,6 +1133,7 @@ export function initCall(scene: BroskiScene, hub: CamHub, hooks: CallHooks): Cal
       phase = "idle";
       const msg = joined.error === "room_full" ? "That call room already has two people."
         : joined.error === "ended" ? "That call has already ended."
+        : joined.error === "http_0" ? "Can't reach the call. Check your connection and try again."
         : "Call room not found or expired.";
       toast(msg);
       syncUi();
@@ -954,21 +1146,15 @@ export function initCall(scene: BroskiScene, hub: CamHub, hooks: CallHooks): Cal
     secret = joined.secret;
     role = joined.role;
     peerLook = joined.peerLook;
-    afterIce = joined.peerIce.length;
     phase = "connecting";
+    lostAt = Date.now();
     syncUrl();
     void setFaceTracking(true);
+    void keepAwake();
 
-    const conn = setupPeerConnection(joined.iceServers);
-    await addRemoteIce(joined.peerIce);
-    if (joined.offer) {
-      await conn.setRemoteDescription(JSON.parse(joined.offer) as RTCSessionDescriptionInit);
-      remoteDescSet = true;
-      await flushPendingIce();
-      const answer = await conn.createAnswer();
-      await conn.setLocalDescription(answer);
-      await transport.signal({ roomId, peerId, secret, answer: JSON.stringify(answer), look: myLook });
-    }
+    iceServers = joined.iceServers;
+    if (joined.offer) await answerOffer(joined.offer, joined.gen, joined.peerIce);
+    if (session !== callSession) return false;
     startPolling();
     applyVoiceBinding();
     syncUi();
@@ -985,18 +1171,22 @@ export function initCall(scene: BroskiScene, hub: CamHub, hooks: CallHooks): Cal
         void transport.signal({ roomId, peerId, secret, ended: true });
       }
     }
-    clearInterval(pollTimer); pollTimer = 0;
+    clearTimeout(pollTimer); pollTimer = 0;
     clearTimeout(iceFlushTimer); iceFlushTimer = 0;
     clearTimeout(lookDebounce); lookDebounce = 0;
     cancelAnimationFrame(levelRaf); levelRaf = 0;
     remoteLevel = 0; localLevel = 0;
+    remoteSource?.disconnect(); remoteSource = null;
     remoteAnalyser = null; remoteData = null;
     localAnalyser = null; localData = null;
     ensureSelfScene(false);
     void setFaceTracking(false);
     if (micStream) { for (const t of micStream.getTracks()) t.stop(); micStream = null; }
-    try { dc?.close(); } catch { /* ignore */ } dc = null;
-    try { pc?.close(); } catch { /* ignore */ } pc = null;
+    try { dc?.close(); } catch { /* ignore */ } dc = poseDc = null;
+    const conn = pc; pc = null;
+    try { conn?.close(); } catch { /* ignore */ }
+    void wakeLock?.release(); wakeLock = null;
+    resetAttempt();
     transport?.close(); transport = null;
     remoteAudio.srcObject = null;
     scene.setVoiceSource(null);
@@ -1036,6 +1226,8 @@ export function initCall(scene: BroskiScene, hub: CamHub, hooks: CallHooks): Cal
         ? (peerDuo ? "Live · Friend in Duo" : "Live")
         : phase === "waiting" ? "Waiting for friend…"
         : phase === "creating" ? "Creating room…"
+        : !navigator.onLine ? "You're offline"
+        : everLive ? "Reconnecting…"
         : "Connecting…";
       callStatus.textContent = label;
       const dotState = phase === "live" ? "live" : "wait";
@@ -1165,7 +1357,14 @@ export function initCall(scene: BroskiScene, hub: CamHub, hooks: CallHooks): Cal
     hooks.openLookEditor();
   };
   callMicBtn.onclick = () => {
-    if (!micStream) { void acquireMic().then(() => { if (micStream && pc) { for (const t of micStream.getAudioTracks()) pc.addTrack(t, micStream); } syncUi(); }); return; }
+    if (!micStream) {
+      void acquireMic().then(() => {
+        const track = micStream?.getAudioTracks()[0];
+        if (track && pc) void audioLane(pc)?.sender.replaceTrack(track);
+        syncUi();
+      });
+      return;
+    }
     setMicMuted(!micMuted);
   };
   callSpkBtn.onclick = () => setPeerMuted(!peerMuted);
@@ -1274,7 +1473,7 @@ export function initCall(scene: BroskiScene, hub: CamHub, hooks: CallHooks): Cal
   return {
     state: () => ({
       phase, roomId, role, viewTarget, duo: hooks.duo.view.active, uiHidden, drawerOpen, micMuted, peerMuted, faceOn,
-      peerConnected, peerLook, myLook, transport: transport?.kind ?? null, sentPoses, recvPoses, remoteLevel,
+      peerConnected, attempt: gen, peerLook, myLook, transport: transport?.kind ?? null, sentPoses, recvPoses, remoteLevel,
     }),
     startRoom,
     joinRoom,

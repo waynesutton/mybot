@@ -1,0 +1,35 @@
+# Calls that connect and stay connected
+
+2026-12-24
+
+Calls are for two people. Wayne ruled out group calls and live audiences, so there is no Cloudflare SFU here.
+
+## Relay
+
+Cloudflare TURN carries a call when a network blocks the direct route. The browser still tries the direct route first. Voice and face data stay encrypted between the two people, and Cloudflare can't read them.
+
+- The key is named "mybot.wtf calls production" in Wayne's Cloudflare account. `TURN_KEY_ID` and `TURN_API_TOKEN` are set in Convex production only. Dev calls use direct routes.
+- `fetchIceServers` in `convex/http.ts` creates credentials after a room is created or joined. They last as long as the room plus five minutes. If Cloudflare refuses, the call uses direct routes and the Convex log says why.
+- SFU and TURN share 1,000 GB free a month, then $0.05 per GB.
+
+## Reconnecting
+
+The host rebuilds the connection with a new offer. `gen` on `callRooms` numbers each attempt, and the server clears the old answer and candidates when a new offer arrives. Pages loaded before this change send no `gen` and still work.
+
+- A drop gets 4 seconds to heal by itself. Each new attempt then gets 12 seconds, or 30 after three tries.
+- The label says Reconnecting… or You're offline. A message appears after 20 seconds, and the call keeps trying until someone hangs up or the room expires.
+- Every network candidate is sent, in batches of 16. Before, any past the first 16 could wait forever.
+- Face updates use their own channel that skips late frames. Looks, moods and gestures stay on the reliable one.
+- A mic allowed after the call starts now reaches the other person.
+- The screen stays awake during a call on browsers that support it.
+- Reloading or closing the page still ends the call.
+
+**Deploy the backend before the site.** The new page needs `gen` from the server.
+
+## Checks
+
+- `node scripts/call-relay-test.mjs https://mybot.wtf` blocks direct routes and checks the call uses the relay in both directions.
+- `node scripts/call-reconnect-test.mjs http://localhost:5173 [drop|switch|stale|burst|latemic]` breaks calls on purpose. The dev deployment needs both TURN variables for drop, switch and burst.
+- `DIST=<build> node scripts/call-test.mjs` covers the call controls.
+
+Old route cut mid-call, as when Wi-Fi changes to cellular: the site before this change stayed on Connecting… for 40 seconds, when the test stopped. The new code was live again in 12. All of this ran in desktop Chrome. Real phones on cellular are untested.

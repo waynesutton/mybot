@@ -329,10 +329,12 @@ const DEFAULT_ICE_SERVERS = [
 
 // Optional Cloudflare Realtime TURN relay for strict cellular NATs.
 // Set TURN_KEY_ID and TURN_API_TOKEN in Convex env vars; falls back to STUN when unset.
-async function fetchIceServers(): Promise<unknown[]> {
+// The credentials outlast the room by five minutes. Cloudflare drops a relayed call when they expire.
+async function fetchIceServers(expiresAt: number): Promise<unknown[]> {
   const keyId = env.TURN_KEY_ID?.trim();
   const token = env.TURN_API_TOKEN?.trim();
   if (!keyId || !token) return DEFAULT_ICE_SERVERS;
+  const ttl = Math.min(172800, Math.max(60, Math.ceil((expiresAt - Date.now()) / 1000) + 300));
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), 3000);
   try {
@@ -340,13 +342,16 @@ async function fetchIceServers(): Promise<unknown[]> {
       method: "POST",
       signal: ctl.signal,
       headers: { authorization: "Bearer " + token, "content-type": "application/json" },
-      body: JSON.stringify({ ttl: 3600 }),
+      body: JSON.stringify({ ttl }),
     });
-    if (!up.ok) return DEFAULT_ICE_SERVERS;
+    if (!up.ok) {
+      console.error("Call relay unavailable: Cloudflare returned " + up.status);
+      return DEFAULT_ICE_SERVERS;
+    }
     const data = (await up.json()) as { iceServers?: unknown };
     if (Array.isArray(data.iceServers) && data.iceServers.length) return data.iceServers;
     if (data.iceServers && typeof data.iceServers === "object") return [data.iceServers];
-  } catch { /* fall back to STUN */ }
+  } catch { console.error("Call relay unavailable: Cloudflare did not answer"); }
   finally { clearTimeout(timer); }
   return DEFAULT_ICE_SERVERS;
 }
@@ -370,12 +375,10 @@ http.route({
     const look = typeof rec.look === "string" ? rec.look.slice(0, CALL_LIMITS.maxLookChars) : undefined;
     const fwd = request.headers.get("x-forwarded-for") ?? request.headers.get("cf-connecting-ip") ?? "";
     const client = (fwd.split(",")[0] ?? "").trim() || "unknown";
-    const [res, iceServers] = await Promise.all([
-      ctx.runMutation(internal.calls.createRoom, { client, now: Date.now(), look }),
-      fetchIceServers(),
-    ]);
+    // Only a real room earns relay credentials.
+    const res = await ctx.runMutation(internal.calls.createRoom, { client, now: Date.now(), look });
     if (!res.ok) return json(429, { error: res.error });
-    return json(200, { ...res, iceServers });
+    return json(200, { ...res, iceServers: await fetchIceServers(res.expiresAt) });
   }),
 });
 
@@ -393,12 +396,9 @@ http.route({
     const look = typeof rec.look === "string" ? rec.look.slice(0, CALL_LIMITS.maxLookChars) : undefined;
     const peerId = typeof rec.peerId === "string" && PEER_ID_RE.test(rec.peerId) ? rec.peerId : undefined;
     const secret = typeof rec.secret === "string" && SECRET_RE.test(rec.secret) ? rec.secret : undefined;
-    const [res, iceServers] = await Promise.all([
-      ctx.runMutation(internal.calls.joinRoom, { roomId, now: Date.now(), look, peerId, secret }),
-      fetchIceServers(),
-    ]);
+    const res = await ctx.runMutation(internal.calls.joinRoom, { roomId, now: Date.now(), look, peerId, secret });
     if (!res.ok) return json(res.error === "not_found" ? 404 : 409, { error: res.error });
-    return json(200, { ...res, iceServers });
+    return json(200, { ...res, iceServers: await fetchIceServers(res.expiresAt) });
   }),
 });
 
@@ -419,11 +419,12 @@ http.route({
     const answer = typeof rec.answer === "string" ? rec.answer.slice(0, CALL_LIMITS.maxSdpChars) : undefined;
     const look = typeof rec.look === "string" ? rec.look.slice(0, CALL_LIMITS.maxLookChars) : undefined;
     const ended = rec.ended === true ? true : undefined;
+    const gen = typeof rec.gen === "number" && Number.isSafeInteger(rec.gen) && rec.gen > 0 ? rec.gen : undefined;
     let ice: string[] | undefined;
     if (Array.isArray(rec.ice)) {
       ice = rec.ice.filter((x): x is string => typeof x === "string" && x.length > 0).slice(0, 16).map((x) => x.slice(0, CALL_LIMITS.maxIceChars));
     }
-    const res = await ctx.runMutation(internal.calls.postSignal, { roomId, peerId, secret, now: Date.now(), offer, answer, ice, look, ended });
+    const res = await ctx.runMutation(internal.calls.postSignal, { roomId, peerId, secret, now: Date.now(), offer, answer, ice, look, ended, gen });
     if (!res.ok) return json(res.error === "unauthorized" ? 403 : 404, { error: res.error });
     return json(200, { ok: true });
   }),

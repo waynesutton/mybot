@@ -6,7 +6,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { chromium } from "playwright-core";
 
-const DIST = path.resolve("dist");
+const DIST = path.resolve(process.env.DIST ?? "dist");
 const MIME = {
   ".html": "text/html; charset=utf-8",
   ".js": "application/javascript; charset=utf-8",
@@ -42,7 +42,7 @@ const server = http.createServer(async (req, res) => {
       const roomId = hex(4);
       const hostId = "h_" + hex(5);
       const hostSecret = hex(16);
-      rooms.set(roomId, { roomId, hostId, hostSecret, guestId: null, guestSecret: null, hostLook: body.look ?? null, guestLook: null, offer: null, answer: null, hostIce: [], guestIce: [], ended: false });
+      rooms.set(roomId, { roomId, hostId, hostSecret, guestId: null, guestSecret: null, hostLook: body.look ?? null, guestLook: null, offer: null, answer: null, hostIce: [], guestIce: [], gen: 0, ended: false });
       return sendJson(res, 200, { ok: true, roomId, peerId: hostId, secret: hostSecret, role: "host" });
     }
     if (ep === "join") {
@@ -53,7 +53,7 @@ const server = http.createServer(async (req, res) => {
       r.guestId = "g_" + hex(5);
       r.guestSecret = hex(16);
       r.guestLook = body.look ?? null;
-      return sendJson(res, 200, { ok: true, roomId: r.roomId, peerId: r.guestId, secret: r.guestSecret, role: "guest", peerJoined: true, peerLook: r.hostLook, offer: r.offer, answer: null, peerIce: r.hostIce });
+      return sendJson(res, 200, { ok: true, roomId: r.roomId, peerId: r.guestId, secret: r.guestSecret, role: "guest", peerJoined: true, peerLook: r.hostLook, offer: r.offer, answer: null, peerIce: r.hostIce, gen: r.gen });
     }
     if (ep === "signal") {
       const r = rooms.get(String(body.roomId || "").toLowerCase());
@@ -63,6 +63,8 @@ const server = http.createServer(async (req, res) => {
       if (!isHost && !isGuest) return sendJson(res, 403, { error: "unauthorized" });
       if (body.ended) r.ended = true;
       if (body.look) { if (isHost) r.hostLook = body.look; else r.guestLook = body.look; }
+      if (isHost && body.offer && body.gen > r.gen) Object.assign(r, { gen: body.gen, answer: null, hostIce: [], guestIce: [] });
+      if (body.gen !== undefined && body.gen !== r.gen) return sendJson(res, 200, { ok: true });
       if (body.offer && isHost) r.offer = body.offer;
       if (body.answer && isGuest) r.answer = body.answer;
       if (Array.isArray(body.ice)) { if (isHost) r.hostIce.push(...body.ice); else r.guestIce.push(...body.ice); }
@@ -76,7 +78,7 @@ const server = http.createServer(async (req, res) => {
       if (!isHost && !isGuest) return sendJson(res, 403, { error: "unauthorized" });
       const all = isHost ? r.guestIce : r.hostIce;
       const from = Math.max(0, Math.min(all.length, Number(body.afterIce) || 0));
-      return sendJson(res, 200, { ok: true, ended: r.ended, peerJoined: isHost ? !!r.guestId : true, offer: isGuest ? r.offer : null, answer: isHost ? r.answer : null, peerLook: isHost ? r.guestLook : r.hostLook, ice: all.slice(from), nextIce: all.length });
+      return sendJson(res, 200, { ok: true, gen: r.gen, ended: r.ended, peerJoined: isHost ? !!r.guestId : true, offer: isGuest ? r.offer : null, answer: isHost ? r.answer : null, peerLook: isHost ? r.guestLook : r.hostLook, ice: all.slice(from), nextIce: all.length });
     }
   }
   const rel = url.pathname === "/" ? "index.html" : url.pathname.replace(/^\/+/, "");
