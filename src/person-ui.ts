@@ -10,7 +10,8 @@ import type { PKey, PersonParams } from "./person-params";
 type Ctl =
   | { t: "slider"; k: PKey; label: string; ends?: [string, string] }
   | { t: "swatch"; k: PKey; label: string; colors: string[]; names: string[]; lower?: string[]; offset?: number; none?: string }
-  | { t: "choice"; k: PKey; label: string; names: string[] }
+  | { t: "choice"; k: PKey; label: string; names: string[]; groups?: { label: string; styles: number[] }[] }
+  | { t: "custom"; label: string }
   | { t: "looks"; label: string; looks: Record<string, Partial<PersonParams>> }
   | { t: "group"; label: string };
 const TABS: { id: string; label: string; ctl: Ctl[] }[] = [
@@ -101,17 +102,32 @@ const TABS: { id: string; label: string; ctl: Ctl[] }[] = [
     { t: "group", label: "Speech" },
     { t: "choice", k: "speech", label: "Speaking style", names: ["Soft", "Natural", "Expressive"] }] },
   { id: "hair", label: "Hair", ctl: [
-    { t: "choice", k: "hair", label: "Style", names: P.HAIR_STYLES },
-    { t: "choice", k: "beard", label: "Facial hair", names: P.FACIAL_HAIR },
+    { t: "choice", k: "hair", label: "Style", names: P.HAIR_STYLES, groups: P.HAIR_GROUPS },
+    { t: "group", label: "Shape" },
+    { t: "slider", k: "hairVolume", label: "Volume", ends: ["Close", "Big"] },
+    { t: "slider", k: "curlSize", label: "Curl size", ends: ["Tight", "Loose"] },
+    { t: "slider", k: "lineUp", label: "Line-up", ends: ["Natural", "Sharp"] },
+    { t: "slider", k: "fade", label: "Fade height", ends: ["Low", "High"] },
+    { t: "choice", k: "hairPart", label: "Part", names: P.PARTS },
+    { t: "slider", k: "edges", label: "Baby hairs", ends: ["None", "Laid"] },
+    { t: "group", label: "Hair color" },
+    { t: "swatch", k: "hairColor", label: "Color", colors: P.HAIR, names: P.HAIR_NAMES },
+    { t: "custom", label: "Custom color" },
+    { t: "slider", k: "hairRoots", label: "Dark roots", ends: ["None", "Grown in"] },
+    { t: "swatch", k: "highlight", label: "Highlights", colors: P.HIGHLIGHT, names: P.HIGHLIGHT_NAMES, none: "None" },
+    { t: "slider", k: "hairShine", label: "Shine", ends: ["Matte", "Glossy"] },
+    { t: "group", label: "Facial hair" },
+    { t: "choice", k: "beard", label: "Shape", names: P.FACIAL_HAIR },
+    { t: "swatch", k: "beardColor", label: "Facial hair color", colors: ["", ...P.HAIR], names: ["Match hair", ...P.HAIR_NAMES], none: "Match hair" },
     { t: "slider", k: "beardLength", label: "Facial hair length", ends: ["Short", "Long"] },
     { t: "slider", k: "beardCurl", label: "Facial hair curl", ends: ["Straight", "Coily"] },
-    { t: "slider", k: "beardFullness", label: "Facial hair fullness", ends: ["Patchy", "Full"] },
-    { t: "swatch", k: "hairColor", label: "Color", colors: P.HAIR, names: P.HAIR_NAMES },
-    { t: "swatch", k: "highlight", label: "Highlights", colors: P.HIGHLIGHT, names: P.HIGHLIGHT_NAMES, none: "None" }] },
+    { t: "slider", k: "beardFullness", label: "Facial hair fullness", ends: ["Patchy", "Full"] }] },
   { id: "glasses", label: "Glasses", ctl: [
     { t: "choice", k: "glasses", label: "Style", names: P.GLASSES },
     { t: "swatch", k: "frame", label: "Frame", colors: P.FRAMES, names: P.FRAME_NAMES },
-    { t: "swatch", k: "tint", label: "Lens tint", colors: P.TINTS, names: P.TINT_NAMES }] },
+    { t: "swatch", k: "tint", label: "Lens tint", colors: P.TINTS, names: P.TINT_NAMES },
+    { t: "group", label: "Earrings" },
+    { t: "choice", k: "earrings", label: "Earrings", names: P.EARRINGS }] },
   { id: "hat", label: "Hat", ctl: [
     { t: "choice", k: "hat", label: "Style", names: P.HATS },
     { t: "choice", k: "hatTurn", label: "Cap direction", names: ["Forward", "Backward"] },
@@ -324,15 +340,18 @@ export function initPerson(scene: BroskiScene): PersonDebug {
     if ((key === "lipCoverage" || key === "lipFinish") && !cur.lipColor) return "Pick a shade";
     if (key === "hatTurn" && cur.hat !== 1) return "Baseball cap only";
     if (key === "hatColor" && !cur.hat) return "Choose a hat first";
+    if (key === "earrings" && cur.hat === 3) return "The flight cap covers them";
     if ((key === "frame" || key === "tint") && !cur.glasses) return "Choose glasses first";
     if ((key === "beardLength" || key === "beardCurl" || key === "beardFullness") && !cur.beard) return "Choose facial hair first";
+    if (key === "beardColor" && !cur.beard && !cur.stubble) return "Choose facial hair first";
     if (key === "highlight" && !cur.hair) return "Choose a hairstyle first";
     if (key === "hairColor" && !cur.hair && !cur.beard && !cur.stubble && cur.browColor) return "Choose hair or facial hair";
     return "";
   }
 
-  let saveT = 0;
+  let saveT = 0, autoEdges = false;
   function apply(next: PersonParams, k: PKey | null, live: boolean): void {
+    if (!k || k === "edges") autoEdges = false;
     cur = P.clampPerson(next); scene.setPerson(cur, live && k !== null && SHAPE.has(k));
     syncPortraits(); syncLooks();
     clearTimeout(saveT); saveT = window.setTimeout(() => ls.set(K_CUR, P.encodePerson(cur)), 250);
@@ -365,6 +384,30 @@ export function initPerson(scene: BroskiScene): PersonDebug {
     row.append(lab, g);
     return row;
   }
+  /** Any hair color, mixed with the browser's own picker. It is saved with the look. */
+  function customColor(label: string): HTMLElement {
+    const row = document.createElement("label"); row.className = "pc-row pc-custom";
+    row.innerHTML = '<span class="pc-lab"></span><span class="pc-mix"><input type="color"><output></output></span>';
+    row.querySelector(".pc-lab")!.textContent = label;
+    const input = row.querySelector("input")!;
+    const pick = (live: boolean) => {
+      const [hairRed, hairGreen, hairBlue] = [1,3,5].map(i => parseInt(input.value.slice(i, i+2), 16));
+      apply({ ...cur, hairColor: P.CUSTOM_HAIR, hairRed, hairGreen, hairBlue }, "hairColor", live);
+      syncRow($('[data-key="hairColor"]'), "hairColor"); syncCustom();
+      if (!live) renderSlots();
+    };
+    input.addEventListener("input", () => pick(true)); input.addEventListener("change", () => pick(false));
+    syncCustom(row);
+    return row;
+  }
+  function syncCustom(row = pane.querySelector<HTMLElement>(".pc-custom")): void {
+    if (!row) return;
+    const on = cur.hairColor === P.CUSTOM_HAIR, input = row.querySelector("input")!;
+    // Start from the shade in use, so mixing is a small step away from it.
+    input.value = P.hairHex(cur);
+    row.classList.toggle("on", on);
+    row.querySelector("output")!.textContent = on ? input.value.toUpperCase() : "Mix your own";
+  }
   function syncLooks(): void {
     for (const b of pane.querySelectorAll<HTMLButtonElement>("[data-look]")) {
       const on = Object.entries(P.LIP_LOOKS[b.dataset.look!]).every(([k, v]) => cur[k as PKey] === v);
@@ -390,6 +433,7 @@ export function initPerson(scene: BroskiScene): PersonDebug {
         continue;
       }
       if (c.t === "looks") { pane.append(lookRow(c.label, c.looks)); continue; }
+      if (c.t === "custom") { pane.append(customColor(c.label)); continue; }
       const row = document.createElement("div"); row.className = "pc-row pc-" + c.t; row.dataset.key = c.k;
       const lab = document.createElement("div"); lab.className = "pc-lab"; lab.textContent = c.label; row.appendChild(lab);
       if (c.t === "slider") {
@@ -428,6 +472,7 @@ export function initPerson(scene: BroskiScene): PersonDebug {
             apply({ ...cur, [c.k]: i }, c.k, false);
             syncRow(row, c.k);
             // Keep focus and scroll position while comparing shades.
+            if (c.k === "hairColor") syncCustom();
             if (c.k === "lipColor") for (const k of ["lipCoverage", "lipFinish"] as const) syncRow($('[data-key="' + k + '"]'), k);
             renderSlots();
           });
@@ -440,12 +485,22 @@ export function initPerson(scene: BroskiScene): PersonDebug {
           const b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "radio"); b.dataset.v = String(i); b.textContent = n;
           b.addEventListener("click", () => {
             const next = { ...cur, [c.k]: i } as PersonParams;
+            // Only preview laid edges with this style. Leave saved looks and manual edits alone.
+            if (c.k === "hair" && cur.hair !== i) {
+              if (autoEdges) next.edges = 0;
+              autoEdges = P.HAIR_KEYS[i] === "pickfro" && !cur.edges;
+              if (autoEdges) next.edges = 77;
+            }
             if (c.k === "hat" && i === 3 && cur.hat !== 3) next.hatColor = 6;      // the flight cap starts in leather
             if (c.k === "glasses" && i === 4 && cur.tint === 0) next.tint = 1;      // sunglasses start tinted
             if (c.k === "glasses" && i !== 4 && cur.glasses === 4 && cur.tint === 1) next.tint = 0;
             apply(next, c.k, false);
             // Keep the selected button focused while comparing expressions.
-            if (c.k === "smile" || c.k === "speech" || c.k === "teeth" || c.k === "lipFinish") {
+            if (c.k === "hair" || c.k === "hairPart" || c.k === "beard") {
+              for (const r of pane.querySelectorAll<HTMLElement>("[data-key]")) syncRow(r, r.dataset.key as PKey);
+              syncGroups();
+              renderSlots();
+            } else if (c.k === "smile" || c.k === "speech" || c.k === "teeth" || c.k === "lipFinish") {
               syncRow(row, c.k);
               renderSlots();
               if (c.k === "smile") scene.previewSmile();
@@ -454,6 +509,18 @@ export function initPerson(scene: BroskiScene): PersonDebug {
           });
           g.appendChild(b);
         });
+        if (c.groups) {
+          // A long list folds into families. The one in use starts open.
+          g.className = "pc-folds";
+          const all = [...g.children];
+          for (const { label, styles } of c.groups) {
+            const fold = document.createElement("details"), title = document.createElement("summary"), list = document.createElement("div");
+            fold.name = "pc-" + c.k; fold.open = styles.includes(cur[c.k]);
+            title.textContent = label;
+            list.className = "pc-ch"; list.append(...styles.map(i => all[i]));
+            fold.append(title, list); g.append(fold);
+          }
+        }
         row.appendChild(g);
       }
       if (c.k === "speech") {
@@ -487,15 +554,19 @@ export function initPerson(scene: BroskiScene): PersonDebug {
         pane.append(lines);
       }
     }
-    syncLooks();
+    syncLooks(); syncGroups();
     pane.appendChild(slotsEl);   // saved looks sit at the end of every tab, so the sliders get the room on a phone
   }
   function syncRow(row: HTMLElement, k: PKey): void {
     const reason = unavailable(k);
-    if (k === "lipColor" || k === "lipNatural") {
+    // Most cuts use only a few of these, so the others stay out of the way.
+    row.hidden = P.HAIR_USES[k]?.(P.HAIR_KEYS[cur.hair]) === false;
+    const shades: Partial<Record<PKey, string>> = { lipColor: P.LIP_NAMES[cur.lipColor], lipNatural: P.BARE_LIP_NAMES[cur.lipNatural],
+      hairColor: P.HAIR_NAMES[cur.hairColor] ?? "Custom", beardColor: P.HAIR_NAMES[cur.beardColor-1] ?? "Match hair", highlight: P.HIGHLIGHT_NAMES[cur.highlight], hair: P.HAIR_STYLES[cur.hair] };
+    if (shades[k]) {
       const lab = row.querySelector(".pc-lab")!;
       const shade = lab.querySelector("output") ?? document.createElement("output");
-      shade.textContent = k === "lipColor" ? P.LIP_NAMES[cur.lipColor] : P.BARE_LIP_NAMES[cur.lipNatural];
+      shade.textContent = shades[k]!;
       lab.append(shade);
     }
     row.classList.toggle("pc-inactive", !!reason);
@@ -507,6 +578,14 @@ export function initPerson(scene: BroskiScene): PersonDebug {
     }
     for (const b of row.querySelectorAll<HTMLButtonElement>("[data-v]")) { const on = !reason && +b.dataset.v! === cur[k]; b.classList.toggle("on", on); b.setAttribute("aria-checked", String(on)); }
     const inp = row.querySelector<HTMLInputElement>("input[type=range]"); if (inp && +inp.value !== cur[k]) { inp.value = String(cur[k]); inp.dispatchEvent(new Event("person-sync")); }
+  }
+  /** A heading goes when everything under it is hidden. */
+  function syncGroups(): void {
+    for (const title of pane.querySelectorAll<HTMLElement>(".pc-group")) {
+      let row = title.nextElementSibling as HTMLElement | null, shown = false;
+      for (; row && !row.classList.contains("pc-group"); row = row.nextElementSibling as HTMLElement | null) shown ||= !row.hidden;
+      title.hidden = !shown;
+    }
   }
   function syncAll(): void { renderPane(); renderSlots(); }
 

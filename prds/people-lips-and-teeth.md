@@ -40,6 +40,29 @@ Wayne found the upper teeth too long, even with the sliders at their lowest. The
 
 The lower row looked gray and yellow beside the upper one. Both rows now share one enamel color, and the lower one only sits a little further into the shade. Teeth brightness and all four Teeth choices change both rows together. Braces has brackets on the lower row too.
 
+## Fifth pass
+
+2026-12-23. Wayne said Delighted and Smile were still terrible and sent three photos of real smiles beside a capture of Robin on mybot.wtf. Robin's eyes were wide open, her upper lip was a flat line with a point at each end, and a black gap sat under the teeth.
+
+Aiming for a level upper lip was the mistake. In the photos the corners end 3 to 4.5 mm above the middle of the upper lip, and the lower lip rests against the edges of the upper teeth.
+
+- The upper lip hangs in a soft curve. The corners now sit 3 to 5 mm above its middle on Natural.
+- The lower lip rests on the biting edges and follows their arc. A Natural smile opens about 7 mm instead of 10.
+- The lower teeth stay behind the lip in a smile. Raise **Lower teeth** to show them.
+- Cheeks lift higher, and the brows rise about half as much as before.
+- Large or round eyes raise the lower lid further, so Robin looks happy instead of startled. Small eyes keep the old amount.
+
+In a full side view the corner of an open smile still looks dark, because the teeth are painted on a surface behind the lips. The gap is smaller than before.
+
+## Sixth pass
+
+2026-12-23. Even after the fifth pass, holding Delighted as the waiting face in Talk and Call felt off, and heavy eye squint plus tight cheek lift pinched the eyes and cast dark shadows under the cheeks. Wayne reviewed three rendered alternatives and picked Option B (candid soft smile).
+
+- Talk and Call mode no longer hold Delighted as their default waiting face. Talk starts in calm, delays applying reply expressions until speech begins, and relaxes delighted replies to warm once speech finishes. Call clears Delighted on invite preview, room start, join, view change, face-tracking stop and hangup, and keeps transient camera smiles out of the serialized look.
+- People Delighted now uses a softer candid smile (`smile: 0.85`, level chin, gentler Natural and Broad jaw openings and slight left-right asymmetry).
+- Happy eyes rely on a direct lower-lid rise in the skin shader (tracked by the eyelid contact shadow) instead of heavy eye squint, keeping upper lids and brows relaxed across eye shapes.
+- The cheek apple is wider and softer with gentler normal tilt, clearing the dark under-cheek shadows while keeping Alloy unchanged.
+
 ## Controls
 
 The Mouth tab is grouped into Lips, Smile and teeth, Tongue, and Speech. It has the Teeth choice and twelve new sliders:
@@ -65,12 +88,12 @@ Thirteen keys are added at the end of the saved look. Older links open with the 
 
 ## Checks
 
-- `node scripts/people-smile-shape-test.mjs <port>` reads the posed lips back from the graphics card. It measures Natural and Broad on all 23 portraits: a level upper lip, a single lower arc and an opening within the range seen in the photos.
+- `node scripts/people-smile-shape-test.mjs <port>` reads the posed lips back from the graphics card. It measures Natural and Broad on every portrait: raised corners, a lower lip close to the teeth, a single lower arc and an opening within the range seen in the photos.
 - `people-feature-test.mjs` used to fail now and then on a busy machine. It compared its first two frames before everything had loaded. It now waits for two equal frames, and still fails if they never match.
 
 ## Limits
 
-- Not checked on a physical iPhone or with a live camera.
+- Wayne checked Delighted and the Mouth sliders on an iPhone on 2026-12-23: looks good. Not checked with a live camera.
 
 ## Release
 

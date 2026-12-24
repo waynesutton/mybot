@@ -196,8 +196,18 @@ assert.ok(Math.abs(tilt.bend[0])<1e-6 && tilt.bend[2]<-.02);
 assert.deepEqual(profile(yaw(0),.10,{yaw:0,pitch:0}),zero);
 console.log("Left and right spins, tip follow-through, profile tilt and reset passed at 20–120 fps");
 
-import { beardCoverage, fadeDensity, fadeEdge, hairlineDensity, ROOT_DATA, sculptProfile, strandRoots } from "../src/person-groom.ts";
+import { beardCoverage, fadeDensity, hairEdge, hairlineDensity, ROOT_DATA, sculptProfile, strandRoots } from "../src/person-groom.ts";
 import { defaultPerson, portraits } from "../src/person-params.ts";
+// The shaped styles stay off the lips, and each covers its own part of the face.
+for (const width of [.814,1,1.186]) {
+  const at = (style,x,y,z=.094) => beardCoverage(width*x,y,z,0,width,-.04,style);
+  for (let style=4; style<=8; style++) for (let mm=-35; mm<=35; mm++) assert.equal(beardCoverage(width*mm*.001,-.04,.094,.5,width,-.04,style),0);
+  assert.ok(at(4,.004,-.074)>.8 && at(4,.045,-.06)<.05 && at(4,.010,-.026)<0);
+  assert.ok(at(5,.001,-.060)>.8 && at(5,.020,-.074)<.05 && at(5,.010,-.026)===0);
+  assert.ok(at(6,.045,-.05,.06)>.5 && at(6,.010,-.026)<0);
+  assert.ok(at(7,.003,-.095)>.3 && at(7,.003,-.060)===0 && at(7,.010,-.026)===0);
+  assert.ok(at(8,.010,-.026)<0);
+}
 for (const width of [.814,1,1.186]) {
   const field = (x,y,lip=0) => beardCoverage(width*x,y,.094,lip,width,-.04);
   assert.ok(field(.006,-.026)<0);
@@ -214,7 +224,7 @@ const mesh = new Float32Array([.031,.028,.08, 0,-.04,.096, 0,.018,.095, .05,-.05
 const original = mesh.slice();
 sculptProfile(mesh,defaultPerson());
 assert.deepEqual(mesh,original);
-sculptProfile(mesh,{...defaultPerson(),...portraits.Andre});
+sculptProfile(mesh,{...defaultPerson(),...portraits.Andre,bridge:22});
 assert.deepEqual(mesh.slice(0,6),original.slice(0,6));
 assert.ok(mesh[8]<original[8] && mesh[9]>original[9]);
 console.log("Fade height, beard and lip separation, profile and landmarks passed");
@@ -256,8 +266,29 @@ const dense=roots({indices:crowded});
 assert.equal(dense.length,26400*stride);
 assert.deepEqual(dense.slice(0,24000*stride),roots({indices:crowded,scalp:empty}));
 for (const width of [.814,1,1.186]) {
-  const edge = fadeEdge(.03*width,.028,width);
-  const density = (cut,offset) => hairlineDensity(cut,.03*width,edge+offset,.075,.028,width,offset);
+  // The line-up belongs to the front. Leave a smooth arch over both
+  // ears and a single continuous taper into the nape on every width.
+  for (const sign of [-1,1]) {
+    const side = (y,z,line=0) => hairEdge(sign*.075*width,y,z,.028,width,line);
+    assert.ok(side(.028,-.012)<0 && side(.05,-.012)>0);
+    assert.ok(side(.04,-.012)<side(.04,-.025));
+    assert.ok(side(0,-.055)>0 && side(-.061,-.08)<0);
+    let last = side(0,-.09), crossings = 0;
+    for (let i=1; i<=90; i++) {
+      const z = -.09+i*.001, d = side(0,z);
+      assert.equal(d,side(0,z,1));
+      assert.ok(Math.abs(last-d)<.0011,"step behind the ear");
+      if ((last>0)!==(d>0)) crossings++;
+      last = d;
+    }
+    assert.equal(crossings,1);
+  }
+  const edge = .09-hairEdge(.03*width,.09,.075,.028,width,0);
+  assert.ok(Math.abs(hairEdge(.03*width,edge,.075,.028,width,0))<1e-9);
+  const density = (cut,offset) => hairlineDensity(cut,edge+offset,.075,.028,offset,0,50);
+  // A line-up straightens the forehead, so its corners rise to meet the middle.
+  const dip = line => Math.max(...[0,.02,.045].map(x=>.09-hairEdge(x*width,.09,.09,.028,width,line)))-Math.min(...[0,.02,.045].map(x=>.09-hairEdge(x*width,.09,.09,.028,width,line)));
+  assert.ok(dip(1)<dip(0)*.5);
   assert.equal(density("bald",.002),0);
   for (const cut of ["fade","coils","buzz","bun","shag"]) {
     assert.equal(density(cut,-.008),0);

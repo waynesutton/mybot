@@ -158,7 +158,8 @@ try {
   }
   for (const {seam, squint} of results.slice(1)) {
     assert.ok(seam > .72, "Dark vertical stripe between the central incisors");
-    assert.ok(squint > .26 && squint < .5, "Expected a gentle lid squeeze");
+    // Large, round eyes raise the lower lid further, or a smile looks startled.
+    assert.ok(squint > .26 && squint < .7, "Expected the lower lids to lift");
   }
   assert.ok(results[2].arc >= 5, "Broad smile has a flat row of teeth");
 } finally {

@@ -37,7 +37,7 @@ Seven keys are added at the end of the saved look. Older links open with 50 for 
 ## Limits
 
 - `alloy-test.mjs` still looks for controls the site no longer has. Alloy was compared by eye and does not use the nose code.
-- Not checked on a physical iPhone.
+- Wayne checked the sliders on an iPhone on 2026-12-23: looks great.
 
 ## Release
 

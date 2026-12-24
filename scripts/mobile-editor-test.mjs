@@ -19,7 +19,8 @@ async function verify(width, height) {
   check(win.broskiPerson, "People unavailable");
   const doc = win.document;
   const get = selector => doc.querySelector(selector);
-  const all = selector => [...doc.querySelectorAll(selector)];
+  // Rows that don't apply to the hairstyle are hidden.
+  const all = selector => [...doc.querySelectorAll(selector)].filter(el => !el.closest(".pc-pane>[hidden]"));
   const box = element => element.getBoundingClientRect();
   const color = element => win.getComputedStyle(element).color;
   const fits = element => element.scrollWidth <= element.clientWidth + 1;
@@ -38,12 +39,19 @@ async function verify(width, height) {
   check(fits(get("#style-toggle")) && fits(scroll), "Style runs into Customize");
   get("#personedit").click();
   await wait(250);
+  // A coil fade with a beard uses most of the hair settings.
+  win.broskiPerson.set({ hair: 10, beard: 3 });
   const categories = all(".pc-tabs button");
   check(categories.length === 10 && get("#person").offsetWidth, "Missing categories");
   let sliders = 0;
   for (const tab of categories) {
     tab.click();
     check(fits(scroll) && fits(get(".pc-tabs")), tab.innerText + " overflow");
+    for (const fold of all(".pc-folds summary")) check(fold.offsetHeight >= 44 && fits(fold), fold.innerText);
+    if (tab.dataset.tab === "hair") {
+      check(all(".pc-folds details[open]").length === 1 && get(".pc-folds .on").offsetHeight >= 44, "Hairstyle family closed");
+      check(!all("[data-key=edges]").length && get(".pc-mix input").offsetHeight >= 44, "Hair settings");
+    }
     for (const label of all("#person .pc-lab")) {
       check(label.offsetHeight && color(label) === color(get("#panel")) && fits(label), label.innerText);
     }
@@ -72,7 +80,7 @@ async function verify(width, height) {
     scroll.scrollTop = scroll.scrollHeight;
     check(box(get(".pc-slot:last-child")).bottom <= box(scroll).bottom + 1, "Saved looks clipped");
   }
-  check(sliders === 79, "Expected 79 People sliders, found " + sliders);
+  check(sliders === 85, "Expected 85 People sliders, found " + sliders);
   get(".pc-done").click();
   for (const tab of all("#tabs button")) {
     tab.click();
@@ -87,11 +95,14 @@ async function verify(width, height) {
 
 const tab = bear("open", origin + "/docs.html", "--id");
 try {
+  bear("eval", tab, 'window.prior = localStorage.getItem("broski-person"); true');
   for (const [width, height] of [[320, 568], [390, 740], [440, 752], [844, 390], [1280, 800]]) {
     const count = Number(bear("eval", tab, `(${verify})(${width},${height})`));
     if (!count) throw Error("Missing editor results");
     console.log(width + "x" + height, count, "People sliders passed");
   }
 } finally {
+  // Let the last edit save before putting the visitor's look back.
+  bear("eval", tab, 'document.body.replaceChildren(); new Promise(done => setTimeout(() => { if (prior === null) localStorage.removeItem("broski-person"); else localStorage.setItem("broski-person", prior); done(true); }, 400))');
   bear("close", tab);
 }

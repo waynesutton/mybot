@@ -1,11 +1,13 @@
 // Node 24. Pass a Vite port or a preview URL. Use a disposable BrowserBear tab.
-import { execFileSync } from "node:child_process";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import assert from "node:assert/strict";
 import { setTimeout as pause } from "node:timers/promises";
 import { defaultPerson, pMax, portraits } from "../src/person-params.ts";
 
-const bear = (...args) => execFileSync("browserbear", [...args, "--profile", "agent"],
-  { encoding: "utf8", timeout: 90000 }).trim();
+const exec = promisify(execFile);
+const bear = async (...args) => (await exec("browserbear", [...args, "--profile", "agent"],
+  { encoding: "utf8", timeout: 90000 })).stdout.trim();
 const base = process.argv[2] || "5173";
 const url = new URL("/?style=person", /^\d+$/.test(base) ? "http://127.0.0.1:"+base : base);
 
@@ -110,22 +112,31 @@ async function measure(looks, fallback) {
 
 const fallback = process.argv.includes("--fallback");
 const looks = Array.from({length:fallback ? 8 : pMax("hair")+1},(_,hair) => ({...defaultPerson(),...portraits.Hana, hair}));
-const tab = bear("open",url.href,"--id");
-try {
-  const run = js => bear("eval",tab,js);
-  run("void ("+measure+")("+JSON.stringify(looks)+","+fallback+").then(rows=>window.motionResult={rows},e=>window.motionResult={error:String(e)})");
-  for (let i=0; i<300 && run("!!window.motionResult")!=="true"; i++) await pause(800);
-  const {rows,error} = JSON.parse(run("JSON.stringify(window.motionResult)"));
-  assert.ifError(error);
+async function share(looks) {
+  const tab = await bear("open",url.href,"--id");
+  try {
+    const run = js => bear("eval",tab,js);
+    await run("void ("+measure+")("+JSON.stringify(looks)+","+fallback+").then(rows=>window.motionResult={rows},e=>window.motionResult={error:String(e)})");
+    for (let i=0; i<300 && await run("!!window.motionResult")!=="true"; i++) await pause(800);
+    const {rows,error} = JSON.parse(await run("JSON.stringify(window.motionResult)"));
+    assert.ifError(error);
+    return rows;
+  } finally {
+    await bear("close",tab);
+  }
+}
+// Three tabs share the cuts. Each one still draws every frame of its own pairs.
+const third = Math.ceil(looks.length/3);
+const rows = (await Promise.all([0,1,2].map(i => share(looks.slice(i*third,(i+1)*third))))).flat();
+{
   console.table(rows);
   assert.equal(new Set(rows.map(r=>r.style)).size,looks.length);
   for (const row of rows) {
-    const fixed = fallback ? [0,1,6].includes(row.style) : ["bald","buzz","fade"].includes(row.style);
+    const fixed = fallback ? [0,1,6].includes(row.style) : ["bald","buzz","fade","crop","waves360"].includes(row.style);
     if (!fallback) assert.equal(row.rebuilds,0,row.style+" rebuilt while moving");
-    for (const key of ["turn","headBob","sway","bounce"])
+    // Cornrows lie flat, and from the front only a turn shows the ends move.
+    for (const key of row.style==="cornrows" ? ["turn"] : ["turn","headBob","sway","bounce"])
       assert.ok(fixed ? row[key]===0 : row[key]>0, row.style+" "+key);
   }
   console.log("Turn, Head bob, Sway, Bounce and reduced motion passed for "+rows.length+(fallback?" fallback":" People")+" cuts");
-} finally {
-  bear("close",tab);
 }

@@ -48,7 +48,7 @@ mine = Array.from({length:99}, () => ({ts:now-1000,chars:2}));
 assert.equal((await clip()).ok,true);
 mine.push(mine[0]);
 assert.equal((await clip()).reason,"rate");
-mine = Array.from({length:2999}, () => ({ts:now-120000,chars:2}));
+mine = Array.from({length:599}, () => ({ts:now-120000,chars:2}));
 assert.equal((await clip()).ok,true);
 mine.push(mine[0]);
 assert.equal((await clip()).reason,"client_daily");
@@ -74,7 +74,7 @@ try {
   };
   await lookup("Seattle",AbortSignal.timeout(3000),process.env.FIRECRAWL_API_KEY);
 } finally { globalThis.fetch = previous; }
-console.log("Admin denial, allowlist, limits, 100th clip, 3,000 clips, site minutes and Firecrawl credit checks passed.");
+console.log("Admin denial, allowlist, limits, 100th clip, 20 minutes per visitor, site minutes and Firecrawl credit checks passed.");
 
 // Exercise settings persistence with a test-only identity injected into the bundle.
 const testBuild = await build({

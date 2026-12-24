@@ -4,7 +4,14 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 
 ## [Unreleased]
 
+### Changed
+- Talk and Call mode no longer hold Delighted as a waiting face (Talk starts in calm and relaxes delighted replies to warm once speech ends; Call clears Delighted while waiting and stops live camera smiles from saving into your resting look). People Delighted now uses a softer candid smile with clear lower-lid smiling eyes and smoother cheeks. See [People lips, teeth and smiles](prds/people-lips-and-teeth.md#sixth-pass).
+
 ### Added
+- Act now has a dedicated Breathing row (Light, Mid and Heavy workout) in both the dock tray and Edit → Act. People models asymmetric inhale and exhale timing, early nostril flare, chest and shoulder lift, lagged head bob and nasal-to-oral transitions; other styles pulse their chest and posture to the same pace. See [Breathing in Act](prds/breathing.md).
+- People has a new portrait, Romy, with a blonde quiff over clipped sides, matte red lips and gold earrings. The Quiff cut is under Hair, and Glasses has four earring styles for any portrait. See [Quiff, earrings and Romy](prds/people-quiff-and-earrings.md).
+- People portraits speak with a voice that suits them. A voice button in Talk opens 11 voices for women, men and a neutral voice, from young to older. Each avatar remembers its own choice. See [Voices](prds/voices.md).
+- People has 17 new hairstyles for textured hair, including six afros, an afro puff, 360 waves, cornrows, box braids and locs. Curly, Coil fade, Fade and Buzz are redrawn. New sliders set volume, curl size, line-up, fade height and baby hairs. Hair has 32 named colors, a custom color and dark roots. Facial hair has five new shapes and its own color. Nine new portraits use them. See [Textured hair](prds/people-textured-hair.md).
 - Calls can use a Cloudflare relay when a network blocks a direct connection. They also reconnect after a dropped or changed network, keep the phone screen awake and accept a mic turned on mid-call. See [Call relay and reconnecting](prds/call-relay.md).
 - Both admin views show seven days of call totals: links created, connected, failed, reconnects, relayed and minutes. See [Call totals](prds/call-relay.md#call-totals).
 - Talk opens with a short hello while the microphone starts.
@@ -14,6 +21,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - People lips have fine creases, soft cushions and natural two-tone color that hold up in a close-up. Pick one of eight lip styles, then adjust seven new sliders. Lipstick has twelve new shades, five finishes and a liner. See [People lip detail and lipstick](prds/people-lips-detail.md).
 - Duo view is also in Edit → Look. Turn it on to open its controls, then fold them away with Adjust Duo view. Interact works as before. See [Editor placement and Interact](prds/editor-interact.md).
 - Gloss has a new colour, Ember: glowing orange dots on black that break into dashes across the chest. Find it under Edit → Look → Colour. See [Gloss Ember](prds/gloss-ember.md).
+- Made [You up?](prds/you-up.md), a private 36-second group call with Zuri, Mei, Leon and Darius. The homepage film stays the same.
 - People has a real tongue. Act has Tongue out and Playful tongue, and the Mouth tab has five new sliders for shine and tongue length, width, tip and color. Open mouths show a redrawn throat, lower teeth and wet inner lips. See [People tongue and mouth](prds/people-tongue.md).
 
 - People smiles look natural on every portrait, with sharper teeth and a relaxed look around the eyes. Choose Natural, Veneers, Worn or Braces. Twelve new Mouth sliders change the lips, the smile and the teeth, including a front gap, gums and the lower row. See [People lips, teeth and smiles](prds/people-lips-and-teeth.md).
@@ -68,6 +76,8 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - Sila turns speech into light in the Look tray. Alloy remains available in Edit and through saved links.
 
 ### Changed
+- Delighted and Smile on People match photos of real smiles more closely. The corners lift, the lower lip rests by the teeth instead of leaving a black gap, and round eyes no longer look startled. See [the fifth pass](prds/people-lips-and-teeth.md#fifth-pass).
+- In People → Hair, Close cuts comes first and Afros and curls comes last. The order of the groups no longer affects Shuffle.
 - Pinch in Duo view changes the size of the avatar. It used to move the viewer. Lines replaces Glow as the starting stage, and Auto is on for new visits. Links that carry a size or height open as saved.
 - Double-tap or double-click any avatar and it nods as the view resets. It used to smile. One tap still smiles, after a 0.3 second wait for a second tap. Lumi’s head still spins.
 
@@ -117,6 +127,8 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - Removed the floating Powered by Convex badge from the homepage.
 
 ### Fixed
+- One visitor can no longer use the whole day's recording time. Each network gets 20 minutes in 24 hours, and an IPv6 network counts as one visitor.
+- People hair now tapers over the ears and down the neck. Fixed hard corners on curls, gray streaks on Buzz, disconnected plaits and square ends on tied styles. Picked-out afro starts with adjustable laid edges.
 - The Duo fold line sits on the crease in Safari on iPhone Duo. It was 42 px too low with one tab open and 66 px too low with a row of tabs.
 - Admin dashboard bars and chart points show their recorded values again. The page's security policy was dropping their heights.
 

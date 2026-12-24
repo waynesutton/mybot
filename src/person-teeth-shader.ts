@@ -121,6 +121,8 @@ Crown lowerTeeth(vec2 p,float px){
   float show=uBite.w*uSet.y, bite=max(0.,jaw-.115*uSet.y);
   // It also follows the length of the upper teeth, or short ones would leave a hole.
   float bottom=arch+3.55-.5*uSet.y*(4.75-upperSize().z)-1.1*(show-.5*uSet.y)+bite*(18.9+3.8*jaw);
+  // The lower lip covers this row in a smile unless the slider brings it up.
+  bottom+=2.4*uSet.y*(1.-smoothstep(.45,1.,uBite.w))*(1.-smoothstep(.16,.36,jaw));
   float x=(p.x-.35)/scale;
   Crown c=crown(px/scale,x,-(bottom+.0045*x*x)/scale,1.);
   c.mask*=max(smoothstep(.24,.44,jaw),smoothstep(.04,.20,show)*smoothstep(.05,.11,jaw))*(1.-smoothstep(20.,26.,abs(p.x)));

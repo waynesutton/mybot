@@ -22,10 +22,17 @@ const timed = rest.includes("--time");
 const url = new URL("/?style=person", /^\d+$/.test(base) ? "http://127.0.0.1:" + base : base);
 
 const look = (name, extra) => ({ ...defaultPerson(), ...portraits[name], ...extra });
+const hairline = (hair, edges=0) => look("Miles", { hair, hairColor:10, beard:0, highlight:0, hairVolume:50, curlSize:50, edges, lineUp:70, hat:0 });
 // zoom is the manual magnification (16 is the closest the app allows).
 // at is the point to centre, in the unmagnified frame: -1 to 1 from the
 // left and bottom edges.
 export const views = {
+  "curly-ear": { person: hairline(7), yaw: -1.49, zoom: 7.45, at: [-.043, .059] },
+  "picked-out-forehead": { person: hairline(24,77), yaw: -.73, zoom: 5.35, at: [-.025, .20] },
+  "cropped-coils-nape": { person: hairline(30), yaw: 1.75, zoom: 5.15, at: [.119, -.071] },
+  "buzz-nape": { person: hairline(1), yaw: 1.75, zoom: 6.2, at: [.12, -.066] },
+  "low-fade-temple": { person: hairline(9), yaw: -1.45, zoom: 6, at: [.019, .084] },
+  "bun-temple": { person: hairline(6), yaw: -1.45, zoom: 6, at: [.019, .084] },
   "fringe-ginger-temple-16x": { person: look("Hana", { hairColor: 5 }), yaw: 0, zoom: 16, at: [.225, .11] },
   "fringe-ginger-chest-16x": { person: look("Hana", { hairColor: 5 }), yaw: 0, zoom: 16, at: [-.3, -.5] },
   "fringe-ginger-shoulder-16x": { person: look("Hana", { hairColor: 5 }), yaw: 0, zoom: 16, at: [.23, -.4] },
@@ -107,7 +114,10 @@ async function capture(view, size, timed) {
     covered++;
     for (let j = 0; j < 3; j++) mean[j] += data[i + j];
   }
-  return JSON.stringify({ image: frame.toDataURL("image/png"), cards: window.__cards, width: frame.width, ms,
+  // Transfer only the generated PNG in short blocks. A single long base64
+  // string can get changed in transit and leave an unreadable PNG.
+  const image = frame.toDataURL("image/png").split(",")[1].match(/.{1,16}/g);
+  return JSON.stringify({ image, cards: window.__cards, width: frame.width, ms,
     mean: mean.map(v => Math.round(v / Math.max(1, covered))), covered: covered / (data.length / 4) });
 }
 
@@ -119,7 +129,7 @@ if (import.meta.url === new URL(process.argv[1], "file://").href) {
     for (const [name, view] of Object.entries(views)) {
       if (only.length && !only.includes(name)) continue;
       const reply = JSON.parse(bear("eval", tab, `(${capture})(${JSON.stringify(view)},${size},${timed})`));
-      writeFileSync(join(out, name + ".png"), Buffer.from(reply.image.split(",")[1], "base64"));
+      writeFileSync(join(out, name + ".png"), Buffer.from(reply.image.join(""), "base64"));
       console.log(name, reply.width + "px", reply.cards.style, reply.cards.hairTris, "triangles",
         "mean", reply.mean.join(","), "covered", reply.covered.toFixed(3), timed ? reply.ms.toFixed(2) + " ms" : "");
     }

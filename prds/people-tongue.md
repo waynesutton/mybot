@@ -41,7 +41,7 @@ Five keys are added to the saved look. Older links open with 50 for each and gai
 - `alloy-test.mjs` and `people-hair-test.mjs` fail the same way without this change. Two of the three Alloy frames compared match the released build exactly. Delighted varies between runs on both builds.
 - Copy face does not track the tongue.
 - Agents can't choose the new actions in chat yet. That list is in `convex/http.ts`.
-- Not checked on a physical iPhone.
+- Wayne checked Tongue out and the sliders on an iPhone on 2026-12-23: looks good.
 
 ## Release
 

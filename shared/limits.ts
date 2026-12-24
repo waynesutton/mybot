@@ -1,7 +1,7 @@
 // [label, default, minimum, maximum] in the units shown in the editor.
 export const controls = {
   inputRate: ["Recordings per IP per minute", 100, 1, 300],
-  inputClient: ["Minutes per IP in 24 hours", 100, 1, 240],
+  inputClient: ["Minutes per IP in 24 hours", 20, 1, 240],
   inputSite: ["Minutes per day, sitewide", 100, 1, 10000],
   outputRate: ["Replies per IP per minute", 12, 1, 300],
   outputClient: ["Characters per IP in 24 hours", 8000, 1, 1000000],

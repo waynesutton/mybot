@@ -4,8 +4,13 @@
 
 ## In Progress
 
-
 ## Completed
+- [x] 2026-12-24 08:11 UTC Released [Breathing in Act](prds/breathing.md), the Talk and Call waiting-face fix and the softer Delighted smile to mybot.wtf in static release `1ae6d210` with the Convex backend deployed from the shared checkout. Verified 66 of 67 live files (home screen icon remains Cloudflare's cached copy), live People breathing and smiles, and `/admin`.
+- [x] 2026-12-24 07:37 UTC Tightened [per-visitor limits](prds/admin-usage.md) and deployed the backend. Verified guest sessions, speech and chat live.
+- [x] 2026-12-24 07:01 UTC Released the [warmer Delighted and Smile](prds/people-lips-and-teeth.md#fifth-pass) and [Romy, Quiff and earrings](prds/people-quiff-and-earrings.md) to mybot.wtf in static release `1e0af068`. Smile, portrait, quiff and editor checks passed on the live site. The home screen icon is still an old cached copy. Wayne asked for no commit.
+- [x] 2026-12-24 06:51 UTC Released [Voices](prds/voices.md) to mybot.wtf in static release `0393b9d2`. All 11 voices spoke on the live site. The home screen icon is still an old cached copy. Wayne asked for no commit.
+- [x] 2026-12-24 06:17 UTC Released [People hair and hairlines](prds/people-textured-hair.md) to mybot.wtf in static release `c4b4f42f`. Verified 71 live looks and 85 sliders at five screen sizes. Wayne requested deployment without a commit.
+- [x] 2026-12-24 05:57 UTC Applied Wayne’s four [Astra hairline picks](prds/people-textured-hair.md#hairline-review), softened the other cuts and moved Afros and curls to the end. Refreshed 32 local portraits.
 - [x] 2026-12-24 01:50 UTC Turned on the [Cloudflare call relay](prds/call-relay.md) in production and proved a relay-only call on mybot.wtf. Reconnecting went live on 2026-12-24 02:00 UTC in release `c177442f`. Call totals in both admin views and a simpler Talk greeting followed the same day.
 - [x] 2026-12-24 01:15 UTC Released [natural lip shades and curling facial hair](prds/people-natural-shades-and-beards.md) in static release `30eecbc0`. Verified 67 files and two routes. Lips and embed tests passed on mybot.wtf. The home screen icon is still an old cached copy.
 - [x] 2026-12-24 01:10 UTC Added [natural lip shades and curling facial hair](prds/people-natural-shades-and-beards.md) to People. Shipped after Wayne approved it.
@@ -15,6 +20,7 @@
 - [x] 2026-12-23 21:55 UTC Added [Duo view to Look](prds/editor-interact.md) and deployed it in static release `d4aeeead`. All eight Duo browser checks passed. Verified 67 files and two routes. The home screen icon is still an old cached copy.
 - [x] 2026-12-23 21:02 UTC Added the [Ember dot colour](prds/gloss-ember.md) to Gloss and deployed static release `8154aa52`. Verified 67 files and two routes.
 - [x] 2026-12-23 16:36 UTC Released [People tongue and mouth](prds/people-tongue.md) and [People lips, teeth and smiles](prds/people-lips-and-teeth.md) in static release `95d9ebd4`. Verified 67 files and two routes.
+- [x] 2026-12-23 08:59 UTC Rendered [You up?](prds/you-up.md) locally. Checked 1,080 frames, 18 dialogue cues and the full stereo mix. Kept the film private.
 - [x] 2026-12-22 17:55 UTC Added a Nose tab, seven new nose sliders and a different nose for each portrait. See [People noses](prds/people-noses.md). Deployed static release `737d260d`. Verified 67 files and two routes.
 - [x] 2026-12-22 08:34 UTC Changed double tap from a smile to a nod on every avatar and deployed static release `8a8d50d4`. Verified 67 files, two routes and 290 tap checks on mybot.wtf.
 - [x] 2026-12-22 08:05 UTC Improved the [People smile](prds/people-smiles.md), added Soft smile and Smirk and deployed static release `7a67d0d2`. Verified 67 files and two routes.

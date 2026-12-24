@@ -558,7 +558,7 @@ body.emote-on #hud,body.kb-open :is(#dock,#dockshow) {display:none}
   background:var(--selection);box-shadow:var(--press);transform:none;color:var(--ink);font-weight:700;
 }
 #hud #dock button[aria-pressed=true]:not(#livemic),#hud #acttray button.playing,
-#panel :is(#panelacts,#staterow,#morestates,#views,.party-actions) button:is(.playing,[aria-pressed=true]),
+#panel :is(#panelacts,#staterow,#morestates,#views,.party-actions,.breath-row) button:is(.playing,[aria-pressed=true]),
 #panel #person .pc-focus button.on {
   background:var(--ink);color:var(--paper);font-weight:700;box-shadow:none;
 }
@@ -737,7 +737,7 @@ body.emote-on #hud,body.kb-open :is(#dock,#dockshow) {display:none}
 #person .pc-gallery[aria-expanded=true]::after {transform:rotate(225deg)}
 #person .pc-portraits:not([hidden]) {gap:8px;grid-template-columns:repeat(4,minmax(0,1fr));padding:3px}
 #person #portraits button,.portrait-image {
-  background-image:url(/person-real/portraits.webp?v=29);background-size:400% calc(100% * var(--portrait-rows));
+  background-image:url(/person-real/portraits.webp?v=32);background-size:400% calc(100% * var(--portrait-rows));
 }
 #person #portraits button {
   display:flex;align-items:flex-end;justify-content:center;aspect-ratio:1;height:auto;
@@ -752,10 +752,26 @@ body.emote-on #hud,body.kb-open :is(#dock,#dockshow) {display:none}
 
 }
 #person .pc-sw button {min-width:44px;min-height:44px}
-#person :is([data-key=lipColor],[data-key=lipNatural]) .pc-sw {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px 3px;justify-items:center}
-#person :is([data-key=lipColor],[data-key=lipNatural]) .pc-sw button {width:min(100%,44px);height:auto;aspect-ratio:1;min-width:0;padding:0;border-radius:50%}
+#person :is([data-key=lipColor],[data-key=lipNatural],[data-key=hairColor],[data-key=beardColor]) .pc-sw {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px 3px;justify-items:center}
+#person :is([data-key=lipColor],[data-key=lipNatural],[data-key=hairColor],[data-key=beardColor]) .pc-sw button {width:min(100%,44px);height:auto;aspect-ratio:1;min-width:0;padding:0;border-radius:50%}
 #person .pc-sw button i {position:absolute;inset:50% 0 0;border-radius:0 0 50vmax 50vmax;pointer-events:none}
 #person .pc-sw button svg {position:relative}
+#person .pc-pane>[hidden] {display:none}
+#person .pc-folds {display:grid;gap:6px}
+#person .pc-folds summary {display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:0 12px;border-radius:12px;background:var(--fill);color:var(--ink);font-size:14px;cursor:pointer;list-style:none}
+#person .pc-folds summary::-webkit-details-marker {display:none}
+#person .pc-folds summary::after {content:"";width:6px;height:6px;margin-right:4px;border:solid;border-width:0 1.6px 1.6px 0;transform:rotate(45deg) translate(-2px,-2px)}
+#person .pc-folds [open]>summary {font-weight:700}
+#person .pc-folds [open]>summary::after {transform:rotate(225deg)}
+#person .pc-folds summary:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+#person .pc-folds .pc-ch {padding:6px 0 4px}
+#person .pc-custom {flex-direction:row;align-items:center;justify-content:space-between;cursor:pointer}
+#person .pc-mix {display:flex;align-items:center;gap:10px;flex-direction:row-reverse}
+#person .pc-mix output {font-size:13px;color:var(--copy);font-variant-numeric:tabular-nums}
+#person .pc-mix input {width:44px;height:44px;padding:0;border:0;border-radius:50%;overflow:hidden;background:none;cursor:pointer}
+#person .pc-mix input::-webkit-color-swatch-wrapper {padding:0}
+#person .pc-mix input::-webkit-color-swatch {border:0;border-radius:50%;box-shadow:inset 0 0 0 1px #0003}
+#person .pc-custom.on input {outline:2px solid var(--ink);outline-offset:2px}
 #person .pc-inactive small {font-weight:400;font-size:12px;color:var(--copy);margin-left:auto}
 #person .pc-inactive :is(.pc-ends,output) {display:none}
 #person .pc-inactive input,#pickers input:disabled {opacity:.38;cursor:default}
@@ -789,6 +805,28 @@ body.emote-on #hud,body.kb-open :is(#dock,#dockshow) {display:none}
 #hud #quickacts:has(.tongue-act:not([hidden])):not(:has(.lumi-act:not([hidden]))) button:nth-child(n) {flex-basis:18%}
 #acttray .party-actions {grid-template-columns:repeat(4,minmax(0,1fr));margin-top:10px;gap:4px}
 #hud #acttray .party-actions button {gap:4px;line-height:1.1}
+/* Dedicated Breathing row (Light, Mid, Heavy) in both dock Act and Edit > Act. */
+.breath-section {margin:8px 0 0}
+.breath-head {display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.breath-head small {font-size:11px;font-weight:400;color:var(--copy)}
+.breath-row {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;
+  padding:4px;border-radius:14px;background:var(--fill);box-shadow:inset 0 0 0 1px var(--hairline);
+}
+#hud #acttray .breath-row button,#panel .breath-row button {
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+  min-width:0;min-height:42px;height:auto;padding:4px 4px;border-radius:10px;
+  background:var(--paper);color:var(--ink);font-size:13px;font-weight:500;line-height:1.15;text-align:center;
+}
+#hud #acttray .breath-row button.playing,#panel .breath-row button.playing {
+  background:var(--ink);color:var(--paper);font-weight:700;box-shadow:none;
+}
+#panel .breath-section {margin:0 0 16px}
+#panel .breath-section h2 {margin-top:0}
+#panel .breath-row {padding:5px;gap:6px}
+#panel .breath-row button {min-height:48px;padding:6px 4px;font-size:14px}
+.breath-row button small {font-size:10.5px;font-weight:400;color:var(--copy);line-height:1.1}
+:is(#hud #acttray,#panel) .breath-row button.playing small {color:rgb(255 255 255 / .78)}
 @media(min-width:900px) {
   #hud :is(#tray,#acttray) {animation:none;left:auto;right:calc(18px + var(--safe-r));bottom:var(--lower);transform:none;width:360px;border-radius:20px}
   #hud #acttray .action-grid button {font-size:13px;white-space:normal}
@@ -809,6 +847,22 @@ body.emote-on #hud,body.kb-open :is(#dock,#dockshow) {display:none}
   #hud #wheelstrip button {min-height:44px;gap:1px;padding:1px 0}
   #hud #wheelstrip button svg {height:19px;width:19px}
   #acttray .action-label,#acttray .party-actions {margin:3px 0}
+  #acttray .breath-section {margin:4px 0 0}
+  #hud #acttray .breath-row button {min-height:38px;padding:3px 2px;font-size:12px}
+  #acttray .breath-row button small {font-size:10px}
+}
+@media(max-width:899px) and (max-height:620px) {
+  body[data-pop=acttray] {--lower:calc(78px + var(--safe-b))}
+  body[data-pop=acttray] #hud #dock {bottom:calc(10px + var(--safe-b))}
+  body[data-pop=acttray] #hud #dock button {height:48px}
+  #hud #acttray {padding-block:6px}
+  #acttray .pophead {margin-bottom:3px}
+  #acttray .action-label,#acttray .party-actions strong,#acttray .breath-row button small {display:none}
+  #quickacts {gap:3px}
+  #acttray .breath-section {margin:4px 0 0}
+  #acttray .breath-row {padding:2px;gap:4px}
+  #hud #acttray .breath-row button {min-height:40px;padding:2px}
+  #acttray .party-actions {margin:4px 0 0;gap:3px}
 }
 @media(min-width:540px) and (max-width:899px) and (max-height:500px) {
   #hud :is(#tray,#acttray) {
@@ -828,7 +882,12 @@ body.emote-on #hud,body.kb-open :is(#dock,#dockshow) {display:none}
   #hud :is(#tray,#acttray) {padding-block:6px}
   #hud #tray {width:334px}
   #tray #wheelstrip {margin-top:2px;row-gap:2px;grid-template-columns:repeat(6,minmax(0,1fr))}
+  #hud #acttray {display:flex;flex-direction:column}
+  #hud #acttray[hidden] {display:none}
   #acttray .action-label,#acttray .party-actions strong {display:none}
+  #acttray .breath-section {order:3;margin:6px 0 0}
+  #hud #acttray .breath-row button {min-height:36px;padding:2px}
+  #acttray .breath-row button small {display:none}
   #acttray .party-actions {margin:6px 0 0}
   #acttray .pophead {margin-bottom:4px}
 }
@@ -856,6 +915,27 @@ body:not(.kb-open):has(#dock:not([hidden]) #livemic[data-ptt=live]) #endchat {di
   #livebar #livekb span {display:none}
 }
 @media(prefers-reduced-motion:reduce) {#hud #livemic[data-ptt=live] .wave i {transition:none}}
+
+/* Voice list, opened from the Talk bar or Settings. */
+#livebar #livevoice {display:inline-flex;align-items:center;justify-content:center;width:44px;padding:0;border:0;border-radius:13px;background:none;color:var(--ink);cursor:pointer}
+#livevoice svg {width:20px;height:20px}
+#voices {
+  position:fixed;inset:auto 0 calc(var(--lower) + 66px);width:min(360px,100vw - 20px);max-height:min(312px,100dvh - var(--lower) - 90px);
+  margin:0 auto;padding:0 12px 12px;border:0;border-radius:20px;overflow:auto;overscroll-behavior:contain;
+  background:var(--paper);color:var(--ink);box-shadow:var(--float);font:400 15px/1.36 "Figtree",system-ui,sans-serif;
+}
+#voices header {position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;margin:0;padding:8px 0 4px 10px;border:0;background:var(--paper)}
+#voices :is(h2,h3) {margin:0;color:var(--ink);font:700 17px/1.3 "Figtree",system-ui,sans-serif;letter-spacing:-.02em;text-transform:none}
+#voices h3 {padding:10px 10px 4px;font-size:13px;font-weight:400;letter-spacing:0;color:var(--copy)}
+#voices button {min-height:44px;border:0;border-radius:10px;background:none;color:inherit;font:inherit;cursor:pointer;touch-action:manipulation}
+#voices header button {width:44px;padding:0}
+#voices header svg {width:18px;height:18px;vertical-align:middle}
+#voice-list button {scroll-margin-top:60px;display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:0 10px;text-align:left}
+#voice-list span {font-size:13px;color:var(--copy)}
+#voice-list button[aria-pressed=true] {background:var(--selection);font-weight:700}
+#voice-list button[aria-pressed=true] span {font-weight:400}
+#voices button:focus-visible {outline:2px solid var(--ink);outline-offset:-2px}
+@media (hover:hover) and (pointer:fine) {#voices button:not([aria-pressed=true]):hover {background:var(--fill-hover)}}
 
 /* Share the current look from Edit → Settings. */
 #panel #share-look {margin-top:12px}

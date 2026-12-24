@@ -1,10 +1,11 @@
 // Run with a local Vite port. Reads the posed lips back from the GPU and checks
 // the shape of the smile, in millimeters, on every People portrait.
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import { defaultPerson, portraits } from "../src/person-params.ts";
 import { rim } from "../src/person-mouth.ts";
-const bear=(...a)=>execFileSync("browserbear",[...a,"--profile","agent"],{encoding:"utf8",timeout:180000,maxBuffer:1e8}).trim();
+const exec=promisify(execFile), bear=async(...a)=>(await exec("browserbear",[...a,"--profile","agent"],{encoding:"utf8",timeout:180000,maxBuffer:1e8})).stdout.trim();
 async function go(list,mood,rimv){
   const wait=ms=>new Promise(r=>setTimeout(r,ms));for(let i=0;i<200&&!window.__personReal?.builds;i++)await wait(50);
   const b=window.broski,gl=b.gl,out={};b.debugFreeze=b.debugStill=b.blinkHold=true;
@@ -31,32 +32,38 @@ async function go(list,mood,rimv){
 const port = process.argv[2] ?? "5391", names = Object.keys(portraits);
 const width = v => Math.max(...v.up.map(r => r[1])) - Math.min(...v.up.map(r => r[1]));
 const right = rows => rows.filter(r => r[1] > -.5);
-function run(mood, looks) {
-  const tab = bear("open", "http://127.0.0.1:" + port + "/?style=person", "--id");
-  try { return JSON.parse(bear("eval", tab, `(${go})(${JSON.stringify(looks)},${JSON.stringify(mood)},${JSON.stringify([...rim])})`)); }
-  finally { bear("close", tab); }
+async function run(mood, looks) {
+  const tab = await bear("open", "http://127.0.0.1:" + port + "/?style=person", "--id");
+  try { return JSON.parse(await bear("eval", tab, `(${go})(${JSON.stringify(looks)},${JSON.stringify(mood)},${JSON.stringify([...rim])})`)); }
+  finally { await bear("close", tab); }
 }
 const looks = [1, 2].flatMap(smile => names.map(n => [n + " " + (smile === 1 ? "Natural" : "Broad"), { ...defaultPerson(), ...portraits[n], smile }]));
-// Browser calls time out after 20 seconds, so measure a few faces at a time.
-const smiles = {};
-for (let i = 0; i < looks.length; i += 12) Object.assign(smiles, run("delighted", looks.slice(i, i + 12)));
-let flattest = 0;
+// Browser calls time out after 20 seconds, so measure a few faces at a time in three tabs.
+const batches = Array.from({ length: Math.ceil(looks.length / 11) }, (_, i) => looks.slice(i * 11, i * 11 + 11)), smiles = {};
+await Promise.all([0, 1, 2].map(async () => {
+  for (let batch; (batch = batches.shift());) Object.assign(smiles, await run("delighted", batch));
+}));
+assert.equal(Object.keys(smiles).length, looks.length);
+const lifts = [];
 for (const [name, v] of Object.entries(smiles)) {
   const up = right(v.up), lo = right(v.lo), half = up.at(-1)[1], mid = lo[0][2];
-  // The upper lip runs almost level. Lifting it at the corners looks menacing.
-  const level = Math.max(...up.map(r => r[2])) - Math.min(...up.map(r => r[2]));
-  flattest = Math.max(flattest, level);
-  assert(level < 3.2, name + " upper lip bends " + level.toFixed(1) + " mm");
+  // In reference photos of real smiles the corners end 3 to 4.5 mm above the
+  // middle of the upper lip. Level lips bare the teeth like a grimace.
+  const lift = up.at(-1)[2] - up[0][2];
+  lifts.push(lift);
+  assert(lift > 1.8 && lift < 6, name + " corners sit " + lift.toFixed(1) + " mm above the middle");
   // The lower lip is one arc from the middle to the corner.
   for (let i = 1; i < lo.length; i++) if (lo[i][1] < half * .95) assert(lo[i][2] > lo[i - 1][2] - .35, name + " lower lip dips at " + lo[i][1]);
   const side = lo.find(r => r[1] > half * .55);
   assert(side[2] - mid < 4.6, name + " lower lip closes into a point");
   const ratio = (up[0][2] - mid) / width(v);
-  assert(ratio > .14 && ratio < .36, name + " opening is " + ratio.toFixed(2) + " of its width");
+  assert(ratio > .055 && ratio < .2, name + " opening is " + ratio.toFixed(2) + " of its width");
+  // The lower lip rests by the biting edges, so no dark gap opens under the teeth.
+  assert(mid > (name.endsWith("Broad") ? -5.4 : -4.2), name + " lower lip hangs " + -mid + " mm below the seam");
 }
 const base = { ...defaultPerson(), ...portraits.Mei, smile: 1 };
-const sliders = run("delighted", [["narrow", { ...base, smileWidth: 0 }], ["wide", { ...base, smileWidth: 100 }], ["level", { ...base, smileCurve: 0 }], ["lifted", { ...base, smileCurve: 100 }]]);
+const sliders = await run("delighted", [["narrow", { ...base, smileWidth: 0 }], ["wide", { ...base, smileWidth: 100 }], ["level", { ...base, smileCurve: 0 }], ["lifted", { ...base, smileCurve: 100 }]]);
 assert(width(sliders.wide) > width(sliders.narrow) + 2, "Smile width changes the mouth");
 const corner = v => right(v.up).at(-1)[2];
 assert(corner(sliders.lifted) > corner(sliders.level) + 2, "Smile curve lifts the corners");
-console.log("smile shape:", Object.keys(smiles).length, "smiles checked, upper lip within", flattest.toFixed(1), "mm of level");
+console.log("smile shape:", Object.keys(smiles).length, "smiles checked, corners lifted", Math.min(...lifts).toFixed(1), "to", Math.max(...lifts).toFixed(1), "mm");

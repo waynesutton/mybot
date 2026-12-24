@@ -5,7 +5,7 @@
 import type { PersonParams } from "./person-params";
 import { hairMotion } from "./person-hair-motion";
 import { PARTS_GLSL } from "./parts";
-import { EYES, FRAMES, HAIR, HATC, HIGHLIGHT, LIPS, SHIRT, SKIN, TINTS } from "./person-params";
+import { EYES, FRAMES, hairHex, HATC, HIGHLIGHT, LIPS, SHIRT, SKIN, TINTS } from "./person-params";
 import * as G from "./person-geo";
 
 const VS = `#version 300 es
@@ -469,6 +469,7 @@ export interface FaceWeights { [k: string]: number }
 export interface PersonFrame {
   alloy?: boolean;
   cryTime?: number;
+  breath?: [number, number, number, number];
   light?: import("./portrait-light").PortraitLight;
   material?: { layer: number; previous: number; start: number; parts?: number; meshReveal?: number };
   orbit?: { yaw: number; pitch: number };
@@ -524,7 +525,7 @@ export class PersonRenderer {
   private put(k: string, mesh: G.PMesh | null): void { this.drop(k); this.m[k] = mesh ? this.upload(mesh) : null; }
   /** coarse = a lighter head mesh while a slider is being dragged; the full mesh follows 250 ms after the last change. */
   setParams(p: PersonParams, coarse = false): void {
-    if (p.hair >= 8) p = { ...p, hair: [4, 1, 7, 3, 3, 4, 2, 4, 5, 6, 4, 4, 4][p.hair - 8] ?? 2 };   // Match the closest cut on the fallback mesh.
+    if (p.hair >= 8) p = { ...p, hair: [4, 1, 7, 3, 3, 4, 2, 4, 5, 6, 4, 4, 4, 7, 7, 7, 7, 7, 7, 6, 7, 7, 1, 1, 7, 4, 4, 1, 4, 4][p.hair - 8] ?? 2 };   // Match the closest cut on the fallback mesh.
     this.p = { ...p };
     const shapeSig = SHAPE_KEYS.map((k) => p[k]).join(",");
     const t0 = performance.now();
@@ -580,9 +581,9 @@ export class PersonRenderer {
     this.v4("uSkinP", p.blush / 100, p.freckles / 100, age, p.hair === 1 ? 1 : 0);
     const H = G.hairStyle(p.hair === 1 ? 2 : p.hair, age);
     this.v4("uHairLine", H ? H.line.F : 0.6, H ? H.line.S : 0.1, H ? H.line.B : -0.5, p.hair === 1 && p.hat === 0 ? 1 : p.hair === 1 ? 1 : 0);
-    const hair = hexRgb(HAIR[p.hairColor]); this.v3("uHair", hair);
+    const hair = hexRgb(hairHex(p)); this.v3("uHair", hair);
     const hi = HIGHLIGHT[p.highlight]; const hic = hi ? hexRgb(hi) : [0, 0, 0]; this.v4("uHi", hic[0], hic[1], hic[2], hi ? 1 : 0);
-    const browC = p.browColor === 0 ? hair.map((c) => c * 0.85) : hexRgb(HAIR[p.browColor - 1]);
+    const browC = p.browColor === 0 ? hair.map((c) => c * 0.85) : hexRgb(hairHex(p, p.browColor - 1));
     const browGrey = Math.max(0, (age - 0.7) / 0.3) * 0.6; this.v3("uBrowC", browC.map((c) => c + (0.6 - c) * browGrey));
     const lip = LIPS[p.lipColor]; const lc = lip ? hexRgb(lip) : [0, 0, 0]; this.v4("uLip", lc[0], lc[1], lc[2], lip ? p.lipCoverage / 100 : 0);
     this.f("uLipGloss", p.lipGloss / 100);

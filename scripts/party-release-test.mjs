@@ -25,7 +25,7 @@ async function check(width, height) {
     const moves = [["headBob", "pitch", .1], ["sway", "roll", .1], ["bounce", "lift", .022]];
     const picker = ["broski", "visi", "lumi", "person", "clay", "feelings", "sila", "visor", "baymax"];
     const styles = [...picker, "alloy"];
-    const action = (menu, move) => el("#" + menu + " + .party-actions [data-gesture=" + move + "]");
+    const action = (menu, move) => el("#" + menu + " ~ .party-actions [data-gesture=" + move + "]");
     function fits(button) {
       button.scrollIntoView({block:"nearest", behavior:"instant"});
       const r = button.getBoundingClientRect();

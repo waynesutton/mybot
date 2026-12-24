@@ -3,7 +3,7 @@
 type Point = number[];
 export type HairCard = (points: Point[], sides: Point[], widths: number[], seed: number, layer: number) => void;
 type PortraitCut = "cascade" | "pixie" | "tucked" | "lowpony";
-type Cut = "bob" | "blunt" | "sleek" | "fringe" | "long" | "waves" | "shag" | "swept" | PortraitCut;
+type Cut = "quiff" | "bob" | "blunt" | "sleek" | "silk" | "fringe" | "long" | "waves" | "shag" | "swept" | PortraitCut;
 const { sin, cos, PI } = Math;
 function ease(a: number, b: number, x: number): number {
   const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
@@ -49,7 +49,7 @@ function shapeBob(path: Point[], layer: number, angle: number, phase: number, pa
   }
 }
 
-export function looseHair(cut: Cut, skull: Float32Array, random: () => number, emit: HairCard): void {
+export function looseHair(cut: Cut, skull: Float32Array, random: () => number, emit: HairCard, volume = 50, rim: Point[] = []): void {
   let top = 0, temple = 0, brow = 0;
   for (let i = 0; i < skull.length; i += 3) {
     const x = Math.abs(skull[i]), y = skull[i + 1], z = skull[i + 2];
@@ -62,11 +62,13 @@ export function looseHair(cut: Cut, skull: Float32Array, random: () => number, e
   const sx = temple / 75, sy = top / 150, sz = brow / 98;
   const jitter = () => random() - 0.5;
   const shag = cut === "shag", swept = cut === "swept";
-  const portrait = cut === "cascade" || cut === "pixie" || cut === "tucked" || cut === "lowpony";
+  const quiff = cut === "quiff";
+  const portrait = quiff || cut === "cascade" || cut === "pixie" || cut === "tucked" || cut === "lowpony";
   const bob = cut === "bob" || shag || swept, wave = cut === "waves" || swept;
   // Sleek hair hangs under its own weight. Scale the combing rather than
   // skip it, so every cut still draws the same random sequence.
-  const sleek = cut === "sleek", calm = sleek ? .22 : 1;
+  // A silk press is the same straight hair, parted in the middle with no fringe.
+  const silk = cut === "silk", sleek = cut === "sleek" || silk, calm = silk ? .16 : sleek ? .22 : 1;
   // Neighbours share a bend, then separate slightly along the length.
   function ribbon(path: Point[], width: number, layer: number, angle: number, phase: number, pair: number, fringe = false, exposed = false) {
     if (cut === "bob") {
@@ -175,8 +177,8 @@ export function looseHair(cut: Cut, skull: Float32Array, random: () => number, e
   // The roots meet along a slightly irregular part. Sweep the wisps in
   // small bunches, with uneven gaps and longer sides outside the eyes.
   const parted = cut === "fringe" || cut === "blunt" || sleek;
-  const partX = (z: number) => -6 + .035*z + .82*sin(z*.12);
-  if (sleek) {
+  const partX = (z: number) => silk ? .5*sin(z*.11) : -6 + .035*z + .82*sin(z*.12);
+  if (sleek && !silk) {
     // One heavy, flat fringe cut at the lashes. The last few groups at
     // each temple step down to the cheekbone and square off the corner.
     for (let g = -30; g <= 30; g++) {
@@ -210,7 +212,7 @@ export function looseHair(cut: Cut, skull: Float32Array, random: () => number, e
         ], i < 3 ? 5.2 : .65, i < 3 ? 0 : 1.43, f*.6, g, i, true);
       }
     }
-  } else if (parted) {
+  } else if (parted && !silk) {
     for (const side of [-1, 1]) for (let g = 0; g < 14; g++) {
       const f = (g + .5 + .78*jitter()) / 14;
       const sweep = ease(.76, 1, f);
@@ -255,7 +257,22 @@ export function looseHair(cut: Cut, skull: Float32Array, random: () => number, e
     }
   }
 
-  if (portrait) return portraitGuides(cut, random, ribbon);
+  if (quiff) {
+    // Where this head's own hairline crosses the forehead, as an angle for every 10 mm.
+    const sums = Array.from({ length: 13 }, () => [0, 0]);
+    for (const [x, y, z] of rim) {
+      const bin = sums[Math.round(x/sx/10)+6];
+      if (bin && z > .03) { bin[0] += Math.atan2(y/sy-46, z/sz+5); bin[1]++; }
+    }
+    const start = sums.map(([sum, count]) => count ? sum/count : 0);
+    return quiffGuides(random, ribbon, .55 + .9*volume/100, x => {
+      const at = Math.max(0, Math.min(11.999, x/10+6)), i = Math.floor(at);
+      const a = start[i] || start[6], b = start[i+1] || a;
+      // The temples dip much lower than the long hair should.
+      return a ? Math.max(start[6]-.16, a+(b-a)*(at-i)) : .5;
+    });
+  }
+  if (portrait) return portraitGuides(cut as PortraitCut, random, ribbon);
 
   for (const sign of [-1,1]) {
     // Overlapping foundations follow the skull. In the outer layers, a
@@ -647,6 +664,53 @@ function portraitGuides(cut: PortraitCut, random: () => number,
       path.push([width*x+54*ease(.03,.82,t)+9*sin(t*6)*t,-34+t*(h+34),-97-35*ease(0,.43,t)+z*width*.72+t*8*cos(phase*3)]);
     }
     ribbon(path, i%6 ? 10 : .8, i%6 ? .33 : 1.18, PI,phase,i);
+  }
+}
+
+// Long on top, clipped at the sides. Thick locks stand up off the forehead,
+// roll back over the crown and fall to one side. Coordinates are in mm.
+function quiffGuides(random: () => number,
+  ribbon: (path: Point[], width: number, layer: number, angle: number, phase: number, pair: number, fringe?: boolean) => void, height: number, hairline: (x: number) => number) {
+  const jitter = () => random() - .5;
+  // `turn` runs over the head from the forehead (0) to the back of the
+  // crown (1), on the ellipsoid the other cuts share. Lift leans upwards at the
+  // front, where hair growing straight out would cover the brow.
+  const at = (x: number, turn: number, lift: number): Point => {
+    const from = hairline(x), a = from+(2.18-from)*turn, k = Math.sqrt(Math.max(.05, 1-(x/78)**2)), front = 1-ease(0, .55, turn);
+    return [x*(1+.0075*lift), 46+107*k*sin(a)+lift*(sin(a)+(1-sin(a))*.75*front), -5+107*k*cos(a)+lift*cos(a)*(1-.72*front)];
+  };
+  const part = .34, rows = 8;
+  for (let row = 0; row < rows; row++) {
+    const v = row/(rows-1), locks = [20, 13, 12, 11, 11, 10, 9, 8][row], wide = 61-15*v*v;
+    for (let g = 0; g < locks; g++) {
+      const u = 2*(g+.5+.26*jitter())/locks-1, phase = 2.4*g+1.7*row;
+      const left = 1-ease(part-.12, part+.20, u);
+      const pile = 1+.20*sin(phase)+.14*jitter(), rise = height*pile*(9+31*(1-ease(.10, .95, v)))*(1-.30*u*u);
+      const sweep = (.40-.10*v)*(1+.2*jitter()), over = (left ? -left*(30-9*u) : 14+6*u)*(1-.55*v)+7*sin(phase*1.7);
+      const wave = 5.5*(1-.5*v), count = row ? 11 : 18;
+      for (let i = 0; i < count; i++) {
+        const wisp = row ? i >= count-2 : i%6 === 5, dx = (row ? 2.4 : 3)*jitter(), dv = .13*jitter(), lift = 5*jitter();
+        // Stagger the front roots, or they line up like the teeth of a comb.
+        const root = Math.max(-.01, v*.86+(row ? dv : .012+.07*random()**2)+(row ? .022*u*u : 0));
+        const guide: Point[] = [];
+        for (let k = 0; k <= 7; k++) {
+          const t = k/7, close = 1-.62*ease(.2, 1, t), bend = row ? 0 : 5*sin(phase*2.3+i)*ease(0, .3, t);
+          // Up first, then over. The tip drops back towards the head.
+          const up = ease(-.12, .52, t)*(1-.72*ease(.50, 1.06, t)*(1-.35*left));
+          const x = wide*(u+dx/locks*close)+bend+over*ease(.18*v, 1, t)+wave*sin(5.4*t+phase)*ease(.12, .6, t);
+          guide.push(at(Math.max(-74, Math.min(74, x)), root+sweep*ease(.16, 1.02, t)+.02*sin(4.6*t+phase*1.3)*t,
+            k ? 1.5+(rise+lift*t+(wisp ? 5*t : 0))*up : -1.5));
+        }
+        const width = wisp ? .9 : (row ? 7.4 : 3.3)-(row ? 1.7 : .8)*(i%3);
+        ribbon(guide, width, wisp ? 1.15 : [0, .41, .85][i%3], .3*u, phase+.5*jitter(), i>>1);
+      }
+    }
+  }
+  // Fine hairs of uneven length soften the edge of the forehead.
+  for (let i = 0; i < 420; i++) {
+    const u = 2*random()-1, long = 14+16*random(), side = (u < part ? -1 : 1)*(3+6*random()), root = -.004+.022*random()**2;
+    ribbon([0, .25, .5, .75, 1].map(t => at(60*u+side*t*t, root+.05*t*t, long*Math.min(1, height)*ease(-.2, 1.3, t)-.6)),
+      i%3 ? .5 : 1, 1.3, .3*u, i*1.38, i);
   }
 }
 

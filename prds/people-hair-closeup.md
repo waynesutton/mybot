@@ -53,6 +53,6 @@ The first release, 2e2a969e from `ad34f04`, was broken for 145 seconds at one CD
 
 ## Known limits
 
-- The square root ends of the Ponytail hairline ribbons remain.
+- Ponytail showed square ends at the hairline in this release. The [local hairline update](people-textured-hair.md#hairline-review) softens them and keeps the strips under the hair.
 - Where an under layer ends at the shoulder, its hem is still a straight line.
 - Two swept Pixie ribbons that overlap at a slight angle show a faint crosshatch.

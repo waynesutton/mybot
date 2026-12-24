@@ -14,6 +14,8 @@ import type { FaceWeights } from "./person-gl";
 import type { DuoView } from "./duo-stage";
 import { clampPerson, defaultPerson, startingPerson } from "./person-params";
 import type { PersonParams } from "./person-params";
+import { BREATH_ACTIONS, sampleBreath, zeroBreath, type BreathFrame, type BreathLevel } from "./breath";
+export { BREATH_ACTIONS, type BreathFrame, type BreathLevel };
 // Avatar engine: raw WebGL2, no dependencies. Shapes, colours and gesture clips are ported from
 // github.com/joeblau/broski (Shaders.metal, make-head.swift, PersonaGesture.swift, PersonaEngine.swift).
 export type RGB = [number, number, number];
@@ -938,6 +940,8 @@ const PORTRAIT_FACES: Record<Axis, FacePose> = {
 // keeps its smaller range of motion.
 const PEOPLE_FACES: Record<Axis, FacePose> = {
   ...PORTRAIT_FACES,
+  // Relaxed candid smile with level chin and clear eyes instead of a wide grin.
+  joy: face({ smile: .85, squint: .03, lidTop: 0, bounce: .14, pitch: -.8 * deg2, roll: -1.8 * deg2 }),
   curious: { ...PORTRAIT_FACES.curious, jaw: .2, round: .27, erh: 1.47 },
   surprise: { ...PORTRAIT_FACES.surprise, jaw: .33, round: .3, elh: 1.26, erh: 1.26, eyeScale: 1.14 },
 };
@@ -1010,6 +1014,7 @@ export class BroskiScene {
   onClipFrame: (() => void) | null = null;
   onDrawn: (() => void) | null = null;
   private time = 0; private clips: { g: GestureId; start: number; automatic?: boolean }[] = []; private asleep = false; private sleepStart = 0;
+  private breathLevel: BreathLevel | null = null; private breathStart = 0; private breathCur: BreathFrame = zeroBreath();
   private target: [number, number] | null = null; private targetSetAt = 0; private attention = "idle";
   private eyeContact = 0;
   private nextBlink = 1.5; private nextSaccade = 0.8; private saccade: [number, number] = [0, 0];
@@ -1460,16 +1465,29 @@ export class BroskiScene {
   }
   // Only a manual choice replaces the previous expression. Scripted gestures
   // still compose, and a scheduled blink never counts as a pressed button.
-  clearPreview(): void {
+  clearPreview(keepBreath = false): void {
     this.releaseAngry();
     if (this.meltHold || this.taskActive) {
       this.setMeltHold(false);
       this.onChange?.();
     }
     this.asleep = false;
+    if (!keepBreath) this.breathLevel = null;
     this.tongueUntil = this.smileUntil = -1;
     this.clips = this.clips.filter(c => c.automatic && !armGesture(c.g));
     this.stopSpeechPreview();
+  }
+  get breath(): BreathLevel | null { return this.breathLevel; }
+  breathState(): BreathFrame { return { ...this.breathCur }; }
+  setBreath(level: BreathLevel | null): void {
+    if (level !== null && this.asleep) this.asleep = false;
+    if (level === this.breathLevel) return;
+    this.breathLevel = level;
+    if (level !== null) this.breathStart = this.time;
+    this.onChange?.();
+  }
+  toggleBreath(level: BreathLevel): void {
+    this.setBreath(this.breathLevel === level ? null : level);
   }
   toggleGesture(g: GestureId): void {
     if (armGesture(g) && this.styleId !== "baymax" || g === "spin" && this.styleId !== "lumi" ||
@@ -1477,7 +1495,7 @@ export class BroskiScene {
     // A turn always finishes facing front, so a repeat tap has nothing to cancel.
     if (g === "spin") { this.perform(g); return; }
     const stop = this.activeGestures(false).includes(g);
-    this.clearPreview();
+    this.clearPreview(g !== "sleep");
     if (!stop) this.perform(g);
   }
   perform(g: GestureId, automatic = false): void {
@@ -1500,7 +1518,7 @@ export class BroskiScene {
       return;
     }
     this.releaseAngry();
-    if (g === "sleep") { if (this.asleep) this.wake(); else { this.clips = []; this.asleep = true; this.sleepStart = this.time; } return; }
+    if (g === "sleep") { if (this.asleep) this.wake(); else { this.clips = []; this.breathLevel = null; this.asleep = true; this.sleepStart = this.time; } return; }
     if (this.asleep) { this.wake(); return; }
     this.clips = this.clips.filter((c) => c.g !== g); this.clips.push({ g, start: this.time, automatic });
   }
@@ -1769,7 +1787,7 @@ export class BroskiScene {
       // Act > Smile still parts the lips over a sealed mood.
       const seal = fc.seal * c01(1 - 5 * (p.smile - fc.smile));
       const part = peak * peak * (3 - 2 * peak) * (1 - seal);
-      this.fw.mouthSmileRight *= .97 - .055 * (1 - peak);
+      this.fw.mouthSmileRight *= this.styleId === "person" ? (.96 - .04 * (1 - peak)) : (.97 - .055 * (1 - peak));
       if (fc.smirk > .001) {
         // One corner climbs into its cheek. The other only tightens, and the brow above it lifts.
         const still = 1 - .86 * fc.smirk;
@@ -1780,9 +1798,9 @@ export class BroskiScene {
         this.fw.browOuterUpRight = Math.max(this.fw.browOuterUpRight, .30 * fc.smirk);
       }
       if (!this.isTalking() && this.voiceLevel === null && !lips) {
-        const broad = this.styleId === "person" ? .158 : .21;
+        const broad = this.styleId === "person" ? .095 : .21;
         const parted = this.portrait.smile || (this.teethUntil > this.time ? 1 : 0);
-        const jaw = parted === 0 ? 0 : parted === 2 ? broad : .122;
+        const jaw = parted === 0 ? 0 : parted === 2 ? broad : this.styleId === "person" ? .068 : .122;
         this.fw.jawOpen = Math.max(this.fw.jawOpen, part * jaw);
         if (fc.round > .001) this.fw.mouthFunnel = fc.round;
         if (this.portrait.smile === 2) this.fw.mouthStretch = .16 * part;
@@ -1814,7 +1832,7 @@ export class BroskiScene {
     if (this.styleId === "person") {
       // Lips that rest apart come together for words, kisses and Copy face,
       // and a smile opens them its own way.
-      const busy = lips || this.isTalking() || this.voiceLevel !== null || this.fw.jawOpen > .02 || !!this.fw.mouthPucker || !!this.fw.mouthFunnel;
+      const busy = lips || this.isTalking() || this.voiceLevel !== null || this.fw.jawOpen > .02 || !!this.fw.mouthPucker || !!this.fw.mouthFunnel || this.breathCur.jaw > .02 || this.breathCur.funnel > .05;
       const goal = busy ? 0 : this.portrait.lipsApart / 100 * .080 * c01(1 - 2.5 * p.smile) * c01(1 - brow) * (1 - this.trackW);
       this.lipGap += (goal - this.lipGap) * (1 - Math.exp(-Math.max(0, this.time - this.lipGapAt) * (goal < this.lipGap ? 16 : 7)));
       this.lipGapAt = this.time;
@@ -1848,10 +1866,13 @@ export class BroskiScene {
       // it for a blink, a wink, a lowered brow or the raised side of a smirk.
       const glad = p.smile * p.smile * c01(1 - brow), left = 1 - this.fw.eyeBlinkLeft, right = (1 - this.fw.eyeBlinkRight) * (1 - .8 * fc.smirk);
       const most = (k: string, v: number): void => { this.fw[k] = Math.max(this.fw[k], v); };
-      most("eyeSquintLeft", .30 * glad * left); most("eyeSquintRight", .28 * glad * right);
-      most("eyeWideLeft", .54 * glad * left); most("eyeWideRight", .52 * glad * right);
-      most("browOuterUpLeft", .34 * glad); most("browOuterUpRight", .32 * glad * (1 - .5 * fc.smirk));
-      most("browInnerUp", .26 * glad);
+      // Raise the lower lid softly in the shader instead of pinching the whole eye with heavy squint.
+      const big = c01((this.portrait.eyeSize - 25) / 50) * .5 + (this.portrait.eyeShape === 0 ? .5 : 0);
+      const raise = .15 + .10 * big, hold = .18 - .05 * big;
+      most("eyeSquintLeft", raise * glad * left); most("eyeSquintRight", raise * .96 * glad * right);
+      most("eyeWideLeft", hold * glad * left); most("eyeWideRight", hold * .97 * glad * right);
+      most("browOuterUpLeft", .04 * glad); most("browOuterUpRight", .036 * glad * (1 - .5 * fc.smirk));
+      most("browInnerUp", .032 * glad);
     }
     // Copy face can infer surprise from the eyes alone. The measured mouth
     // stays independent of that guess. Allow audio and blinks to keep moving.
@@ -1875,6 +1896,27 @@ export class BroskiScene {
       // Lips that purse, press or tuck under would close on it.
       for (const k of ["mouthPucker", "mouthFunnel", "mouthPressLeft", "mouthPressRight", "mouthPoutLower", "lowerLipBite", "lipPress", "mouthFrownLeft", "mouthFrownRight"])
         if (this.fw[k]) this.fw[k] *= 1 - open;
+    }
+    // Layer active breathing facial cues (yields cleanly to live speech, tongue gestures and Copy face).
+    const bc = this.breathCur;
+    if (person && !this.asleep && !this.debugPose && (bc.chest > 0.001 || bc.jaw > 0.001 || bc.browIn > 0.001 || bc.lidEase > 0.001)) {
+      const speaking = !!(lips || this.isTalking() || this.voiceLevel !== null);
+      const tongueBusy = p.tongue > 0.02 || p.tongueJaw > 0.01;
+      const freeMouth = (1 - this.trackW) * (speaking || tongueBusy ? 0 : 1);
+      const freeFace = (1 - this.trackW) * (speaking ? 0.35 : 1);
+      if (freeMouth > 0.001) {
+        this.fw.jawOpen = Math.max(this.fw.jawOpen ?? 0, bc.jaw * freeMouth);
+        this.fw.mouthFunnel = Math.max(this.fw.mouthFunnel ?? 0, bc.funnel * freeMouth);
+        this.fw.mouthPucker = Math.max(this.fw.mouthPucker ?? 0, bc.pucker * freeMouth);
+        this.fw.mouthStretch = Math.max(this.fw.mouthStretch ?? 0, bc.stretch * freeMouth);
+      }
+      if (freeFace > 0.001) {
+        this.fw.browInnerUp = Math.max(this.fw.browInnerUp ?? 0, bc.browIn * freeFace);
+        this.fw.browDownLeft = Math.max(this.fw.browDownLeft ?? 0, bc.browDown * freeFace);
+        this.fw.browDownRight = Math.max(this.fw.browDownRight ?? 0, bc.browDown * freeFace);
+        this.fw.eyeBlinkLeft = Math.max(this.fw.eyeBlinkLeft ?? 0, bc.lidEase * freeFace);
+        this.fw.eyeBlinkRight = Math.max(this.fw.eyeBlinkRight ?? 0, bc.lidEase * freeFace);
+      }
     }
     // test hook: a frozen pose (debugPose) also freezes the face, so screenshot diffs only see real edits
     if (this.debugPose) { for (const k of Object.keys(this.fw)) this.fw[k] = 0; this.fw.mouthCurve = 0.32; this.fw.mouthWidth = 0.05; }
@@ -2053,11 +2095,20 @@ export class BroskiScene {
     }
     const focus = contact ? (1 - fc.lookW) * (this.assist === "listening" ? 1 : 0.90 + 0.1 * fc.brow) : 0;
     this.eyeContact += (focus - this.eyeContact) * (1 - Math.exp(-dt * (contact ? 8 : 22)));
-    const headYaw = Math.max(-35 * deg, Math.min(35 * deg, look[0] * 34 * deg + fc.yaw)) + d.yaw, headPitch = Math.max(-20 * deg, Math.min(20 * deg, Math.max(-20 * deg, Math.min(20 * deg, look[1] * 20 * deg)) + fc.pitch)) + d.pitch;
+    const breathTarget = this.breathLevel && !this.asleep && !this.debugPose
+      ? sampleBreath(this.breathLevel, Math.max(0, time - this.breathStart), this.reducedMotion.matches)
+      : zeroBreath();
+    const kb = 1 - Math.exp(-dt * 18);
+    const bc = this.breathCur;
+    for (const k of Object.keys(bc) as (keyof BreathFrame)[]) bc[k] += (breathTarget[k] - bc[k]) * kb;
+    const breathHeadScale = (1 - this.trackW) * (this.isPortrait ? 1 : 0.75);
+    const headYaw = Math.max(-35 * deg, Math.min(35 * deg, look[0] * 34 * deg + fc.yaw)) + d.yaw, headPitch = Math.max(-20 * deg, Math.min(20 * deg, Math.max(-20 * deg, Math.min(20 * deg, look[1] * 20 * deg)) + fc.pitch)) + d.pitch + bc.headPitch * breathHeadScale;
     const headRoll = -look[0] * 4 * deg + d.roll + (still ? 0 : Math.sin(time * 0.5) * 1.2 * deg) + fc.roll;
     const sac = (directed ? 0.3 : 1) * (this.lookHold ? 0.15 : 1) * (1 - 0.7 * fc.lookW) * (1 - 0.8 * this.uiW);
     const eye: [number, number] = [Math.max(-1, Math.min(1, look[0] * 0.9 + this.saccade[0] * sac)), Math.max(-1, Math.min(1, look[1] * 0.9 + this.saccade[1] * sac))];
-    const breath = still ? 0 : Math.sin((time * 2 * Math.PI) / 4.2);
+    const idleBreath = still ? 0 : Math.sin((time * 2 * Math.PI) / 4.2);
+    const breathActive = this.breathLevel !== null || bc.chest > 0.002;
+    const breath = breathActive ? bc.bodyPulse : idleBreath;
     const s = this.sp; const p = this.pose;
     p.eye = [s.eyeX.step(eye[0], dt, 18), s.eyeY.step(eye[1], dt, 18)];
     this.trackW += ((this.track ? 1 : 0) - this.trackW) * (1 - Math.exp(-dt * 6));
@@ -2071,13 +2122,14 @@ export class BroskiScene {
     const tR = TR ? headRoll + (cl(TR.roll, 30 * deg) + d.roll - headRoll) * tw : headRoll;
     const easing = this.uiW > 0.002 && this.uiW < 0.998 ? 1 : 0; // a quicker head while the controls hold or release it
     // Follow the faster beats without changing idle or tracking response.
-    const om = dancing ? 19 : 6.5 + 7 * tw + 7 * easing;
+    const om = dancing ? 19 : this.breathLevel === "heavy" ? 13 : 6.5 + 7 * tw + 7 * easing;
     if (this.uiSnap) { for (const [sp, v] of [[s.yaw, tY], [s.pitch, tP], [s.roll, tR]] as [Spring, number][]) { sp.value = v; sp.velocity = 0; } this.uiSnap = false; }
     p.yaw = s.yaw.step(tY, dt, om); p.pitch = s.pitch.step(tP, dt, om); p.roll = s.roll.step(tR, dt, om - 1);
     // 1.25.13 latency: once tracking has faded in, the head follows the filtered camera angles directly (no spring on top of the One Euro filter)
     if (TR && tw > 0.97 && this.uiW < 0.002) { for (const [sp, v] of [[s.yaw, tY], [s.pitch, tP], [s.roll, tR]] as [Spring, number][]) { sp.value = v; sp.velocity = 0; } p.yaw = tY; p.pitch = tP; p.roll = tR; }
     const bounce = fc.bounce * 0.028 * Math.max(0, Math.sin(time * 2 * Math.PI * 1.3));
-    p.lift = s.lift.step(d.lift + breath * 0.006 + fc.lift + bounce, dt, dancing ? 17 : 7); p.lean = s.lean.step(d.lean + fc.lean, dt, 6);
+    const breathLift = breathActive ? bc.headLift * breathHeadScale : idleBreath * 0.006;
+    p.lift = s.lift.step(d.lift + breathLift + fc.lift + bounce, dt, dancing ? 17 : this.breathLevel === "heavy" ? 13 : 7); p.lean = s.lean.step(d.lean + fc.lean + bc.headLean * breathHeadScale, dt, this.breathLevel === "heavy" ? 11 : 6);
     p.bx = s.bx.step(this.move[0] * 0.07 + shift, dt, dancing ? 12 : 4.5); p.leanB = s.leanB.step(this.move[0] * 4 * deg, dt, 4.5);
     p.bodyShift = s.body.step(look[0] * 0.022 + d.roll * 0.03, dt, 3);
     p.blinkL = Math.min(1, Math.max(d.blinkL, 0)); p.blinkR = Math.min(1, Math.max(d.blinkR, 0));
@@ -2114,7 +2166,8 @@ export class BroskiScene {
       // through the slower generic mouth too kept the jaw open after speech.
       const directJaw = this.isPortrait && this.raw?.jawOpen !== undefined;
       const tracked = directJaw ? 0 : (this.track?.jaw ?? 0) * 1.25;
-      const openT = Math.min(1, Math.max(flap, moodJaw, Math.min(0.8, surpriseOpen), tracked));
+      const breathOpen = !this.isPortrait && !talking && !this.track ? bc.jaw * 0.85 : 0;
+      const openT = Math.min(1, Math.max(flap, moodJaw, Math.min(0.8, surpriseOpen), tracked, breathOpen));
       F.mouthOpen += (openT - F.mouthOpen) * kf(talking ? 32 : 10);
       const widen = this.isPortrait ? 0 : moodJaw * (this.styleId === "visi" ? .092 : .045);
       const wT = 0.105 + 0.013 * p.smile - 0.013 * Math.min(1, surpriseOpen) + widen;
@@ -2433,7 +2486,9 @@ export class BroskiScene {
       const FX = this.fx;
       const crying = this.styleId === "person" && this.faceId === "cry" && !this.angryActive && !this.track && !this.asleep;
       const cryTime = crying ? (this.reducedMotion.matches ? 1.6 : this.time - this.cryStart) : 0;
-      const PF = { cryTime, alloy: this.styleId === "alloy", material: this.material, orbit: cam, contact: this.debugPose ? 0 : this.eyeContact, vp, cam: eyePos, model, bodyM: torsoM, time: this.debugPose ? 7.3 : this.time, w: this.fw, tint: FX.tint, dim: FX.dim, orb: FX.orb, ring: FX.ring, ringA: FX.ringA, mask: this.debugMask,
+      const bc = this.breathCur;
+      const breathVec: [number, number, number, number] = this.debugPose ? [0, 0, 0, 0] : [bc.chest, bc.shoulder, bc.nostril * (1 - this.trackW), bc.cheekIn * (1 - this.trackW)];
+      const PF = { cryTime, breath: breathVec, alloy: this.styleId === "alloy", material: this.material, orbit: cam, contact: this.debugPose ? 0 : this.eyeContact, vp, cam: eyePos, model, bodyM: torsoM, time: this.debugPose ? 7.3 : this.time, w: this.fw, tint: FX.tint, dim: FX.dim, orb: FX.orb, ring: FX.ring, ringA: FX.ringA, mask: this.debugMask,
         light: this.portraitLight,
         lights: [rotL(useReal && this.portraitLight?.enabled ? this.portraitLight.key : [-0.72, 0.46, 0.64]), rotL([0.8, 0.05, 0.55]), rotL([0.4, 0.5, -0.8])] };
       if (useReal) {

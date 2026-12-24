@@ -29,3 +29,12 @@ Messages are public plain text. A blank override uses the shared text. Supermemo
 2026-12-21 03:02 UTC. Deployed the Convex functions and siteDaily.by_day index to secret-bass-765. Published static release 9f707628-945e-459d-ab19-d70eeeb43715 on mybot.wtf. The isolated release used b6b40dc4 as its base and preserved the existing dashboard response for already-open tabs. The separate room audio changes stayed local.
 
 All 77 files plus / and /admin matched the build. The main app and Agent Rooms each recorded one page load. The deployed message lookup returned the default for all four services. The live UI handled simulated 429s for search, speech and chat without repeating the message or adding it to chat history. Anonymous dashboard and balance requests were denied. The production browser had no signed-in admin session, so authenticated editing was verified on isolated Convex. Settings remained at revision 2, including the shared daily cap of 12,000 messages.
+
+## Per-visitor limits
+
+2026-12-24 07:37 UTC. Visitors are anonymous, so limits count IP addresses. Two gaps closed and deployed to secret-bass-765:
+
+- One visitor could record 100 minutes, the whole site's daily allowance. The limit is now 20 minutes per IP in 24 hours, both as the default and in the saved production settings (revision 3).
+- Each IPv6 address counted as a new visitor. `convex/client.ts` now counts the whole /64 block as one across voice, chat, call links, Agent Rooms and guest sessions. IPv4 stays exact. People on one network share a limit.
+
+A live guest session was stored under its /64 block. Speech and chat answered on mybot.wtf. A made-up `x-forwarded-for` value was ignored in an earlier check. The backend was built from the live voices release, not GitHub, which does not have the voice picker yet.

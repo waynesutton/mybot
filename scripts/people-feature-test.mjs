@@ -1,7 +1,8 @@
 // Run with a local Vite port. Compare the same still pose across the range of
 // each People control, including settings that only show during an expression.
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
+import { promisify } from "node:util";
 import { P_DEFS, defaultPerson, encodePerson, pMin } from "../src/person-params.ts";
 
 async function test(look, ranges) {
@@ -22,7 +23,7 @@ async function test(look, ranges) {
   scene.debugAdvance(3);
   const base = scene.getPerson();
   const counts = {};
-  const values = (lo, hi) => hi === 100 ? [lo, hi] : Array.from({length:hi+1}, (_,i) => i);
+  const values = (lo, hi) => hi >= 100 ? [lo, hi] : Array.from({length:hi+1}, (_,i) => i);
   const errors = [];
   const expect = (ok, msg) => { if (!ok) errors.push(msg); };
   const diff = (a,b) => {
@@ -45,7 +46,9 @@ async function test(look, ranges) {
   }
   // Some controls need an accessory or a visible row of teeth.
   const context = {lipCoverage:{lipColor:11},lipFinish:{lipColor:11},frame:{glasses:2}, tint:{glasses:2}, hatColor:{hat:1}, hatTurn:{hat:1},
-    beardLength:{beard:3}, beardCurl:{beard:3}, beardFullness:{beard:3}, hairColor:{hair:2}, highlight:{hair:2}};
+    beardLength:{beard:3}, beardCurl:{beard:3}, beardFullness:{beard:3}, beardColor:{beard:3}, hairColor:{hair:2}, highlight:{hair:2},
+    hairVolume:{hair:22}, curlSize:{hair:22}, lineUp:{hair:31}, fade:{hair:31}, hairPart:{hair:22}, edges:{hair:27}, hairShine:{hair:22}, hairRoots:{hair:22,hairColor:7},
+    hairRed:{hair:22,hairColor:32}, hairGreen:{hair:22,hairColor:32}, hairBlue:{hair:22,hairColor:32}};
   const tongue = ["tongueLength","tongueWidth","tongueTip","tongueColor","mouthShine"];
   const smiling = ["smileWidth","smileCurve","teethSize","teethShape","teethEven","teeth","teethLength","teethGap","gums","lowerTeeth"];
   // These read best on lips at rest.
@@ -81,6 +84,8 @@ async function test(look, ranges) {
       scene.debugAdvance(3);
     }
     if (smiling.includes(key) || resting.includes(key)) {
+      // A voice left on by an earlier setting closes resting lips.
+      scene.setVoiceSource(null);
       scene.setTracking(null);
       scene.setRawFace(null);
       scene.setFeeling(resting.includes(key) ? null : "delighted");
@@ -112,23 +117,53 @@ async function test(look, ranges) {
   }
   // Check all ten categories against the same editor state used for sharing.
   const editor = win.document.querySelector("#person");
+  const mix = ["hairRed","hairGreen","hairBlue"];
   const seen = [];
   ui.open();
   for (const tab of editor.querySelectorAll("[role=tab]")) {
     tab.click();
     const keys = [...editor.querySelectorAll("[data-key]")].map(row=>row.dataset.key);
+    // The three custom color values share one color input.
+    if (keys.includes("hairColor") && ranges.some(r=>mix.includes(r[0]))) {
+      const hair = i => editor.querySelector('[data-key="hair"] [data-v="'+i+'"]');
+      const edges = () => editor.querySelector('[data-key="edges"] input');
+      ui.set({...base,hair:7,edges:0});
+      const groups = [...editor.querySelectorAll('[data-key="hair"] summary')].map(e=>e.textContent);
+      expect(groups[0]==="Close cuts" && groups.at(-1)==="Afros and curls","hair menu order");
+      hair(24).click();
+      expect(scene.getPerson().edges===77 && edges().value==="77","Picked-out afro starts with laid edges");
+      hair(7).click();
+      expect(scene.getPerson().edges===0,"preview edges leaked into Curly");
+      ui.set({...base,hair:24,edges:0});
+      expect(edges().value==="0","saved hairline changed");
+      edges().value="36";
+      edges().dispatchEvent(new win.Event("change"));
+      hair(7).click(); hair(24).click();
+      expect(scene.getPerson().edges===36,"manual edges overridden");
+      ui.set({...base,hair:22,hairColor:0});
+      const input = editor.querySelector(".pc-custom input");
+      input.value = "#3a7bd5";
+      input.dispatchEvent(new win.Event("change"));
+      const got = scene.getPerson();
+      expect(got.hairColor===32 && got.hairRed===58 && got.hairGreen===123 && got.hairBlue===213,"custom hair color");
+      expect(!editor.querySelector('[data-key="hairColor"] [aria-checked=true]'),"custom color should clear the swatches");
+      seen.push(...ranges.map(r=>r[0]).filter(k=>mix.includes(k)));
+    }
     for (const key of keys) {
+      const range = ranges.find(r=>r[0]===key);
+      if (!range) continue;
       seen.push(key);
-      const [,lo,hi] = ranges.find(r=>r[0]===key);
+      const [,lo,hi] = range;
       const row = () => editor.querySelector('[data-key="'+key+'"]');
       if (context[key]) {
         // No accessories, explicit brow color and a bald head.
         ui.set({...base,browColor:1});
-        expect(!row().querySelector(":enabled"),key+" enabled without its feature");
+        expect(row().hidden || !row().querySelector(":enabled"),key+" enabled without its feature");
       }
       ui.set({...base,...context[key]});
-      expect(!row().querySelector(":disabled"),key+" disabled with its feature");
+      expect(!row().hidden && !row().querySelector(":disabled"),key+" disabled with its feature");
       for (const value of values(lo,hi)) {
+        if (key==="hairColor" && value===32) continue;   // the custom color above
         const slider = row().querySelector("input");
         if (slider) {
           slider.value = value;
@@ -145,21 +180,44 @@ async function test(look, ranges) {
 }
 
 const bear = (...args) => execFileSync("browserbear",[...args,"--profile","agent"],{encoding:"utf8",timeout:100000}).trim();
-const id = bear("open","http://127.0.0.1:"+Number(process.argv[2] ?? 5173)+"/visi-license.txt","--id");
+const later = promisify(execFile);
+const run = async (...args) => (await later("browserbear",[...args,"--profile","agent"],{encoding:"utf8",timeout:100000})).stdout.trim();
+const page = "http://127.0.0.1:"+Number(process.argv[2] ?? 5173)+"/visi-license.txt";
+const look = encodePerson({...defaultPerson(),hair:0});
+const ranges = P_DEFS.map(([key,hi])=>[key,pMin(key),hi]);
+
+/** Check one share of the settings in a tab of its own. */
+async function check(share) {
+  const id = await run("open",page,"--id");
+  try {
+    // Keep individual evaluations short during the many geometry rebuilds.
+    await run("eval",id,`window.pending = (${test})(${JSON.stringify(look)},${JSON.stringify(share)}); true`);
+    for (let i=0; i<30; i++) {
+      const result = JSON.parse(await run("eval",id,"Promise.race([pending,new Promise(r=>setTimeout(()=>r(false),5000))])"));
+      if (result) return result;
+    }
+    throw Error("Render checks timed out");
+  } finally {
+    await run("eval",id,"document.body.replaceChildren(); true");
+    bear("close",id);
+  }
+}
+
+const home = bear("open",page,"--id");
 try {
-  const look = encodePerson({...defaultPerson(),hair:0});
-  const ranges = P_DEFS.map(([key,hi])=>[key,pMin(key),hi]);
-  // Keep individual evaluations short during the many geometry rebuilds.
-  bear("eval",id,`window.prior = localStorage.getItem("broski-person"); window.pending = (${test})(${JSON.stringify(look)},${JSON.stringify(ranges)}); true`);
-  let result;
-  for (let i=0; i<22 && !result; i++)
-    result = JSON.parse(bear("eval",id,"Promise.race([pending,new Promise(r=>setTimeout(()=>r(false),5000))])"));
-  assert.ok(result,"Render checks timed out");
-  const comparisons = Object.values(result.counts).flat().length;
-  assert.deepEqual(result.seen.sort(),ranges.map(r=>r[0]).sort());
-  assert.deepEqual(result.errors,[]);
-  console.log(`${comparisons} WebGL comparisons passed for ${ranges.length} editor settings and their controls. Settled after ${result.polls} looks.`);
+  bear("eval",home,'window.prior = localStorage.getItem("broski-person"); true');
+  // Long lists cost the most, so deal them out evenly.
+  const shares = Array.from({length:4},()=>[]), load = [0,0,0,0];
+  for (const range of [...ranges].sort((a,b)=>(b[2]===100?1:b[2])-(a[2]===100?1:a[2]))) {
+    const i = load.indexOf(Math.min(...load));
+    shares[i].push(range); load[i] += range[2]===100 || range[2]===255 ? 2 : range[2]+1;
+  }
+  const results = await Promise.all(shares.map(check));
+  const comparisons = results.flatMap(r=>Object.values(r.counts).flat()).length;
+  assert.deepEqual(results.flatMap(r=>r.seen).sort(),ranges.map(r=>r[0]).sort());
+  assert.deepEqual(results.flatMap(r=>r.errors),[]);
+  console.log(`${comparisons} WebGL comparisons passed for ${ranges.length} editor settings and their controls. Settled after ${results.map(r=>r.polls).join(", ")} looks.`);
 } finally {
-  bear("eval",id,'document.body.replaceChildren(); if (prior===null) localStorage.removeItem("broski-person"); else localStorage.setItem("broski-person",prior); true');
-  bear("close",id);
+  bear("eval",home,'if (prior===null) localStorage.removeItem("broski-person"); else localStorage.setItem("broski-person",prior); true');
+  bear("close",home);
 }

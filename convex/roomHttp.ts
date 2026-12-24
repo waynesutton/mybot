@@ -2,6 +2,7 @@ import { getServiceToken } from "convex/server";
 import { httpAction, type ActionCtx } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { digest, readCookie } from "./guest";
+import { clientKey } from "./client";
 import { components } from "./_generated/api";
 import { limitMessage, personalLimit } from "./limits";
 import { GATEWAY, providerIssue, type SearchLimit } from "./search";
@@ -128,7 +129,7 @@ export function stageEndpoint(origins: string[]) {
       const turn = a.turn;
       const r = await ctx.runMutation(internal.rooms.claim, { id, key, turn });
       if (!r) return answer(false, 409);
-      const client = (req.headers.get("x-forwarded-for") ?? "unknown").split(",")[0].trim();
+      const client = clientKey(req.headers);
       const { message, ...reply } = await generate(ctx, r, client).catch(() => ({ text: "", message: undefined }));
       const accepted = await ctx.runMutation(internal.rooms.finish, { id, key, turn, ...reply, pauseNotice: message });
       if (message) return answer({ message }, 429);

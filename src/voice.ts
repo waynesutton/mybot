@@ -1,4 +1,5 @@
 import { serviceError } from "./serviceStatus";
+import { defaultVoice, type AvatarVoice } from "../shared/voices";
 import { estimateCues, timedCues, lipsAt, lipTrack, type Cue, type VoiceSampler } from "./speech-shapes";
 // 1.19.1 Avatar's ElevenLabs voice, rebuilt for phones. The page posts the reply text to this site's own /api/tts (the key lives in
 // a Convex env var, never in the browser). Playback uses one reusable <audio> element that is unlocked inside a tap, so iOS Safari
@@ -49,6 +50,8 @@ export function voiceBands(samples: Float32Array, rate: number, hop: number, ste
 export class Voice {
   private speech = new WeakMap<ArrayBuffer, { text: string; cues: Cue[] }>();
   mode: VoiceMode = "eleven";
+  /** The voice for the avatar on screen. Read at each request, so a change applies to the next reply. */
+  pick: () => AvatarVoice = () => defaultVoice;
   last: "eleven" | "device" | null = null;
   calls = 0;
   level = 0;
@@ -121,7 +124,7 @@ export class Voice {
     signal?.addEventListener("abort", cancel, { once: true });
     this.calls++;
     try {
-      const res = await fetch("/api/tts", { method: "POST", headers: { "content-type": "application/json", accept: "application/json" }, body: JSON.stringify({ text }), signal: ctl.signal });
+      const res = await fetch("/api/tts", { method: "POST", headers: { "content-type": "application/json", accept: "application/json" }, body: JSON.stringify({ text, voice: this.pick().id }), signal: ctl.signal });
       if (res.ok) {
         let audio: ArrayBuffer;
         let cues: Cue[] = [];

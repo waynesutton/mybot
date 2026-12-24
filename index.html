@@ -89,10 +89,14 @@
   <div id="livetext" role="status" aria-live="polite"></div>
   <nav id="livesources" aria-label="Sources for this answer" hidden></nav>
   <p id="livenote" role="status" hidden></p>
-  <div id="liverow"><button id="endchat" type="button" aria-label="End chat">End chat</button><span id="livephase"></span><button id="livemute" type="button" aria-pressed="false" hidden>Mute</button><button type="button" id="livekb" hidden aria-label="Type a reply"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M6 10h.01M9.5 10h.01M13 10h.01M16.5 10h.01M7 14h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Type</span></button><button type="button" id="livestop" hidden aria-label="Stop Avatar and listen">Stop</button></div>
+  <div id="liverow"><button id="endchat" type="button" aria-label="End chat">End chat</button><span id="livephase"></span><button id="livemute" type="button" aria-pressed="false" hidden>Mute</button><button type="button" id="livevoice" popovertarget="voices" aria-label="Change voice" title="Change voice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-7 12.4-7 13 0M16.5 5.5q2 2.5 0 5M19.5 3q4 5 0 10"/></svg></button><button type="button" id="livekb" hidden aria-label="Type a reply"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M6 10h.01M9.5 10h.01M13 10h.01M16.5 10h.01M7 14h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Type</span></button><button type="button" id="livestop" hidden aria-label="Stop Avatar and listen">Stop</button></div>
 
   <form id="saybox" hidden autocomplete="off"><input id="sayin" type="text" enterkeyhint="send" maxlength="160" placeholder="Say something to Avatar" aria-label="Say something to Avatar" /><button type="submit" class="say-send">Send</button><button type="button" id="sayclose" class="say-x" aria-label="Stop talking">&#10005;</button></form>
 </div>
+<section id="voices" popover aria-label="Voice">
+  <header><h2>Voice</h2><button type="button" popovertarget="voices" popovertargetaction="hide" aria-label="Close voices"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></header>
+  <div id="voice-list"></div>
+</section>
 <section id="demobar" role="region" aria-label="Demo" data-state="playing" hidden>
   <div class="dm-top"><span id="demo-state" class="dm-state" aria-live="polite">Playing</span><span id="demo-left" class="dm-left">0:25 left</span></div>
   <div class="dm-cap"><span id="demo-sec" class="dm-sec"></span><strong id="demo-cap"></strong><span id="demo-said" hidden></span></div>
@@ -448,6 +452,7 @@
         <button id="voice-device" type="button" aria-pressed="false">Device</button>
       </div>
       <p id="voicestat" class="voicestat" role="status" aria-live="polite">ElevenLabs voice.</p>
+      <button id="voicechange" type="button" class="recal" popovertarget="voices">Change voice</button>
       <button id="voicetest" type="button" class="recal" aria-pressed="false">Hear Avatar</button>
   </details>
   <details><summary><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V4h4m8 0h4v4m0 8v4h-4m-8 0H4v-4m0-4h4l2-4 4 8 2-4h4"/></svg>Interview Scope and reports</summary>

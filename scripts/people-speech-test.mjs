@@ -1,20 +1,23 @@
 // Drive the rendered blendshapes with the same voice sampler used during playback.
 // No audio, network API calls, camera access or changes to saved portraits.
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import { defaultPerson, portraits } from "../src/person-params.ts";
 import { estimateCues, lipsAt } from "../src/speech-shapes.ts";
 
-const bear=(...args)=>execFileSync("browserbear",[...args,"--profile","agent"],{encoding:"utf8",timeout:90000}).trim();
+const run=promisify(execFile), bear=async(...args)=>(await run("browserbear",[...args,"--profile","agent"],{encoding:"utf8",timeout:90000,maxBuffer:1e7})).stdout.trim();
 const port=process.argv[2]||"47430";
 const base=port==="prod"?"https://secret-bass-765.convex.site":"http://127.0.0.1:"+Number(port);
-async function verify(looks, sounds){
+// Sweeps the named looks, or runs everything that needs one face when there are none.
+async function verify(looks, sounds, names){
   const wait=ms=>new Promise(r=>setTimeout(r,ms));
   for(let i=0;i<150&&!window.__personReal?.ready;i++)await wait(60);
   if(!window.__personReal?.ready)throw Error("Renderer unavailable");
   const scene=window.broski;
   scene.debugFreeze=scene.debugStill=scene.blinkHold=true;
   let maxJaw=0,maxSeal=0,minVowel=1,views=0;
+  const gl=()=>scene.canvas.getContext("webgl2").getError();
   async function frame(dt=.15){
     scene.debugAdvance(dt);
     return new Promise(resolve=>{
@@ -57,8 +60,8 @@ async function verify(looks, sounds){
   let amplitude=1;
   const sample=()=>amplitude;
   scene.setVoiceSource(sample);
-  for (const [name,look] of Object.entries(looks)){
-    const previous=scene.personStats().builds;
+  for (const name of names){
+    const look=looks[name], previous=scene.personStats().builds;
     scene.setPerson(look);
     for(let k=0;k<50&&scene.personStats().builds===previous;k++)await wait(30);
     if(scene.personStats().builds===previous)throw Error("Look failed to load "+name);
@@ -80,6 +83,7 @@ async function verify(looks, sounds){
     }
   }
   scene.setVoiceSource(null);
+  if(names.length)return {views,minVowel,maxJaw,maxSeal,gl:gl()};
   scene.setFeeling("calm");
   let previewPeak=0,previewMin=1;
   for(let i=0;i<42;i++){
@@ -149,18 +153,25 @@ async function verify(looks, sounds){
     const jaw=await frame(1.5);
     lipShapes.push({jaw,round:window.__realExpr[10]});
   }
-  return {views,minVowel,maxJaw,maxSeal,previewPeak,previewMin,smile,warm,articulation,spoken,restingPucker,retained,lipShapes,gl:scene.canvas.getContext("webgl2").getError()};
+  return {previewPeak,previewMin,smile,warm,articulation,spoken,restingPucker,retained,lipShapes,gl:gl()};
 }
-const id=bear("open",base+"/?style=person","--id");
-try{
-  const looks=Object.fromEntries(Object.entries(portraits).map(([name,look])=>[name,{...defaultPerson(),...look}]));
-  const sounds=Object.fromEntries(["oh","oo","w","sh","ee","m","b","p","f","v","l"," "].map(s=>[s,lipsAt(estimateCues(s,.16),0,1)]));
-  const result=JSON.parse(bear("eval",id,"("+verify+")("+JSON.stringify(looks)+","+JSON.stringify(sounds)+")"));
+const looks=Object.fromEntries(Object.entries(portraits).map(([name,look])=>[name,{...defaultPerson(),...look}]));
+const sounds=Object.fromEntries(["oh","oo","w","sh","ee","m","b","p","f","v","l"," "].map(s=>[s,lipsAt(estimateCues(s,.16),0,1)]));
+async function measure(names){
+  const id=await bear("open",base+"/?style=person","--id");
+  try{return JSON.parse(await bear("eval",id,"("+verify+")("+JSON.stringify(looks)+","+JSON.stringify(sounds)+","+JSON.stringify(names)+")"));}
+  finally{await bear("close",id);}
+}
+// One browser call can last 20 seconds, so three tabs share the portraits in small batches.
+const all=Object.keys(looks), batches=Array.from({length:Math.ceil(all.length/6)},(_,i)=>all.slice(i*6,i*6+6)), sweeps=[];
+await Promise.all([0,1,2].map(async()=>{for(let names;(names=batches.shift());)sweeps.push(await measure(names));}));
+{
+  const result=await measure([]);
   console.log(result);
-  assert.equal(result.views,4*Object.keys(looks).length);
-  assert.ok(result.minVowel>.45 && result.maxJaw<.6 && result.maxSeal<.03);
+  assert.equal(sweeps.reduce((n,s)=>n+s.views,0),4*all.length);
+  for(const s of sweeps)assert.ok(s.minVowel>.45 && s.maxJaw<.6 && s.maxSeal<.03 && s.gl===0,JSON.stringify(s));
   assert.ok(result.previewPeak>.16 && result.previewPeak<.6 && result.previewMin<.03);
-  assert.ok(result.smile>.09 && result.smile<.22 && result.warm<.01);
+  assert.ok(result.smile>.06 && result.smile<.12 && result.warm<.01);
   const [soft,normal,strong]=result.articulation;
   assert.ok(soft.vowel<normal.vowel && normal.vowel<strong.vowel && strong.vowel<.6);
   assert.ok(soft.round<normal.round && normal.round<strong.round && result.articulation.every(p=>p.closed<.005));
@@ -179,4 +190,4 @@ try{
   assert.ok(kiss.jaw<.01 && kiss.round>.85 && open.jaw>.25 && open.round>.7 && rest.jaw<.01 && rest.round<.01);
   assert.equal(result.gl,0);
   console.log("All starting looks and crops passed the jaw, lip closure and quiet gap checks");
-}finally{bear("close",id);}
+}

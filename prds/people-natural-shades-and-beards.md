@@ -44,7 +44,8 @@ At 1,400 px on Wayne's Mac, a bearded portrait takes about 5 ms a frame, the sam
 
 ## Limits
 
-- Not checked on a physical iPhone, or in Copy face with a live camera.
+- Wayne confirmed the shades and beard sliders look right and move smoothly on his iPhone on 2026-12-23.
+- Not checked in Copy face with a live camera.
 
 ## Release
 

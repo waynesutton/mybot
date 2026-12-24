@@ -465,6 +465,7 @@ export function initCall(scene: BroskiScene, hub: CamHub, hooks: CallHooks): Cal
       }
     }
     applyLookSnapshot(selfScene, myLook);
+    if (selfScene.feeling === "delighted" || selfScene.selectedMood === "delighted") selfScene.setFeeling("calm");
     applyVoiceBinding();
     dispatchEvent(new Event("resize"));
   }
@@ -475,10 +476,17 @@ export function initCall(scene: BroskiScene, hub: CamHub, hooks: CallHooks): Cal
     }
   }
 
+  // Call mode waits with a resting face instead of holding Delighted.
+  function clearWaitingDelighted(target: BroskiScene): void {
+    target.setFeelingMix(null);
+    if (target.feeling === "delighted" || target.selectedMood === "delighted") target.setFeeling("calm");
+  }
+
   function applyStageLook(look: string): void {
     applyingRemote = true;
     try {
       applyLookSnapshot(scene, look);
+      if (scene.feeling === "delighted" || scene.selectedMood === "delighted") scene.setFeeling("calm");
       hooks.sync();
     } finally {
       applyingRemote = false;
@@ -487,11 +495,11 @@ export function initCall(scene: BroskiScene, hub: CamHub, hooks: CallHooks): Cal
 
   function setViewTarget(target: ViewTarget): void {
     if (target === "peer" && !peerLook && !peerConnected) return;
-    if (viewTarget === "me") myLook = serializeLook(scene, hooks.shareVisi());
+    if (viewTarget === "me" && !scene.feelingMix()) myLook = serializeLook(scene, hooks.shareVisi());
     viewTarget = target;
     scene.setTracking(null);
     scene.setRawFace(null);
-    scene.setFeelingMix(null);
+    clearWaitingDelighted(scene);
     if (target === "split") {
       if (peerLook) applyStageLook(peerLook);
       else applyStageLook(myLook);
@@ -563,7 +571,7 @@ export function initCall(scene: BroskiScene, hub: CamHub, hooks: CallHooks): Cal
   scene.onChange = () => {
     prevOnChange?.();
     if (phase === "idle" || applyingRemote) return;
-    if (viewTarget === "me") {
+    if (viewTarget === "me" && !scene.feelingMix()) {
       clearTimeout(lookDebounce);
       lookDebounce = window.setTimeout(() => {
         const next = serializeLook(scene, hooks.shareVisi());
@@ -580,8 +588,8 @@ export function initCall(scene: BroskiScene, hub: CamHub, hooks: CallHooks): Cal
   function onFace(res: FLResult | null, now: number): void {
     if (!faceOn || phase === "idle") return;
     if (!res) {
-      if (viewTarget === "me") { scene.setTracking(null); scene.setRawFace(null); }
-      if (selfScene) { selfScene.setTracking(null); selfScene.setRawFace(null); }
+      if (viewTarget === "me") { scene.setTracking(null); scene.setRawFace(null); clearWaitingDelighted(scene); }
+      if (selfScene) { selfScene.setTracking(null); selfScene.setRawFace(null); clearWaitingDelighted(selfScene); }
       return;
     }
     const v = hub.video;
@@ -629,8 +637,8 @@ export function initCall(scene: BroskiScene, hub: CamHub, hooks: CallHooks): Cal
       startedDuoCamera = false;
       hub.release(USER);
       mimic.reset();
-      if (viewTarget === "me") { scene.setTracking(null); scene.setRawFace(null); }
-      if (selfScene) { selfScene.setTracking(null); selfScene.setRawFace(null); }
+      if (viewTarget === "me") { scene.setTracking(null); scene.setRawFace(null); clearWaitingDelighted(scene); }
+      if (selfScene) { selfScene.setTracking(null); selfScene.setRawFace(null); clearWaitingDelighted(selfScene); }
       syncUi();
       return;
     }
@@ -1093,6 +1101,8 @@ export function initCall(scene: BroskiScene, hub: CamHub, hooks: CallHooks): Cal
     hooks.closePanel();
     unlockAudio();
     hideInvite();
+    scene.clearPreview();
+    clearWaitingDelighted(scene);
     myLook = serializeLook(scene, hooks.shareVisi());
     viewTarget = "me";
     uiHidden = false;
@@ -1154,6 +1164,8 @@ export function initCall(scene: BroskiScene, hub: CamHub, hooks: CallHooks): Cal
     hooks.closePanel();
     unlockAudio();
     hideInvite();
+    scene.clearPreview();
+    clearWaitingDelighted(scene);
     myLook = serializeLook(scene, hooks.shareVisi());
     viewTarget = "me";
     uiHidden = false;
@@ -1237,7 +1249,7 @@ export function initCall(scene: BroskiScene, hub: CamHub, hooks: CallHooks): Cal
     scene.setVoiceSource(null);
     scene.setTracking(null);
     scene.setRawFace(null);
-    scene.setFeelingMix(null);
+    clearWaitingDelighted(scene);
     setAudioSession("auto");
 
     const wasNotMe = viewTarget !== "me";
@@ -1464,6 +1476,7 @@ export function initCall(scene: BroskiScene, hub: CamHub, hooks: CallHooks): Cal
   }
   function openInvite(code: string, duo: boolean): void {
     hooks.closePanel();
+    clearWaitingDelighted(scene);
     inviteRoom = code;
     previousDuo = hooks.duo.view.active;
     joinCodeEl.textContent = code;

@@ -11,8 +11,8 @@ import { initClean } from "./clean";
 import { initPip } from "./pip";
 import { initBackgrounds } from "./backgrounds";
 import { initDemo } from "./demo";
-import { ASSIST_STATES, BAYMAX_ACTIONS, PARTY_ACTIONS, TONGUE_ACTIONS, BroskiScene, COLOR_KEYS, FEELINGS, STYLES, SWATCHES } from "./engine";
-import type { AssistState } from "./engine";
+import { ASSIST_STATES, BAYMAX_ACTIONS, BREATH_ACTIONS, PARTY_ACTIONS, TONGUE_ACTIONS, BroskiScene, COLOR_KEYS, FEELINGS, STYLES, SWATCHES } from "./engine";
+import type { AssistState, BreathLevel } from "./engine";
 import { initEmote } from "./emote";
 import { readLumi, type LumiOptions } from "./lumi";
 import { readSila, type SilaOptions } from "./sila";
@@ -95,7 +95,7 @@ function chooseStyle(id: StyleId | "next"): void {
   const style = id === "next" ? railOrder[(railOrder.indexOf(scene.styleId) + 1) % railOrder.length] : id;
   // A selected radio must not reset colours or open a different tool.
   if (style === scene.styleId || style === scene.savedStyle) return;
-  scene.clearPreview();
+  scene.clearPreview(true);
   scene.setStyle(style);
   saveStyle();
 }
@@ -136,7 +136,7 @@ function takeFaceControl(): void {
 function chooseMood(id: FeelingId): void {
   const next = scene.selectedMood === id ? null : id;
   takeFaceControl();
-  scene.clearPreview();
+  scene.clearPreview(true);
   scene.setFeeling(next);
   syncActions();
 }
@@ -370,6 +370,7 @@ const ACTIONS: { id: GestureId; label: string; key?: string }[] = [
   { id: "tongueOut", label: "Tongue out" }, { id: "tonguePlayful", label: "Playful tongue" },
 ];
 const sustained: { id: GestureId; label: string }[] = [{ id: "sleep", label: "Sleep" }, ...PARTY_ACTIONS];
+const breathLabels = new Map<BreathLevel, string>(BREATH_ACTIONS.map(b => [b.id, b.label + " breath"]));
 const stopButtons = document.querySelectorAll<HTMLButtonElement>(".stop-action");
 // Only offer Stop for a manual action. Speech and automatic blinks can also drive the face.
 let manualAction: GestureId | null = null;
@@ -379,19 +380,32 @@ function fire(g: GestureId): void {
   if (g !== "spin") manualAction = g;
   syncActions();
 }
+function fireBreath(level: BreathLevel): void {
+  takeFaceControl();
+  scene.toggleBreath(level);
+  syncActions();
+}
 for (const button of stopButtons) button.onclick = () => {
   if (manualAction && scene.activeGestures(false).includes(manualAction)) fire(manualAction);
+  else if (scene.breath) { scene.setBreath(null); syncActions(); }
 };
 function syncActions(): void {
   const active = new Set(scene.activeGestures(false));
   if (manualAction && !active.has(manualAction)) manualAction = null;
-  const current = manualAction && actionLabels.get(manualAction);
+  const activeBreath = scene.breath;
+  const current = (manualAction && actionLabels.get(manualAction)) || (activeBreath && breathLabels.get(activeBreath)) || null;
   for (const button of stopButtons) {
     if (button.hidden !== !current) button.hidden = !current;
     if (current && button.textContent !== "Stop " + current) button.textContent = "Stop " + current;
   }
   for (const b of actionButtons) {
     const on = active.has(b.dataset.gesture!);
+    if (b.getAttribute("aria-pressed") === String(on)) continue;
+    b.setAttribute("aria-pressed", String(on));
+    b.classList.toggle("playing", on);
+  }
+  for (const b of breathButtons) {
+    const on = activeBreath === b.dataset.breath;
     if (b.getAttribute("aria-pressed") === String(on)) continue;
     b.setAttribute("aria-pressed", String(on));
     b.classList.toggle("playing", on);
@@ -453,6 +467,43 @@ function actionButton(id: GestureId, label: string, key?: string): HTMLButtonEle
   button.onclick = () => fire(id);
   return button;
 }
+function buildBreath(forPanel: boolean): HTMLElement {
+  const wrap = document.createElement("div");
+  wrap.className = "breath-section";
+  if (forPanel) {
+    const h = document.createElement("h2");
+    h.textContent = "Breathing";
+    wrap.append(h);
+  } else {
+    const head = document.createElement("div");
+    head.className = "action-label breath-head";
+    const title = document.createElement("span");
+    title.textContent = "Breathing";
+    const hint = document.createElement("small");
+    hint.textContent = "Body + face, stays on";
+    head.append(title, hint);
+    wrap.append(head);
+  }
+  const row = document.createElement("div");
+  row.className = "breath-row";
+  row.setAttribute("role", "group");
+  row.setAttribute("aria-label", "Breathing");
+  for (const item of BREATH_ACTIONS) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.dataset.breath = item.id;
+    b.setAttribute("aria-pressed", "false");
+    const name = document.createElement("span");
+    name.textContent = item.label;
+    const sub = document.createElement("small");
+    sub.textContent = forPanel ? item.panelSub : item.dockSub;
+    b.append(name, sub);
+    b.onclick = () => fireBreath(item.id);
+    row.append(b);
+  }
+  wrap.append(row);
+  return wrap;
+}
 // The dock and inspector share the same commands and playback state.
 for (const id of ["quickacts", "panelacts"]) {
   const group = $(id);
@@ -476,9 +527,16 @@ for (const id of ["quickacts", "panelacts"]) {
   label.textContent = "Stays on until stopped or replaced";
   row.append(label);
   for (const action of sustained) row.append(actionButton(action.id, action.label));
-  group.after(row);
+  if (id === "quickacts") {
+    const breath = buildBreath(false);
+    group.after(breath, row);
+  } else {
+    $("pane-act").prepend(buildBreath(true));
+    group.after(row);
+  }
 }
 const actionButtons = document.querySelectorAll<HTMLButtonElement>("#acttray [data-gesture], #pane-act [data-gesture], #pane-look [data-gesture]");
+const breathButtons = document.querySelectorAll<HTMLButtonElement>("#acttray [data-breath], #pane-act [data-breath]");
 syncActions();
 setInterval(syncActions, 80); // Also update when a timed gesture finishes on its own.
 for (const f of FEELINGS) {
@@ -506,6 +564,7 @@ syncWheel();
 scene.onChange = () => {
   syncControls();
   syncWheel();
+  syncActions();
 };
 window.addEventListener("keydown", (e) => {
   if (!strip.offsetWidth || document.body.classList.contains("emote-on")) return;
@@ -541,7 +600,7 @@ function expressionTray(trigger: HTMLElement, id: "tray" | "acttray"): void {
   trigger.addEventListener("pointermove", e => {
     if (dragPointer !== e.pointerId || tray.hidden) return;
     const target = document.elementFromPoint(e.clientX, e.clientY)
-      ?.closest<HTMLButtonElement>("button[data-feeling], button[data-gesture]");
+      ?.closest<HTMLButtonElement>("button[data-feeling], button[data-gesture], button[data-breath]");
     setHot(target && tray.contains(target) && !target.disabled ? target : null);
   });
   const finish = (e: PointerEvent) => {

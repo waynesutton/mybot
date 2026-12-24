@@ -8,6 +8,7 @@ import { FEELINGS } from "./engine";
 import { estimateCues, lipsAt, type VoiceSampler } from "./speech-shapes";
 import { Conversation, wav } from "./conversation";
 import { Voice, setAudioSession } from "./voice";
+import { initVoicePicker } from "./voice-picker";
 import { PortraitFit, type FitStats } from "./portrait-fit";
 import { Mimic, RAW_KEYS, alignFace, lipGap, type CameraSample, type MimicFeeling, type MimicOut, type Sample } from "./mimic";
 import { emitEmotion, faceLabel, lastEmotion, nearestFeeling, padFromFace, padOfMix, type Emotion, type Pad } from "./pad";
@@ -568,6 +569,15 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
     if (u && u.textContent !== sub) u.textContent = sub;
   }
   let ownedAssist: AssistState | null = null;
+  // Talk must not hold Delighted as its resting face while waiting for the user.
+  let commandedMood = false;
+  function clearWaitingDelighted(fallback: FeelingId = "calm"): void {
+    if (commandedMood || scene.feelingMix()) return;
+    if (scene.feeling === "delighted" || scene.selectedMood === "delighted") {
+      scene.setFeeling(fallback);
+      if (scene.activeGestures(false).includes("smile")) scene.clearPreview(true);
+    }
+  }
   // 1.22.8: a spoken state command (Loading, Idle, ...) holds for a few seconds so the reply's own Thinking/Speaking/Listening doesn't wipe it; a sleeping Broski stays asleep.
   let stateHold = 0, heldState: AssistState | null = null;
   const setState = (s: AssistState | null): void => {
@@ -610,7 +620,7 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
   function goTap(note = "", warn = false): void {
     if (!earOn) return;
     clearTimeout(endTimer); lastInterim = ""; pauseRec(); pttReset();
-    phaseWarn = warn; setPhase("tap", note ? note.slice(0, 48) : warn ? "failure" : "reply done"); releaseState(); setEarUi();
+    phaseWarn = warn; setPhase("tap", note ? note.slice(0, 48) : warn ? "failure" : "reply done"); releaseState(); clearWaitingDelighted("warm"); setEarUi();
     bar.hidden = false;
     if (note) caption(note, warn ? "warn" : "info");
   }
@@ -755,8 +765,8 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
       pending?.abort(); pending = null;
       stopSpeaking();
       stateHold = 0;
-      setPhase("listening"); releaseState();
-    } else setState("listening");
+      setPhase("listening"); releaseState(); clearWaitingDelighted("calm");
+    } else { clearWaitingDelighted("calm"); setState("listening"); }
     micStatus = hidden ? "Paused" : !ready ? "Starting" : "";
     refreshMic();
   }
@@ -765,6 +775,8 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
   function toggleConversation(): void {
     if (mic) { stopEar(); return; }
     if (!earOn) { claimMode("listen"); hist.length = 0; lastReply = lastYou = ""; }
+    commandedMood = false;
+    clearWaitingDelighted("calm");
     stopSpeaking(); pauseRec(); pttReset();
     earOn = true;
     voice.conversation = true;
@@ -999,6 +1011,7 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
   }, 1000);
   function backToListening(delay = RELISTEN_MS, gesture = false, note = ""): void {
     if (!earOn) return;
+    clearWaitingDelighted("warm");
     if (handsFree) {
       if (!mic) { setPhase("tap"); releaseState(); setEarUi(); return; }
       micStatus = hidden ? "Paused" : "";
@@ -1018,6 +1031,8 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
     // Only a restart in this chat may count as a refused automatic restart.
     pttDownRefused = false; turnsDone = failCount = deadRecycles = startFails = quickEnds = 0;
     lastReply = lastYou = "";
+    commandedMood = false;
+    clearWaitingDelighted("calm");
     earOn = true; nextTurn(); heard = false; setPhase("listening", "chat on"); setEarUi();
     if (!SR) { openTextBox(isIOS ? "Voice needs Siri and microphone access. Type here instead." : "Voice input isn't available in this browser. Type to Avatar here."); setState("listening"); return; }
     if (browserMicOnly) caption("Hands-free audio is unavailable here. Use the browser mic or type.", "info", 4800);
@@ -1029,9 +1044,10 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
   function stopEar(): void {
     releaseMic();
     hist.length = 0; pttReset();
+    commandedMood = false;
     earOn = false; nextTurn(); pauseRec(); devStop(); voice.stop(); scene.setVoiceSource(null); if (synth) synth.cancel(); speaking = false; replyBusy = false; lastInterim = "";
     setPhase("off", "chat off"); setEarUi(); setAudioSession("auto"); stateHold = 0; scene.setEyesClosed(false); scene.holdLook(null);
-    releaseState(); setSay(false); bar.hidden = true; hideCaption();
+    releaseState(); clearWaitingDelighted("calm"); setSay(false); bar.hidden = true; hideCaption();
   }
   /** Barge-in: stop Broski mid-reply (or while he is still thinking) and listen again right away. */
   function stopSpeaking(gesture = false): void {
@@ -1041,7 +1057,7 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
     if (speaking) stamp("replyDone");
     nextTurn(); voice.stop(); devStop(); if (synth) synth.cancel(); scene.setVoiceSource(null);
     speaking = false; replyBusy = false; setEarUi();
-    if (earOn) backToListening(0, gesture); else { setPhase("off"); releaseState(); hideCaption(); }
+    if (earOn) backToListening(0, gesture); else { setPhase("off"); releaseState(); clearWaitingDelighted("calm"); hideCaption(); }
   }
   // 1.25.1: any tap on the page re-arms the browser's permission for sound (the audio element and the device voice), so a reply that comes
   // later, with no tap of its own, is not blocked. Skipped while a reply is playing, and at most once a second.
@@ -1051,7 +1067,7 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
   registerMode("copyface", { label: "Copy face", isOn: () => camState !== "off", off: () => stopCamera() });
   registerMode("listen", { label: "Chat", isOn: () => earOn, off: () => stopEar() });
   stopBtn?.addEventListener("click", () => { voice.unlock(); primeSynth(); stopSpeaking(true); });
-  say.addEventListener("submit", (e) => { e.preventDefault(); voice.unlock(); primeSynth(); const t = sayIn.value.trim(); if (!t) return; sayIn.value = ""; lastYou = t; pending?.abort(); pending = null; micStatus = ""; if (!earOn) { claimMode("listen"); earOn = true; setEarUi(); } if (speaking || phase === "thinking") { nextTurn(); voice.stop(); devStop(); speaking = false; } setPhase("thinking"); void respond(t); });
+  say.addEventListener("submit", (e) => { e.preventDefault(); voice.unlock(); primeSynth(); const t = sayIn.value.trim(); if (!t) return; sayIn.value = ""; lastYou = t; pending?.abort(); pending = null; micStatus = ""; if (!earOn) { claimMode("listen"); earOn = true; commandedMood = false; clearWaitingDelighted("calm"); setEarUi(); } if (speaking || phase === "thinking") { nextTurn(); voice.stop(); devStop(); speaking = false; } setPhase("thinking"); void respond(t); });
   $("sayclose").addEventListener("click", () => closeTextBox());
 
   const pick = <T,>(a: T[]): T => a[Math.floor(Math.random() * a.length)];
@@ -1063,26 +1079,27 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
     const t = " " + text.toLowerCase().replace(/[’‘]/g, "'").replace(/[^a-z0-9' ?!]/g, " ").replace(/\s+/g, " ") + " ";
     const has = (re: RegExp): boolean => re.test(t);
     const nameM = t.match(/ (?:my name is|call me|i'm called) ([a-z']+)/);
-    if (nameM) { const n = nameM[1][0].toUpperCase() + nameM[1].slice(1); return as("delighted", "nod", "Nice to meet you, " + n + "! I'm Avatar."); }
+    if (nameM) { const n = nameM[1][0].toUpperCase() + nameM[1].slice(1); return as("warm", "nod", "Nice to meet you, " + n + "! I'm Avatar."); }
     if (has(/ (you're|you are|ur|you) (so |really |very )?(stupid|dumb|ugly|useless|annoying|bad|boring|the worst)|hate you|shut up/)) return as("deflated", null, pick(["Ouch, that stings a little. I'm still here if you want to talk.", "Hey, that hurts my glow. Let's start over?"]));
     if (has(/ (you're|you are|you look|ur) (so |really |very )?(cute|cool|awesome|great|amazing|smart|nice|adorable|funny|the best)|love you|good (job|bot)|well done/)) return as("warm", "smile", pick(["Aww, thank you! That made my glow brighter.", "You're making me blush. Thank you!"]));
     if (has(/ (i'm|i am|i feel|feeling) (so |really |very |kind of |a bit )?(sad|down|tired|lonely|upset|depressed|bad|awful|stressed|anxious)/)) return as("warm", "tilt", pick(["I'm sorry you're feeling that way. Want to tell me about it?", "That sounds hard. I'm right here with you."]));
     if (has(/ (i'm|i am|i feel|feeling) (so |really |very )?(happy|great|good|excited|awesome|amazing|fantastic|wonderful)/)) return as("delighted", "smile", pick(["Yay, that's wonderful to hear!", "That's awesome! Your good mood is contagious."]));
     if (has(/ (weather|forecast|news|stocks?|scores?|price of|search|google|look up|latest)\b/)) return as("unsure", "tilt", "Web search is unavailable right now. Please try again in a moment.");
-    if (has(/ how are (you|u)|how's it going|how is it going|how do you feel|what's up|whats up|sup /)) return as("delighted", "nod", pick(["I'm feeling bright and bouncy, thanks for asking! How about you?", "Pretty great, my glow is fully charged. How are you?"]));
+    if (has(/ how are (you|u)|how's it going|how is it going|how do you feel|what's up|whats up|sup /)) return as("warm", "nod", pick(["I'm feeling bright and bouncy, thanks for asking! How about you?", "Pretty great, my glow is fully charged. How are you?"]));
     if (has(/ (what's|what is) your name|who are you|what are you /)) return as("warm", "smile", "I'm Avatar, a 3D assistant in your browser.");
     if (has(/ what can you do|what do you do| help | how does this work/)) return as("curious", "nod", "I can mirror your face with the camera, chat about feelings, tell jokes, and follow face commands like \"smile\" or \"look up\". Web search is unavailable right now.");
     if (has(/ joke|make me laugh|something funny/)) return as("delighted", "winkRight", pick(["Why did the robot go on vacation? It needed to recharge its batteries!", "I told my computer a joke about UDP. I'm not sure it got it.", "Why don't skeletons fight each other? They don't have the guts."]));
     if (has(/ thank/)) return as("warm", "nod", pick(["You're welcome!", "Anytime!"]));
     if (has(/ (bye|goodbye|see you|good night|goodnight) /)) return as("warm", "smile", "Bye for now! I'll be right here.");
     if (has(/ what time /)) return as("calm", "nod", "It's " + new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) + " here.");
-    if (has(/ (hi|hello|hey|heya|hiya|yo|howdy|good (morning|afternoon|evening)) /)) return as("delighted", "smile", pick(["Hey! Good to see you.", "Hi there! What's up?", "Hello! I'm all ears."]));
+    if (has(/ (hi|hello|hey|heya|hiya|yo|howdy|good (morning|afternoon|evening)) /)) return as("warm", "smile", pick(["Hey! Good to see you.", "Hi there! What's up?", "Hello! I'm all ears."]));
     if (has(/ (who|what) (made|built|created|programmed) you|who's your (maker|creator)|where are you from/)) return as("warm", "smile", "I was built by Wayne Sutton as a little 3D playground on Convex. I live right here in your browser.");
     if (has(/ how old are you|when were you (born|made)| your age /)) return as("curious", "tilt", "I'm brand new, just a few days old, but I feel pretty bright for my age!");
     const m = analyze(text);
     if (m.axis === "sad") return as("warm", "tilt", "That sounds rough. I'm listening.");
     if (m.axis === "anger" || m.axis === "furious") return as("unsure", "tilt", "I can tell that's frustrating. Want to talk it through?");
-    if (m.axis === "joy" || m.axis === "warm") return as("delighted", "smile", "I love that energy!");
+    if (m.axis === "warm") return as("warm", "smile", "I love that energy!");
+    if (m.axis === "joy") return as("delighted", "smile", "I love that energy!");
     if (/\?\s*$/.test(text) || / (what|why|how|when|where|who|can|do|is|are) /.test(t)) return as("thinking", "think", pick(["Good question! I don't have an answer for that one yet. I'm best at feelings, jokes and face tricks. Want a joke?", "Ooh, I can't answer that one yet. Ask me for a joke, tell me how you feel, or say \"look up\" or \"smile\" and watch my face.", "That's a bit beyond me right now. I'm good at feelings, jokes and faces. What's on your mind?", "I'm still learning that one. Try telling me how your day is going, or ask me what I can do."]));
     return as("curious", "tilt", pick(["Tell me more!", "Interesting! Go on.", "I hear you."]));
   }
@@ -1175,6 +1192,7 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
     // 1.22.8: spoken face commands ("smile", "look up", "be mad", "switch to orb") run first; the ack is a short "Sure." and he keeps listening.
     const parsed = parseVoiceCommands(text, bgList(), scene.styleId);
     let said = text, ack = "", capText: string | undefined;
+    commandedMood = parsed.cmds.some((c) => c.k === "feeling" || (c.k === "gesture" && !!c.feeling));
     if (parsed.cmds.length) {
       const labels = runCmds(parsed.cmds);
       stamp("command"); bar.dataset.cmd = labels.join(", ");
@@ -1183,7 +1201,11 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
       else { ack = pick(ACKS); capText = "Command: " + labels.join(", ") + "  ·  " + ack; caption(capText, "info"); }
     }
     const heardMood = analyze(said);
-    if (!parsed.cmds.length) { scene.setFeeling(heardMood.feeling); if (heardMood.gesture) scene.perform(heardMood.gesture); }
+    if (!parsed.cmds.length) {
+      // Avoid freezing on Delighted while waiting for the reply to arrive.
+      scene.setFeeling(heardMood.feeling === "delighted" ? "warm" : heardMood.feeling);
+      if (heardMood.gesture) scene.perform(heardMood.gesture);
+    }
     if (!ack || !parsed.cmds.some((c) => c.k === "state")) setState("thinking");
     let reply = ack, brain: Brain | null = null;
     if (!ack) {
@@ -1210,12 +1232,18 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
     }
     lastReply = reply;
     if (!earOn || my !== turn) { if (my === turn) replyBusy = false; return; }
+    let onReplySpeak: (() => void) | undefined;
     if (!ack) {
       const rm = analyze(reply); const it = intent as { feeling: FeelingId; gesture: GestureId | null } | null;
       const f = it ? it.feeling : rm.axis !== "neutral" ? rm.feeling : heardMood.feeling;
-      scene.setFeeling(f); const g = it ? it.gesture : rm.gesture; if (g) scene.perform(g);
+      const g = it ? it.gesture : rm.gesture;
+      // Apply the reply expression when speech begins, not while waiting on TTS audio.
+      onReplySpeak = () => {
+        scene.setFeeling(f);
+        if (g) scene.perform(g);
+      };
     }
-    await speak(reply, my, capText, brain?.sources, ack ? "" : chatNotice);
+    await speak(reply, my, capText, brain?.sources, ack ? "" : chatNotice, undefined, onReplySpeak);
     if (my !== turn) return;            // stopped or replaced while speaking
     endReveal();
     replyBusy = false; domCur = null;
@@ -1225,12 +1253,13 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
   }
   /** Speak with ElevenLabs when it is on and works; otherwise (or on any failure) use the browser's own voice.
    *  Broski stays in "thinking" until sound really starts; only then the caption, the speaking state and the mouth begin together. */
-  async function speak(text: string, my = turn, capText?: string, sources?: ReplySource[], notice = ""): Promise<void> {
+  async function speak(text: string, my = turn, capText?: string, sources?: ReplySource[], notice = "", saved?: Map<string, ArrayBuffer>, onBegin?: () => void): Promise<void> {
     speaking = true; pauseRec(); setEarUi(); setState("thinking"); if (phase !== "off") setPhase("thinking"); else if (stopBtn) stopBtn.hidden = false;
     const stale = (): boolean => my !== turn;
     let quiet = false;   // true when this reply has no sound and shows as a caption only
     const onStart = (): void => {
       if (stale()) return;
+      onBegin?.();
       stamp("audioStart"); if (earOn) setPhase("speaking"); setState("speaking");
       const shown = capText ?? text;
       caption(shown, "bot");
@@ -1242,7 +1271,8 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
       startReveal(shown.length, Math.max(900, text.split(/\s+/).length * 330 * 0.92)); setEarUi();
     };
     if (voice.wants()) {
-      const data = await voice.fetchAudio(text.slice(0, 300), replyRequest.signal);
+      const data = saved?.get(text) ?? await voice.fetchAudio(text.slice(0, 300), replyRequest.signal);
+      if (data) saved?.set(text, data);
       logV("TTS " + (voice.timings.fetch ?? 0) + " ms");
       if (stale()) return;
       if (data && voice.mode === "eleven") {
@@ -1288,7 +1318,7 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
         if (synth.paused) synth.resume();
         const u = new SpeechSynthesisUtterance(text);
         keepU.push(u); const drop = (): void => { const i = keepU.indexOf(u); if (i >= 0) keepU.splice(i, 1); };
-        u.lang = navigator.language || "en-US"; u.rate = 1.04; u.pitch = 1.15;
+        u.lang = navigator.language || "en-US"; u.rate = 1.04; u.pitch = voice.pick().group === "Men" ? .85 : 1.15;
         u.onstart = () => begin();
         u.onboundary = (ev) => {
           if (done || ev.charIndex < 0) return;
@@ -1336,6 +1366,25 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
     try { await speak(t); endReveal(); } finally { vTest.setAttribute("aria-pressed", "false"); if (!earOn) { releaseState(); hideCaption(); } }
   });
   syncVoice();
+  // Say who is speaking after a pick. Keep each clip, so comparing voices only spends characters once.
+  const samples = new Map<string, ArrayBuffer>();
+  let sampling = 0;
+  initVoicePicker(scene, voice, () => {
+    const replying = speaking || phase === "thinking";
+    // Let a real reply finish. The next one uses the new voice.
+    if (replying && sampling !== turn) return;
+    if (replying) stopSpeaking();
+    voice.unlock(); primeSynth();
+    const text = "Hi, this is " + voice.pick().name + ".", my = sampling = nextTurn();
+    void speak(text, my, undefined, undefined, "", samples).then(() => {
+      if (my !== turn) return;
+      sampling = 0;
+      endReveal(1200);
+      if (!earOn) { releaseState(); return; }
+      backToListening();
+      if (mic && !ready) { micStatus = "Starting"; refreshMic(); }
+    });
+  });
   hub.onChange(() => setCamUi());
   setCamUi(); setEarUi(); refreshMic();
   /** 1.22.2: Interview Scope switches camera mimic on and off through this, sharing the one camera stream. */

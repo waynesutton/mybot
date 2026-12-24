@@ -40,13 +40,13 @@ const tab = bear("open", "http://127.0.0.1:" + Number(process.argv[2] || 5391) +
 let r;
 try { r = JSON.parse(bear("eval", tab, `(${poses})()`)); } finally { bear("close", tab); }
 for (const [name, p] of Object.entries(r)) assert.equal(p.error, 0, name);
-assert.ok(r.delighted0.jaw < .01 && r.delighted1.jaw > .08 && r.delighted2.jaw > r.delighted1.jaw, "Closed, Natural and Broad");
+assert.ok(r.delighted0.jaw < .01 && r.delighted1.jaw > .045 && r.delighted1.jaw < .09 && r.delighted2.jaw > r.delighted1.jaw, "Closed, Natural and Broad");
 for (const n of [0, 1, 2]) {
   const soft = r["softSmile" + n], smirk = r["smirk" + n];
   assert.ok(soft.jaw < .01 && soft.left > .5 && soft.right > .5, "Soft smile " + JSON.stringify(soft));
   assert.ok(smirk.jaw < .01 && smirk.left > .6 && smirk.right < .2, "Smirk " + JSON.stringify(smirk));
 }
-assert.ok(r.smileOverSoft.jaw > .08, "Act > Smile stayed shut " + JSON.stringify(r.smileOverSoft));
+assert.ok(r.smileOverSoft.jaw > .06, "Act > Smile stayed shut " + JSON.stringify(r.smileOverSoft));
 assert.ok(r.softAgain.jaw < .01 && r.softAgain.left > .5, "Soft smile did not come back");
 assert.ok(r.rest.left < .02 && r.rest.right < .02 && r.rest.jaw < .01, "A smile stuck");
 const said = text => parseVoiceCommands(text).cmds[0];

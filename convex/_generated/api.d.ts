@@ -14,6 +14,7 @@ import type * as agentMcp from "../agentMcp.js";
 import type * as auth from "../auth.js";
 import type * as calls from "../calls.js";
 import type * as chat from "../chat.js";
+import type * as client from "../client.js";
 import type * as crons from "../crons.js";
 import type * as extensions from "../extensions.js";
 import type * as guest from "../guest.js";
@@ -42,6 +43,7 @@ declare const fullApi: ApiFromModules<{
   auth: typeof auth;
   calls: typeof calls;
   chat: typeof chat;
+  client: typeof client;
   crons: typeof crons;
   extensions: typeof extensions;
   guest: typeof guest;

@@ -69,7 +69,7 @@ The inner screen is 669 x 951. Upright, the fold is 475.5 px from the bottom of 
 - `node scripts/duo-test.mjs http://127.0.0.1:4173/`: 13 groups in Chrome with simulated touches and a stand-in camera. Every style, Auto in five poses, touch, keys, links, Preview, Look and Interact, six screen sizes, Copy face, captions, Call and reduced motion.
 - Safari 27.3 on the iPhone Duo simulator: closed, closed sideways, flat, quarter, half and book. No drawing errors.
 - Nine other suites passed on the production build. Outside Duo view, Gloss, Flat, Clay, Feelings, Visor, Baymax, Lumi, Alloy and People match release `ffb7ad13` pixel for pixel on desktop and phone. Visi differs by 8 of 255 at most. Sila was not compared.
-- Not checked: a real iPhone Duo, a real camera, a real pinch in Safari, and a browser that reports its fold on a real phone.
+- Wayne checked pinch and head tracking on an iPhone on 2026-12-23: feels right. Not checked: the folded poses on a real iPhone Duo, and a browser that reports its fold on a real phone.
 
 ## Release
 
@@ -77,7 +77,7 @@ The inner screen is 669 x 951. Upright, the fold is 475.5 px from the bottom of 
 
 ## Next
 
-1. Wayne: Try it on a real iPhone Duo: head tracking, pinch, and whether the lines run straight through the crease.
+1. Wayne: Try the folded poses on a real iPhone Duo and see whether the lines run straight through the crease.
 2. Agent: Fix what you find.
 
 ## Duo resources

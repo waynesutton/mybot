@@ -52,4 +52,4 @@ Nine settings were added at the end of the `P_DEFS` list in `src/person-params.t
 ## Limits
 
 - Close-ups cost more to draw. At 1,400 px on Wayne's Mac, a mouth close-up went from about 7 to 8 ms a frame to about 9 ms. A normal portrait went up by about 0.2 ms.
-- Not tried on a physical iPhone, or in Copy face with a live camera.
+- Wayne checked a lip style and a lipstick on an iPhone on 2026-12-23: looks good. Not checked in Copy face with a live camera.

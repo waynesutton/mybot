@@ -2,6 +2,7 @@ import { memory as semantic } from "./semantic";
 import { httpAction } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { digest, randomId, readCookie, sessionCookie } from "./guest";
+import { clientKey } from "./client";
 import { faces, type Change } from "../shared/memory";
 
 function parse(input: Record<string, unknown>): Change | null {
@@ -37,7 +38,7 @@ export function memoryEndpoint(origins: string[]) {
     if (change.op === "open" && (!key || !(await ctx.runQuery(internal.guest.current, { key, now: Date.now() })))) {
       token = randomId();
       key = await digest(token);
-      const source = await digest((req.headers.get("x-forwarded-for") ?? "local").split(",")[0].trim());
+      const source = await digest(clientKey(req.headers));
       if (!await ctx.runMutation(internal.guest.open, { key, source })) return reply(429, { error: "limit" });
     }
     if (!key) return reply(401, { error: "expired" });
