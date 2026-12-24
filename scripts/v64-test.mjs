@@ -74,8 +74,17 @@ async function verify(browser, name) {
   const DEFAULTS = { chamber: "vault", palette: "silaBlue", waves: true, mirror: true, spikes: "classic" };
   const same = (a, b) => JSON.stringify(Object.entries(a).sort()) === JSON.stringify(Object.entries(b).sort());
 
+  // A first visit opens the bot cards, after the film in builds that have it. Until they close, Pick turns the cards instead of switching the bot.
+  async function closeCards(page) {
+    if (await page.locator("#intro[open]").count()) await tap(page, "#intro-skip");
+    await page.waitForFunction(() => document.body.classList.contains("ring-on"), null, { timeout: 5000 });
+    await tap(page, "#ring-close");
+    await page.waitForFunction(() => document.querySelector("#ring").hidden, null, { timeout: 5000 });
+  }
+
   async function choices() {
     const page = await open(""), options = () => page.evaluate(() => broski.silaOptions);
+    await closeCards(page);
     ok("Feelings on a fresh visit", await page.evaluate(() => broski.styleId) === "feelings");
     ok("page text, title and address never use the show's name", await page.evaluate(() => !/\bsilo\b/i.test(document.documentElement.outerHTML + location.href)));
     await tap(page, "#lookbtn");
@@ -171,8 +180,8 @@ async function verify(browser, name) {
       const face = { yaw: 0, pitch: 0, roll: 0, blinkL: 0, blinkR: 0, jaw: 0 }, copy = (t, raw) => show(b => { b.setTracking({ ...face, ...t }); b.setRawFace(raw ?? { jawOpen: t.jaw ?? 0 }); }), front = await copy({});
       r.copy = {};
       for (const [name, t, raw] of [["turn", { yaw: .5 }], ["nod", { pitch: .3 }], ["tilt", { roll: .35 }], ["blink", { blinkL: 1, blinkR: 1 }], ["jaw", { jaw: .8 }], ["smile", {}, { jawOpen: 0, mouthSmileLeft: 1, mouthSmileRight: 1 }]]) r.copy[name] = diff(front, await copy(t, raw));
-      // The tray's own party loops, frozen part-way through a beat.
-      const loops = [...[...document.querySelectorAll("strong")].find(e => e.textContent === "Party").parentElement.querySelectorAll("[data-gesture]")].map(b => b.dataset.gesture);
+      // The three dances in the Act tray, frozen part-way through a beat.
+      const loops = [...document.querySelectorAll("#acttray .party-actions [data-gesture]:not([data-gesture=sleep])")].map(b => b.dataset.gesture);
       r.loops = loops.length; r.party = 0; r.still = [];
       for (const id of loops) { const d = diff(rest, await show(b => b.perform(id), 1.1)); if (d > 1) r.party++; else r.still.push(id + " " + d.toFixed(1)); }
       // How long the spikes take to cover 90% of a jump in the voice, in 5 ms steps.

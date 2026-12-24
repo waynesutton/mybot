@@ -71,8 +71,17 @@ async function verify(browser, name) {
     await tap(page, "#tab-" + tab);
   };
 
+  // A first visit opens the bot cards, after the film in builds that have it. Until they close, Pick turns the cards instead of switching the bot.
+  async function closeCards(page) {
+    if (await page.locator("#intro[open]").count()) await tap(page, "#intro-skip");
+    await page.waitForFunction(() => document.body.classList.contains("ring-on"), null, { timeout: 5000 });
+    await tap(page, "#ring-close");
+    await page.waitForFunction(() => document.querySelector("#ring").hidden, null, { timeout: 5000 });
+  }
+
   async function choices() {
     const page = await open("");
+    await closeCards(page);
     ok("Feelings on a fresh visit", await page.evaluate(() => broski.styleId) === "feelings");
     await tap(page, "#lookbtn");
     ok("tray order", String(await names(page, "#looktray")) === String(ORDER));
