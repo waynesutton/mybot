@@ -1,4 +1,5 @@
 # files.md
+- [WebView chat](prds/native-conversation.md) uses the Talk controller in `src/live.ts` and mode conflicts in `src/modes.ts`. `scripts/api-docs-changes.mjs` detects source changes when daily reviews are enabled.
 - [Real happy and Happy +](prds/real-happy.md) use `shared/moves.ts` for names and IDs. `scripts/mood-poses.mjs` checks selection, speech and Copy face.
 - [Film face study](prds/face-and-talk-study.md) compares talking faces in three film clips with Talk, Copy face and the client API, and ranks the proposed changes.
 - `src/talk-face.ts` plans brows, blinks and glances for each People reply in Talk and Record. `src/speech-shapes.ts` adds the lip lift. `scripts/talk-face-test.mjs` checks both. See [the build notes](prds/face-and-talk-study.md#first-batch-is-live).

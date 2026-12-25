@@ -36,6 +36,11 @@ export function toast(text: string): void {
 const list = (a: string[]): string => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
 
 /** Call right before turning a mode on. Turns off whatever cannot run with it, then tells the user. */
+// A host request must never hang up a call or take over an active mode.
+export function blocksChat(): boolean {
+  return BLOCKS.listen.some(id => defs.get(id)?.isOn()) || !!defs.get("record")?.isOn();
+}
+
 export function claimMode(id: ModeId): ModeId[] {
   const off: ModeId[] = [];
   for (const o of BLOCKS[id]) { const d = defs.get(o); if (d && d.isOn()) { d.off(); off.push(o); } }

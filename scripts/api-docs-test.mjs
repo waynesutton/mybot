@@ -10,6 +10,7 @@ const html = built("docs/api.html");
 assert.ok(md.trimStart().startsWith("# API for apps and agents"));
 assert.ok(!md.includes("<!--"));
 for (const page of [md, html]) {
+  for (const method of ["mybotConversation", "send(text)", "interrupt()", "state()", "mute(true)", "end()"]) assert.ok(page.includes(method), method);
   for (const term of ["Zoom in super close to your lips", "16×", "upperLip", "lowerLip", "mouthWidth", "Undo that"]) assert.ok(page.includes(term), term);
 }
 for (const file of ["llms.txt", "llmst.txt", "about.md", "docs/api.html"]) {

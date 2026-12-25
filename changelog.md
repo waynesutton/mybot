@@ -28,6 +28,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - Talk and Call mode no longer hold Delighted as a waiting face (Talk starts in calm and relaxes delighted replies to warm once speech ends; Call clears Delighted while waiting and stops live camera smiles from saving into your resting look). People Delighted now uses a softer candid smile with clear lower-lid smiling eyes and smoother cheeks. See [People lips, teeth and smiles](prds/people-lips-and-teeth.md#sixth-pass).
 
 ### Added
+- [WebView chat controls](prds/native-conversation.md) let a host send text, read replies, interrupt speech, mute an active microphone and end chat inside the editor.
 - People and Bots have two more options in Moods, [Real happy and Happy +](prds/real-happy.md).
 - With Auto on, avatars in Talk, Type and one-to-one calls can glance, nod or smile in response to a short phrase or a change in volume.
 - In Talk and Type, ask about your avatar’s appearance, change its look, move it in the frame or zoom up to 16× on portrait features. Say “Undo that” to reverse a change.

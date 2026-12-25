@@ -18,7 +18,7 @@ import { emitEmotion, faceLabel, lastEmotion, nearestFeeling, padFromFace, padOf
 
 import { ShoulderTracker } from "./shoulders";
 import { CamHub, type Category, type FLResult, type Pt } from "./camhub";
-import { claimMode, registerMode, toast } from "./modes";
+import { blocksChat, claimMode, registerMode, toast } from "./modes";
 import { ACKS, parseVoiceCommands, type Cmd } from "./voicecmd";
 import { findMove, heardMove, moodChoices, moveNames, type MoveId } from "../shared/moves";
 import { routeSearch } from "../shared/search-route";
@@ -1070,6 +1070,7 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
     startRec(true);   // started inside the tap so iOS Safari allows it
   }
   function stopEar(): void {
+    hostReply = "";
     releaseMic();
     hist.length = 0; look.clear(); pttReset();
     commandedMood = false;
@@ -1095,7 +1096,65 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
   registerMode("copyface", { label: "Copy face", isOn: () => camState !== "off", off: () => stopCamera() });
   registerMode("listen", { label: "Chat", isOn: () => earOn, off: () => stopEar() });
   stopBtn?.addEventListener("click", () => { voice.unlock(); primeSynth(); stopSpeaking(true); });
-  say.addEventListener("submit", (e) => { e.preventDefault(); voice.unlock(); primeSynth(); const t = sayIn.value.trim(); if (!t) return; sayIn.value = ""; lastYou = t; pending?.abort(); pending = null; micStatus = ""; if (!earOn) { claimMode("listen"); earOn = true; commandedMood = false; clearWaitingDelighted("calm"); setEarUi(); } if (speaking || phase === "thinking") { nextTurn(); voice.stop(); devStop(); speaking = false; } setPhase("thinking"); void respond(t); });
+  function submitText(text: string): void {
+    lastYou = text;
+    pending?.abort(); pending = null; micStatus = "";
+    if (!earOn) {
+      claimMode("listen"); earOn = true; commandedMood = false;
+      clearWaitingDelighted("calm"); setEarUi();
+    }
+    if (speaking || phase === "thinking") {
+      nextTurn(); voice.stop(); devStop(); speaking = false;
+    }
+    setPhase("thinking");
+    void respond(text);
+  }
+
+  say.addEventListener("submit", e => {
+    e.preventDefault(); voice.unlock(); primeSynth();
+    const text = sayIn.value.trim();
+    if (!text) return;
+    sayIn.value = "";
+    submitText(text);
+  });
+
+  let hostReply = "";
+  // Only a top-level host evaluating JS in this document can use the bridge.
+  // Never accept commands via URL parameters, postMessage or the passive embed.
+  if (window.top === window && new URLSearchParams(location.search).get("conversation") === "1") {
+    const state = () => ({
+      phase, turn, reply: earOn ? hostReply : "", handsFreeMic: !!mic, muted,
+    });
+    const ok = () => ({ ok: true, ...state() });
+    const fail = (error: string) => ({ ok: false, error });
+    const api = Object.freeze({
+      version: 1,
+      state,
+      send(text: string) {
+        if (typeof text !== "string" || !text.trim() || text.length > sayIn.maxLength) return fail("invalid_text");
+        if (document.hidden || blocksChat() || sayIn.value || mic || rec || pttHold) return fail("busy");
+        // Keep the composer open so legacy recognition cannot restart after a text turn.
+        setSay(true);
+        submitText(text.trim());
+        return ok();
+      },
+      interrupt() {
+        if (earOn) stopSpeaking();
+        return ok();
+      },
+      mute(value: boolean) {
+        if (typeof value !== "boolean") return fail("invalid_mute");
+        if (!mic) return fail("no_microphone");
+        if (value !== muted) suspendMic(hidden, value);
+        return ok();
+      },
+      end() {
+        if (earOn) stopEar();
+        return ok();
+      },
+    });
+    Object.defineProperty(window, "mybotConversation", { value: api });
+  }
   $("sayclose").addEventListener("click", () => closeTextBox());
 
   const pick = <T,>(a: T[]): T => a[Math.floor(Math.random() * a.length)];
@@ -1215,6 +1274,7 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
   }
   async function respond(text: string): Promise<void> {
     const my = nextTurn();
+    hostReply = "";
     replyBusy = true; stamp("respond");
     setPhase("thinking"); setEarUi();
     lastYou = text; caption(text, "you");
@@ -1267,7 +1327,8 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
         replyBusy = false;
         domCur = null;
         backToListening();
-        caption(result.searchNotice + " You can still chat.", "info");
+        hostReply = result.searchNotice + " You can still chat.";
+        caption(hostReply, "info");
         return;
       }
       brain = result;
@@ -1282,6 +1343,7 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
     }
     lastReply = reply;
     if (!earOn || my !== turn) { if (my === turn) replyBusy = false; return; }
+    hostReply = reply;
     let onReplySpeak: (() => void) | undefined;
     if (!ack) {
       const rm = analyze(reply); const it = intent as { feeling: FeelingId; gesture: MoveId | null } | null;
