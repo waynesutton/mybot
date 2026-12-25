@@ -32,6 +32,7 @@ export const FEELING_PAD: Record<FeelingId, Pad> = {
   confused: { p: -.24, a: .36, d: -.4 }, sleepy: { p: .12, a: -.91, d: -.32 },
   excited: { p: .9, a: .95, d: .53 }, bored: { p: -.3, a: -.8, d: .05 },
   laughing: { p: .98, a: .82, d: .23 }, proud: { p: .79, a: .31, d: .87 },
+  realHappy: { p: .97, a: .58, d: .18 }, happyPlus: { p: 1, a: .93, d: .31 },
   relieved: { p: .62, a: -.44, d: -.14 }, worried: { p: -.51, a: .52, d: -.61 },
   disgusted: { p: -.86, a: .35, d: .34 }, unimpressed: { p: -.36, a: -.42, d: .48 },
 };

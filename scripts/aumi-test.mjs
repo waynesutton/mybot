@@ -4,6 +4,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { setTimeout as wait } from "node:timers/promises";
 import { preview } from "vite";
+import { MOODS } from "../shared/moves.ts";
 import { parseVoiceCommands } from "../src/voicecmd.ts";
 
 const run = promisify(execFile);
@@ -12,7 +13,7 @@ for (const [name, style] of [["Aumi","aumi"], ["yellow robot","aumi"], ["Lumi","
   assert.equal(parseVoiceCommands("switch to " + name).cmds[0]?.id, style);
 }
 
-async function suite(width, height) {
+async function suite(width, height, moodCount) {
   const pause = ms => new Promise(r => setTimeout(r, ms));
   const failures = [];
   let checks = 0;
@@ -53,7 +54,7 @@ async function suite(width, height) {
   check("Room to turn", box.x-box.rx > 10 && box.x+box.rx < width-10);
   el("#wheelbtn").click(); await pause(650);
   const moods = all("#wheelstrip [data-feeling]");
-  check("All moods", moods.length === 33);
+  check("All moods", moods.length === moodCount);
   scene.setFeeling(null);
   const neutral = await sample(2);
   for (const b of moods) {
@@ -122,7 +123,7 @@ for (const [w,h] of [[390,844],[1280,800]]) {
   let tab;
   try {
     tab = await bear("open","http://127.0.0.1:" + server.httpServer.address().port + "/visi-license.txt","--id");
-    await bear("eval",tab,`(${suite})(${w},${h}).then(r=>window.done=r,e=>window.done={failures:[e.stack]});1`);
+    await bear("eval",tab,`(${suite})(${w},${h},${MOODS.length}).then(r=>window.done=r,e=>window.done={failures:[e.stack]});1`);
     let finished = false;
     for (let i = 0; i < 90; i++) {
       await wait(1000);

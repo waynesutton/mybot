@@ -1,6 +1,7 @@
 // Browser-only text mood analysis for "Emote with me". No network, no keys: a weighted lexicon plus emoji, emoticon,
 // punctuation, ALL CAPS, intensifier and negation cues, applied to the latest phrase (sentence) of the text.
 import type { FeelingId, GestureId } from "./engine";
+import { MOOD_LABELS as LABELS } from "../shared/moves.ts";
 
 export type Axis = "joy" | "warm" | "anger" | "sad" | "surprise" | "curious" | "think" | "unsure" | "playful" | "agree" | "calm" | "listen" | "stern" | "furious" | "scream" | "skeptical" | "afraid";
 export type Scores = Record<Axis, number>;
@@ -131,9 +132,6 @@ const OUT: Record<Axis, Out> = {
   listen: { feeling: ["listening", "listening"], gesture: "listen", extra: null },
 };
 const EXTRA_AT: Partial<Record<Axis, number>> = { joy: 3, warm: 3, playful: 2, anger: 2, sad: 9, surprise: 3, curious: 3, think: 9, unsure: 9, agree: 2, calm: 9, listen: 9 };
-const LABELS: Record<FeelingId, string> = { calm: "Calm", warm: "Warm", listening: "Listening", curious: "Curious", thinking: "Thinking", unsure: "Unsure", delighted: "Delighted", startled: "Startled", angry: "Angry", deflated: "Deflated",
-  stern: "Stern", furious: "Furious", scream: "Scream", skeptical: "Skeptical", afraid: "Afraid", bashful: "Bashful", flirty: "Flirty", smitten: "Smitten", cry: "Cry", softSmile: "Soft smile", smirk: "Smirk", amazed: "Amazed", indignant: "Indignant",
-  confused: "Confused", sleepy: "Sleepy", excited: "Excited", bored: "Bored", laughing: "Laughing", proud: "Proud", relieved: "Relieved", worried: "Worried", disgusted: "Disgusted", unimpressed: "Unimpressed" };
 
 /** The latest sentence/phrase of the text, with its trailing punctuation. */
 export function latestPhrase(text: string): { text: string; terminal: string } {

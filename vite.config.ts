@@ -1,3 +1,4 @@
+import { MOODS } from "./shared/moves";
 import { socialCard } from "./scripts/social-card";
 import { aboutDocs, hasLaunchFilm } from "./scripts/about-docs";
 import { defineConfig, loadEnv } from "vite";
@@ -22,7 +23,7 @@ const sources = () => ({
   transformIndexHtml: (html: string) => html.replaceAll(SITE_ORIGIN, origin)
     .replace(/<dialog id="intro"[\s\S]*?<\/dialog>/, dialog => hasLaunchFilm ? dialog : "")
     .replace("<!-- mybot.wtf share card -->", () => socialCard(origin, "/", "mybot.wtf | Give your bot a face",
-      "Pick a 3D face, try 33 moods and talk to your bot. Call a friend. Works in your browser.")),
+      `Pick a 3D face, try ${MOODS.length} moods and talk to your bot. Call a friend. Works in your browser.`)),
 });
 
 // A clone without its own Convex deployment must never spend the original site's quota.

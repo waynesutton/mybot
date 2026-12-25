@@ -24,7 +24,8 @@ async function checkEmotes(phone) {
   const moods = {calm:"calm", warm:"warm", listening:"listen", curious:"curious", thinking:"think",
     unsure:"unsure", delighted:"joy", startled:"surprise", angry:"anger", deflated:"sad",
     stern:"stern", furious:"furious", scream:"scream", skeptical:"skeptical", afraid:"afraid", bashful:"bashful", flirty:"flirty", smitten:"smitten", cry:"cry", softSmile:"softSmile", smirk:"smirk", amazed:"amazed", indignant:"indignant",
-    confused:"confused", sleepy:"sleepy", excited:"excited", bored:"bored", laughing:"laughing", proud:"proud", relieved:"relieved", worried:"worried", disgusted:"disgusted", unimpressed:"unimpressed"};
+    confused:"confused", sleepy:"sleepy", excited:"excited", bored:"bored", laughing:"laughing", proud:"proud", relieved:"relieved", worried:"worried", disgusted:"disgusted", unimpressed:"unimpressed",
+    realHappy:"realHappy", happyPlus:"happyPlus"};
   const rows = [find("#feelbtns"),find("#wheelstrip")];
   const selectedMood = mood => b.selectedMood===mood && rows.every((row,i) =>
     row.children.length===Object.keys(moods).length && [...row.children].every(btn => {
@@ -241,7 +242,7 @@ async function checkEmotes(phone) {
       window.scrollTo(0,117);
       const label = width+"×"+height+" ";
       check(label+"footer stays clear", scrollY===0 && !find("#below") && document.documentElement.scrollHeight===innerHeight && find("#stage").offsetHeight===innerHeight);
-      for (const [menu,trigger,selector,total] of [[act,openAct,"[data-gesture]",b.styleId==="person"?24:18],[tray,openMoods,"[data-feeling]",33]]) {
+      for (const [menu,trigger,selector,total] of [[act,openAct,"[data-gesture]",b.styleId==="person"?24:18],[tray,openMoods,"[data-feeling]",Object.keys(moods).length]]) {
         if (menu.hidden) trigger();
         await wait(480);
         await trayReady(menu);

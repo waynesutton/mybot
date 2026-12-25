@@ -76,6 +76,7 @@ const FEEL_ACC: Record<string, [number, number, number]> = {
   amazed: [1, .82, .4], indignant: [.89, .44, .23],
   confused: [.85, .68, .32], sleepy: [.29, .48, .68], excited: [1, .68, .18], bored: [.48, .56, .61],
   laughing: [1, .54, .31], proud: [.91, .64, .2], relieved: [.37, .76, .84], worried: [.38, .56, .76],
+  realHappy: [1, .74, .29], happyPlus: [1, .41, .28],
   disgusted: [.54, .62, .2], unimpressed: [.56, .51, .44],
 };
 const KEY = "broski-bg", OPT_KEY = "broski-bg-opts";

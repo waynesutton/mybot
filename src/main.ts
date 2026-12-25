@@ -494,6 +494,7 @@ const FEEL_GLYPH: Record<FeelingId, string> = {
   confused: face("raised", "angry", M.wavy), sleepy: face("half", "half", M.o),
   excited: face("wide", "happy", M.grin), bored: face("half", "half", M.flat),
   laughing: face("happy", "happy", M.grin), proud: face("up", "up", M.smirk),
+  realHappy: face("happy", "happy", M.o), happyPlus: face("happy", "happy", M.open),
   relieved: face("half", "half", M.smile), worried: face("sad", "sad", M.wavy),
   disgusted: face("angry", "half", M.slant), unimpressed: face("half", "raised", M.flat),
 };

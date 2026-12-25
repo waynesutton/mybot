@@ -1,4 +1,5 @@
 # files.md
+- [Real happy and Happy +](prds/real-happy.md) use `shared/moves.ts` for names and IDs. `scripts/mood-poses.mjs` checks selection, speech and Copy face.
 - [Film face study](prds/face-and-talk-study.md) compares talking faces in three film clips with Talk, Copy face and the client API, and ranks the proposed changes.
 - `src/talk-face.ts` plans brows, blinks and glances for each People reply in Talk and Record. `src/speech-shapes.ts` adds the lip lift. `scripts/talk-face-test.mjs` checks both. See [the build notes](prds/face-and-talk-study.md#first-batch-is-live).
 - Talk, Type and calls share the short glances, nods and smiles in `src/reaction.ts`. `src/call-auto.ts` cues them on a call. `scripts/reaction-test.mjs` checks the phrases, timing and when they stay quiet.

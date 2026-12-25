@@ -1,7 +1,7 @@
 // 1.22.8 (Wayne): spoken commands for every face control in Chat. Pure parsing, no DOM: live.ts runs the commands it returns.
 import type { AssistState, FeelingId, GestureId, StyleId } from "./engine";
 // Node runs this file directly in tests, so the import keeps its extension.
-import { namedMove, type MoveId } from "../shared/moves.ts";
+import { MOOD_LABELS, namedMove, type MoveId } from "../shared/moves.ts";
 
 export type Cmd =
   | { k: "gesture"; g: MoveId; label: string; feeling?: FeelingId }
@@ -37,6 +37,7 @@ const FEEL_WORDS: Record<FeelingId, string[]> = {
   confused: ["confused", "puzzled", "perplexed"], sleepy: ["sleepy", "drowsy"], excited: ["excited"],
   bored: ["bored"], laughing: ["laughing", "laugh"], proud: ["proud"], relieved: ["relieved"],
   worried: ["worried", "concerned"], disgusted: ["disgusted"], unimpressed: ["unimpressed"],
+  realHappy: ["real happy"], happyPlus: ["happy plus"],
   furious: ["furious", "enraged", "livid", "very angry", "really angry"],
   angry: ["angry", "mad", "grumpy", "annoyed", "irritated", "upset"],
   stern: ["stern", "serious", "strict"],
@@ -97,7 +98,7 @@ export function parseVoiceCommands(raw: string, bgs: BgName[] = [], style?: Styl
   const bgRe = bgAlt ? new RegExp("^(?:(?:change|switch|go|set|swap|turn|put|show|use|give me|try|pick|select|choose|make it|set the|switch the|change the)(?: it| the background| your background| background| the backdrop)?(?: back)?(?: to| into)?\\s+|show me\\s+|(?:background|backdrop)\\s+)?(?:the |a |an )?(" + bgAlt + ")(?: background| backdrop| bg)?$") : null;
   const segs = raw.split(/[,.;!?]+|\s+(?:and then|then|also)\s+|\s+and\s+(?!(?:to )?(?:the )?(?:up|down|left|right)\b)/i);
   for (const seg of segs) {
-    let s = seg.toLowerCase().replace(/[’‘]/g, "'").replace(/[^a-z0-9' ]/g, " ").replace(/\s+/g, " ").trim();
+    let s = seg.toLowerCase().replace(/\bhappy\s*\+/g, "happy plus").replace(/[’‘]/g, "'").replace(/[^a-z0-9' ]/g, " ").replace(/\s+/g, " ").trim();
     if (!s) continue;
     // Speech recognition can split the name into two words or add a comma after it.
     if (style === "baymax" && !STYLE_RE.test(s)) s = s.replace(/^(?:hey )?bay ?max(?: |$)/, "");
@@ -224,7 +225,7 @@ function one(s: string, bgRe: RegExp | null, bgs: BgName[], style?: StyleId): Cm
     if (re.test(s)) {
       if (f === "thinking") return [{ k: "feeling", f, label: "Think", gesture: "think" }];
       if (f === "startled" && /surprised|astonished|stunned|shocked/.test(s)) return [{ k: "feeling", f, label: "Surprised", gesture: "surprised" }];
-      return [{ k: "feeling", f, label: f === "softSmile" ? "Soft smile" : cap(f) }];
+      return [{ k: "feeling", f, label: MOOD_LABELS[f] }];
     }
   }
   // Every other move answers to its name, including ones added later.

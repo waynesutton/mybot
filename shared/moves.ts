@@ -69,6 +69,8 @@ export const MOODS = [
   { id: "worried", label: "Worried", hint: "concern with raised inner brows", manualOnly: true, ask: true },
   { id: "disgusted", label: "Disgusted", hint: "wrinkled nose and raised lip", manualOnly: true, ask: true },
   { id: "unimpressed", label: "Unimpressed", hint: "a flat stare with one raised brow", manualOnly: true, ask: true },
+  { id: "realHappy", label: "Real happy", hint: "Real happy", manualOnly: true, ask: true },
+  { id: "happyPlus", label: "Happy +", hint: "Happy +", manualOnly: true, ask: true },
 ] as const satisfies readonly Mood[];
 
 // In the order the buttons appear.
@@ -108,6 +110,7 @@ export const MOVES = [
 ] as const satisfies readonly Move[];
 
 export type MoodId = typeof MOODS[number]["id"];
+export const MOOD_LABELS = Object.fromEntries(MOODS.map(m => [m.id, m.label])) as Record<MoodId, string>;
 export type MoveId = typeof MOVES[number]["id"];
 export type BreathMove = Extract<typeof MOVES[number], { kind: "breath" }>["id"];
 type Listed = Move & { id: MoveId };

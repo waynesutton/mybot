@@ -132,7 +132,7 @@ export const STYLES: StyleDef[] = [
     colors: { s0: "#f2c9a0", s1: "#e8a77c", s2: "#d9876a", s3: "#c9706a", s4: "#a8708a", neck: "#e8a77c", throat: "#f2c9a0", body: "#7fa38f", haze: "#a9c4b6", eye: "#3a2a26", glow: "#000000", bg: "#efe6da" },
     nums: { shading: 0.95, gloss: 0, matte: 1, glowAmt: 0 } },
   { id: "feelings", name: "Feelings", bodyMode: "3d",
-    blurb: "After Josh Kim's take: 33 moods, follows the cursor, melts into a ball when thinking or working.",
+    blurb: `After Josh Kim's take: ${MOODS.length} moods, follows the cursor, melts into a ball when thinking or working.`,
     colors: { s0: "#c8d640", s1: "#9bcd3c", s2: "#8fbf3a", s3: "#b4a15a", s4: "#9db83a", neck: "#9bcd3c", throat: "#e3ec9a", body: "#b4a15a", haze: "#cfe08a", eye: "#ffffff", glow: "#ffffff", bg: "#ffffff" },
     nums: { shading: 0.2, gloss: 0.15, glowAmt: 0.8 } },
   { id: "alloy", name: "Alloy", bodyMode: "3d",
@@ -205,6 +205,8 @@ const FEEL: Record<FeelingId, { stops: string[]; nums: Partial<Record<NumKey, nu
   excited: { stops: ["#df512c", "#ff8236", "#ffa837", "#ffcc42", "#fff4a3"], nums: { spikes: .55, swirl: .8, elh: 1.42, erh: 1.42 } },
   bored: { stops: ["#485363", "#667886", "#82929a", "#9dacb2", "#b6c4c9"], nums: { lidTop: .56, elh: .7, erh: .7 } },
   laughing: { stops: ["#de5846", "#f6724b", "#ff9962", "#ffb470", "#ffd281"], nums: { halfMoon: 1, dots: .8, swirl: 1 } },
+  realHappy: { stops: ["#ef7c43", "#fba547", "#ffca52", "#ffe48a", "#fff1bc"], nums: { halfMoon: 1, dots: .58, swirl: .55 } },
+  happyPlus: { stops: ["#cf402d", "#ef5634", "#ff7545", "#ffa237", "#ffd859"], nums: { halfMoon: 1, dots: .92, swirl: 1, spikes: .22 } },
   proud: { stops: ["#ad6225", "#ce8730", "#eca640", "#ffcf7a", "#ffe1a1"], nums: { lidTop: .26, halfMoon: .35 } },
   relieved: { stops: ["#1b6a88", "#2c91aa", "#5ebac2", "#83cbd3", "#a7e2ed"], nums: { lidTop: .48, halfMoon: .65 } },
   worried: { stops: ["#315979", "#497199", "#6795bc", "#8eb3c5", "#d6bd94"], nums: { slant: .4, dots: .32 } },
@@ -926,20 +928,22 @@ function gestureDelta(g: GestureId, time: number, people = false): Delta {
 // Sustained face for "Emote with me": eye shape, gaze and small rigid head offsets per mood axis. Blended with springs.
 export type Axis = "joy" | "warm" | "anger" | "sad" | "surprise" | "curious" | "think" | "unsure" | "playful" | "agree" | "calm" | "listen" | "neutral"
   | "stern" | "furious" | "scream" | "skeptical" | "afraid" | "bashful" | "flirty" | "smitten" | "cry" | "softSmile" | "smirk" | "amazed" | "indignant"
-  | "confused" | "sleepy" | "excited" | "bored" | "laughing" | "proud" | "relieved" | "worried" | "disgusted" | "unimpressed";
+  | "confused" | "sleepy" | "excited" | "bored" | "laughing" | "proud" | "relieved" | "worried" | "disgusted" | "unimpressed"
+  | "realHappy" | "happyPlus";
 interface FacePose {
   w: number; jaw: number; round: number; squeeze: number; snarl: number; doubt: number; worry: number; seal: number; smirk: number;
-  smile: number; squint: number; slant: number; halfMoon: number; lidTop: number; brow: number;
+  smile: number; squint: number; slant: number; halfMoon: number; lidTop: number; brow: number; closed: number;
   elw: number; elh: number; erw: number; erh: number; eyeScale: number;
   lookX: number; lookY: number; lookW: number; pitch: number; roll: number; slowBlink: number; droop: number; lean: number; lift: number; bounce: number; yaw: number;
 }
 const FEELING_FACE: Record<FeelingId, Axis> = { calm: "calm", warm: "warm", listening: "listen", curious: "curious", thinking: "think", unsure: "unsure", delighted: "joy", startled: "surprise", angry: "anger", deflated: "sad",
   stern: "stern", furious: "furious", scream: "scream", skeptical: "skeptical", afraid: "afraid", bashful: "bashful", flirty: "flirty", smitten: "smitten", cry: "cry", softSmile: "softSmile", smirk: "smirk", amazed: "amazed", indignant: "indignant",
+  realHappy: "realHappy", happyPlus: "happyPlus",
   confused: "confused", sleepy: "sleepy", excited: "excited", bored: "bored", laughing: "laughing", proud: "proud", relieved: "relieved", worried: "worried", disgusted: "disgusted", unimpressed: "unimpressed" };
 const FACE_FEELING: Partial<Record<Axis, FeelingId>> = {
   ...Object.fromEntries(Object.entries(FEELING_FACE).map(([feeling, axis]) => [axis, feeling])), playful: "flirty", agree: "warm",
 };
-const NEUTRAL_FACE: FacePose = { w: 0, jaw: 0, round: 0, squeeze: 0, snarl: 0, doubt: 0, worry: 0, seal: 0, smirk: 0, smile: 0, squint: 0, slant: 0, halfMoon: 0, lidTop: 0, brow: 0, elw: 1, elh: 1, erw: 1, erh: 1, eyeScale: 1, lookX: 0, lookY: 0, lookW: 0, pitch: 0, roll: 0, slowBlink: 0, droop: 0, lean: 0, lift: 0, bounce: 0, yaw: 0 };
+const NEUTRAL_FACE: FacePose = { w: 0, jaw: 0, round: 0, squeeze: 0, snarl: 0, doubt: 0, worry: 0, seal: 0, smirk: 0, smile: 0, squint: 0, slant: 0, halfMoon: 0, lidTop: 0, brow: 0, closed: 0, elw: 1, elh: 1, erw: 1, erh: 1, eyeScale: 1, lookX: 0, lookY: 0, lookW: 0, pitch: 0, roll: 0, slowBlink: 0, droop: 0, lean: 0, lift: 0, bounce: 0, yaw: 0 };
 const deg2 = Math.PI / 180;
 const face = (o: Partial<FacePose>): FacePose => ({ ...NEUTRAL_FACE, w: 1, ...o });
 const FACES: Record<Axis, FacePose> = {
@@ -973,6 +977,8 @@ const FACES: Record<Axis, FacePose> = {
   excited: face({ smile: .93, elh: 1.41, erh: 1.41, eyeScale: 1.08, jaw: .28, lean: .06, lift: .024, bounce: .86 }),
   bored: face({ squeeze: .38, lidTop: .56, elh: .7, erh: .7, slowBlink: .77, lookX: -.58, lookY: .08, lookW: .82, roll: -5 * deg2, lean: -.05 }),
   laughing: face({ smile: 1, halfMoon: 1, squeeze: .71, squint: .73, jaw: .54, pitch: 6 * deg2, bounce: .5, roll: 3 * deg2 }),
+  realHappy: face({ smile: .76, halfMoon: .78, closed: 1, squint: .19, worry: .44, jaw: .44, round: .16, pitch: 10 * deg2, roll: -4 * deg2, lookW: .85, lift: .012 }),
+  happyPlus: face({ smile: .91, halfMoon: 1, closed: 1, squint: .38, worry: .72, brow: .22, jaw: .79, round: .26, pitch: 14 * deg2, roll: 8 * deg2, yaw: -5 * deg2, lookW: .92, lift: .026 }),
   proud: face({ smile: .58, seal: 1, squeeze: .18, lidTop: .26, pitch: 10 * deg2, lift: .032, lookY: -.22, lookW: .85 }),
   relieved: face({ smile: .42, halfMoon: .65, seal: 1, squeeze: .25, lidTop: .4, slowBlink: 1, pitch: -3 * deg2, lift: -.024, lean: -.035 }),
   worried: face({ worry: 1, brow: .21, droop: .47, slant: .37, elh: 1.13, erh: 1.13, roll: -4 * deg2, pitch: -4 * deg2, lookW: .85 }),
@@ -2339,7 +2345,14 @@ export class BroskiScene {
     const faces = this.facePoses;
     const fT = this.angryActive ? faces.anger : this.mixFace ?? faces[this.faceId];
     const fc = this.faceCur; const fk = 1 - Math.exp(-dt * 14);
-    for (const key of FACE_KEYS) fc[key] += (fT[key] - fc[key]) * fk;
+    // Leave blinks to speech and Copy face while either is active.
+    const releaseLids = this.track || this.voiceSrc || this.voiceLevel !== null || this.isTalking() || this.previewingSpeech;
+    for (const key of FACE_KEYS) {
+      const target = key === "closed" && releaseLids ? 0 : fT[key];
+      fc[key] += (target - fc[key]) * fk;
+    }
+    d.blinkL = Math.max(d.blinkL, fc.closed);
+    d.blinkR = Math.max(d.blinkR, fc.closed);
     const fw = fc.w;
     if (!still && !this.track && !this.asleep && !this.mixFace && !this.angryActive && !this.reducedMotion.matches) {
       if (this.faceId === "sleepy") d.pitch -= .09 * fw * Math.sin(Math.PI * Math.min(1, (time % 3.4) / 1.1));

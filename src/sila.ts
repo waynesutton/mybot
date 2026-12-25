@@ -102,6 +102,8 @@ const FORMS: Record<FeelingId, Form> = {
   excited: form({ rise: .72, spread: 1.22, jag: .35, pace: 2.7, pulse: .8, wave: 1.65, heat: .5 }),
   bored: form({ rise: .11, spread: 1.35, lean: .28, jag: .12, pace: .35, wave: .32 }),
   laughing: form({ rise: .55, split: .43, spread: 1.3, pulse: 1, jag: .4, pace: 3, wave: 2 }),
+  realHappy: form({ rise: .53, spread: 1.58, pulse: .66, jag: .12, pace: 1.25, wave: 1.18, heat: .34 }),
+  happyPlus: form({ rise: .86, spread: 1.44, ring: .56, pulse: .94, jag: .22, pace: 2.25, wave: 2.18, heat: .65 }),
   proud: form({ rise: .64, spread: .58, jag: .08, pace: .85, wave: .25, heat: .35 }),
   relieved: form({ rise: .22, ring: .55, spread: 1.31, pulse: .4, pace: .56, wave: .58 }),
   worried: form({ rise: .27, split: .37, spread: .62, jag: .72, pace: 2.1, wave: .4 }),
