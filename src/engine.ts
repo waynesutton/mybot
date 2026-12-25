@@ -8,6 +8,7 @@ import { TwoxMotion, createTwox, type TwoxOptions } from "./twox";
 import { Spring } from "./spring";
 import { MOODS, MOVES, type BreathMove, type MoodId, type MoveId } from "../shared/moves";
 import { TalkMotion, liveliness } from "./talk-motion";
+import { reactionAt, type Reaction } from "./reaction";
 import VISOR_FS from "./visor.frag.glsl?raw";
 import VISOR_BODY_FS from "./visor-body.frag.glsl?raw";
 import { exampleSpeech, type VoiceSampler } from "./speech-shapes";
@@ -1105,6 +1106,7 @@ export class BroskiScene {
   private magnify = { s: 1, x: 0, y: 0, ts: 1, tx: 0, ty: 0 };
   private anchor = { x: 0, y: 0, unit: 100 };
   private framePan = 0;
+  private talkOffset = { x: 0, y: 0, tx: 0, ty: 0 };
   private frameRegion: { top: number; bottom: number } | null = null;
   editingShirt = false;
   private frameMaxScale = 1;
@@ -1173,6 +1175,13 @@ export class BroskiScene {
     this.onChange?.();
   }
   private talkMotion = new TalkMotion();
+  private reaction: { id: Reaction; start: number; at: number } | null = null;
+  react(id: Reaction | null): void {
+    this.reaction = id ? { id, start: this.time, at: performance.now() } : null;
+  }
+  // Only a dedicated playback scene supplies an absolute pose. Never write
+  // these weights to the saved portrait, camera tracker or gesture queue.
+  portraitShot: { time: number; yaw: number; pitch: number; roll: number; lift: number; lean: number; face: FaceWeights } | null = null;
   /** 1.25.10 test hook: software GL runs the engine at a fraction of real time, so tests freeze the clock and step it by hand with debugAdvance(). */
   debugFreeze = false;
   debugAdvance(seconds: number): void { for (let i = 0, n = Math.max(1, Math.ceil(seconds / 0.05)); i < n; i++) this.stepEngine(0.05); }
@@ -1325,12 +1334,14 @@ export class BroskiScene {
     this.onChange?.();
   }
   setStyle(id: StyleId): void {
+    this.react(null);
     if (this.palette === "custom") this.palette = "mood";
     if (id === "orb") { this.palette = "orb"; id = "feelings"; }
     if (id === "joystick") { this.flatFinish = true; id = "broski"; }
     this.releaseAngry();
     if (id !== this.styleId) {
       this.clearMagnification(true);
+      this.talkOffset = { x: 0, y: 0, tx: 0, ty: 0 };
       if (this.focusId !== "full") this.resetView();
       else this.syncView();
     }
@@ -1571,6 +1582,7 @@ export class BroskiScene {
   // Only a manual choice replaces the previous expression. Scripted gestures
   // still compose, and a scheduled blink never counts as a pressed button.
   clearPreview(keepBreath = false): void {
+    this.react(null);
     this.releaseAngry();
     if (this.meltHold || this.taskActive) {
       this.setMeltHold(false);
@@ -1679,10 +1691,37 @@ export class BroskiScene {
   private viewMoved = false;
   syncView(): void {
     const c = this.cameraState();
-    const moved = this.duoOn ? this.duoMoved || !!this.phoneLook : this.fullFigure || !!this.phoneLook || this.focusId !== "full" || Math.abs(c.yaw) > .005 || Math.abs(c.pitch - .06) > .005 || Math.abs(c.dist - 5.2) > .02;
+    const moved = this.duoOn ? this.duoMoved || !!this.phoneLook : this.fullFigure || !!this.talkOffset.tx || !!this.talkOffset.ty || !!this.phoneLook || this.focusId !== "full" || Math.abs(c.yaw) > .005 || Math.abs(c.pitch - .06) > .005 || Math.abs(c.dist - 5.2) > .02;
     if (moved === this.viewMoved) return;
     this.viewMoved = moved;
     this.canvas.dispatchEvent(new Event("broski-viewchange"));
+  }
+  // Capture targets, not an intermediate frame of the camera easing.
+  talkView() {
+    const { tYaw, tPitch, tDist } = this.cam;
+    const { ts, tx, ty } = this.magnify;
+    const d = this.duoOn ? this.duo : null;
+    return { tYaw, tPitch, tDist, ts, tx, ty, panX: this.talkOffset.tx, panY: this.talkOffset.ty, target: [...this.camT.t], focus: this.focusId,
+      mouth: this.mouthView, body: this.fullFigure,
+      duo: d ? { size: d.size, shift: d.shift, rise: d.rise, auto: d.auto } : null };
+  }
+  restoreTalkView(v: ReturnType<BroskiScene["talkView"]>): void {
+    if (v.duo) { this.duo?.setPlacement?.(v.duo); return; }
+    this.showBody(v.body);
+    this.talkOffset.tx = v.panX; this.talkOffset.ty = v.panY;
+    this.focusId = v.focus; this.mouthView = v.mouth;
+    this.camT.t = [...v.target];
+    this.cam.tYaw = v.tYaw; this.cam.tPitch = v.tPitch; this.cam.tDist = v.tDist;
+    Object.assign(this.magnify, { ts: v.ts, tx: v.tx, ty: v.ty });
+    this.syncView(); this.onChange?.();
+  }
+  moveFrame(x: number, y: number): void {
+    const z = this.talkOffset;
+    const limit = (n: number) => Math.max(-.6, Math.min(.6, n));
+    z.tx = x || y ? limit(z.tx + x) : 0;
+    z.ty = x || y ? limit(z.ty + y) : 0;
+    this.lastInput = performance.now();
+    this.syncView();
   }
   get canRecenter(): boolean { return this.viewMoved; }
   orbit(dx: number, dy: number): void {
@@ -1716,7 +1755,7 @@ export class BroskiScene {
       // Use viewport height for both axes so rotating a phone keeps
       // the same facial feature in view as the aspect ratio changes.
       const x = (2 * (point.x - r.left) - r.width * (1 + this.framePan)) / r.height;
-      const y = 1 - 2 * (point.y - r.top) / r.height - this.fr.y;
+      const y = 1 - 2 * (point.y - r.top) / r.height - this.fr.y - this.talkOffset.y;
       // Translate the old midpoint to the new one, including two-finger
       // pans. Bound the focal point to the head even on a wide screen.
       const tx = ratio * z.tx + ((1 - ratio) * x + ratio * 2 * point.dx / r.height) / this.fr.s;
@@ -1745,6 +1784,7 @@ export class BroskiScene {
   }
   resetView(): void {
     this.showBody(false);
+    this.talkOffset.tx = this.talkOffset.ty = 0;
     this.clearMagnification();
     // Return by the shortest arc even after several full spins.
     this.cam.yaw = Math.atan2(Math.sin(this.cam.yaw), Math.cos(this.cam.yaw));
@@ -1785,6 +1825,7 @@ export class BroskiScene {
   focus(id: "full" | "face" | "eyes" | "nose" | "mouth", view: MouthView = "front"): void {
     this.mouthView = id === "mouth" || id === "nose" ? view : "front";
     this.focusId = id;
+    this.talkOffset.tx = this.talkOffset.ty = 0;
     if (id === "full") { this.resetView(); return; }
     this.clearMagnification();
     this.syncView();
@@ -2099,7 +2140,7 @@ export class BroskiScene {
   /** Double click / double tap on the canvas: ease the camera back to the default front framing. */
   recenterView(): void {
     this.lastResetAt = performance.now();
-    const c = this.cameraState(), off = this.fullFigure || Math.abs(c.yaw) > 0.005 || Math.abs(c.pitch - 0.06) > 0.005 || Math.abs(c.dist - 5.2) > 0.02;
+    const c = this.cameraState(), off = this.fullFigure || !!this.talkOffset.tx || !!this.talkOffset.ty || Math.abs(c.yaw) > 0.005 || Math.abs(c.pitch - 0.06) > 0.005 || Math.abs(c.dist - 5.2) > 0.02;
     this.resetView();
     this.canvas.dispatchEvent(new CustomEvent("broski-viewreset", { detail: { moved: off } }));
   }
@@ -2387,6 +2428,25 @@ export class BroskiScene {
       const wT = 0.105 + 0.013 * p.smile - 0.013 * Math.min(1, surpriseOpen) + widen;
       F.mouthW += (wT - F.mouthW) * kf(10);
     }
+    if (this.reaction) {
+      // A suspended tab must not replay an old response when it wakes up.
+      const age = Math.max(time - this.reaction.start, (performance.now() - this.reaction.at) / 1000);
+      if (age >= 1.5 || this.track || this.asleep || still || this.eyesClosed || directed ||
+          this.lookHold || this.angryActive || this.clips.some(c => !c.automatic)) {
+        this.reaction = null;
+      } else {
+        const r = reactionAt(this.reaction.id, age);
+        // Apply after the idle springs so the glance leads the turn even at 30 fps.
+        if (!this.reducedMotion.matches) {
+          p.pitch += .52 * r.pitch; p.yaw += .42 * r.yaw; p.roll += .55 * r.roll;
+        }
+        p.eye[0] = cl(p.eye[0] + .7 * r.gazeX, 1); p.eye[1] = cl(p.eye[1] + .7 * r.gazeY, 1);
+        if (r.wide) this.eyeContact *= 1 - Math.min(1, r.wide * 2.5);
+        p.blinkL = Math.max(p.blinkL, .65 * r.lids); p.blinkR = Math.max(p.blinkR, .65 * r.lids);
+        p.smile = Math.max(p.smile, .75 * r.smile);
+        p.squint = Math.max(p.squint, .38 * r.cheek); p.eyeScale += .12 * r.wide;
+      }
+    }
     if (this.styleId === "lumi") {
       this.lumiMotion.step(dt, { mood: this.moodTone(), lift: p.lift, eyeScale: p.eyeScale * (1 + (fc.eyeScale - 1) * fw), squint: p.squint,
         droop: fc.droop * fw, mouth: this.fx.mouthOpen, state: this.assist, asleep: this.asleep, still, reduced: this.reducedMotion.matches });
@@ -2508,11 +2568,18 @@ export class BroskiScene {
     else { if (D.ema > 45) { if (!D.overSince) D.overSince = now; } else D.overSince = 0; }
     const restScale = D.overSince && now - D.overSince > 1000 ? 0.72 : 1;
     if (!moving) D.scale = restScale;
-    const scale = this.orbOn ? 1 : this.debugScale ?? D.scale;
+    const scale = this.orbOn || this.portraitShot ? 1 : this.debugScale ?? D.scale;
     const rw = Math.max(2, Math.round(W * scale)), rh = Math.max(2, Math.round(H * scale));
     const useFbo = this.ensureFbo(rw, rh);
     this.ri = { cssW: cw, cssH: ch, dpr: dprRaw, dprUsed: dpr, W, H, rw: useFbo ? rw : W, rh: useFbo ? rh : H, scale: useFbo ? scale : 1, samples: useFbo && this.fbo ? this.fbo.samples : 0, budget, frameMs: D.ema };
-    if (!this.debugFreeze) this.stepEngine(dt);
+    const shot = this.portraitShot;
+    if (shot) {
+      this.time = shot.time;
+      const p = this.pose;
+      p.yaw = shot.yaw; p.pitch = shot.pitch; p.roll = shot.roll;
+      p.lean = shot.lean; p.lift = shot.lift;
+      this.camT.c = [...this.camT.t];
+    } else if (!this.debugFreeze) this.stepEngine(dt);
     if (this.debugPose) {
       const P = this.pose, D = this.debugPose;
       P.yaw = D.yaw; P.pitch = D.pitch; P.roll = D.roll; P.lift = D.lift ?? 0; P.lean = D.lean ?? 0;
@@ -2610,7 +2677,11 @@ export class BroskiScene {
     const F = ident(); F[0] = this.fr.s; F[5] = this.fr.s; F[13] = this.fr.y;
     // Shift the projection, keeping the backdrop and input canvas full width.
     this.sideShift += (this.sideTarget - this.sideShift) * (1 - Math.exp(-dt * 19));
-    F[12] = this.framePan = pan - this.sideShift / cw;
+    // Keep spoken placement independent of pinch focus and screen aspect ratio.
+    const offset = this.talkOffset;
+    offset.x += (offset.tx - offset.x) * kk; offset.y += (offset.ty - offset.y) * kk;
+    F[12] = this.framePan = pan - this.sideShift / cw + offset.x;
+    F[13] += offset.y;
     {
       const z = this.magnify;
       z.s += (z.ts-z.s)*kk; z.x += (z.tx-z.x)*kk; z.y += (z.ty-z.y)*kk;
@@ -2648,7 +2719,8 @@ export class BroskiScene {
     const unit = Math.abs(a1[1] - a0[1]) * K;
     this.anchor = { x: a0[0], y: a0[1], unit };
 
-    this.computeWeights();
+    if (shot) this.fw = shot.face;
+    else this.computeWeights();
     if (useFbo) gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo!.fb);
     gl.viewport(0, 0, useFbo ? rw : W, useFbo ? rh : H);
     if (this.bgOn || this.debugMask) gl.clearColor(0, 0, 0, 0); else gl.clearColor(L.c.bg[0], L.c.bg[1], L.c.bg[2], 1); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -2717,7 +2789,7 @@ export class BroskiScene {
       (this.guestVisi ?? this.visi)?.(useFbo ? rw : W, useFbo ? rh : H, this.voiceLevel, this.fx, p, F);
     } else if (this.isPortrait) {
       this.preparePeople();
-      if (this.realR && this.realDirty) { this.realR.setParams(this.portrait, this.styleId === "alloy"); this.realDirty = false; }
+      if (this.realR && this.realDirty) { this.realR.setParams(this.portrait, this.styleId === "alloy", !!shot); this.realDirty = false; }
       const useReal = this.realActive();
       const fallback = this.realFailed || !!this.realR?.state.error;
       this.canvas.toggleAttribute("data-loading-person", !useReal && !fallback);

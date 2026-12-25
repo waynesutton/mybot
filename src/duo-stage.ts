@@ -108,6 +108,7 @@ export class DuoView {
   onDrag: ((dx: number, dy: number) => void) | null = null;
   onHover: ((x: number, y: number) => void) | null = null;
   /** Pinch or wheel. Below 1 the fingers are spreading. `point` carries how far their middle moved. */
+  setPlacement?: (p: Pick<DuoView, "size" | "shift" | "rise" | "auto">) => void;
   onPinch: ((factor: number, point?: { dx: number; dy: number }) => void) | null = null;
   look: [number, number] = [0, 0];
   readout: DuoReadout | null = null;

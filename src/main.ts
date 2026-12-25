@@ -827,6 +827,15 @@ const live = initLive(scene, id => {
   // Asking for Gloss by name means the glossy finish.
   if (id === "broski") { scene.setFlat(false); saveStyle(); }
   chooseStyle(id);
+}, {
+  visi: () => { const params = new URLSearchParams(); shareVisi?.(params); return params; },
+  person: p => personEditor.edit(p),
+  colors: (colors, mood) => {
+    if (mood) scene.setOrb(false);
+    for (const key of Object.keys(colors) as ColorKey[]) scene.setColor(key, colors[key]!);
+    if (scene.styleId === "feelings") saveStyle(); else saveFinish();
+    syncControls();
+  },
 });
 (window as unknown as { broskiLive: unknown }).broskiLive = live;
 // 1.25.13: ?trackdebug=1 tracker HUD and the shared PAD emotion helpers (window.broskiPad, for agents and tests)

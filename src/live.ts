@@ -1,3 +1,4 @@
+import { talkLook, type LookEditor } from "./talk-look";
 import { serviceError } from "./serviceStatus";
 // 1.15.0: neutral calibration, lip-gap mouth, wide-eye surprise, glare vs smile and blended feelings live in mimic.ts.
 // 1.13.0 Camera mimic (MediaPipe FaceLandmarker, on-device) and listen-and-reply (Web Speech API + a tiny local responder).
@@ -21,6 +22,7 @@ import { ACKS, parseVoiceCommands, type Cmd } from "./voicecmd";
 import { findMove, heardMove, moodChoices, moveNames, type MoveId } from "../shared/moves";
 import { routeSearch } from "../shared/search-route";
 import { autoOn, chooseMove, playMove } from "./moves";
+import { wordReaction } from "./reaction";
 
 // ---- minimal shapes for the parts of MediaPipe and Web Speech we use ----
 interface SRAlt { transcript: string }
@@ -58,7 +60,7 @@ export interface LiveDebug { hub: CamHub; setMimic: (on: boolean) => void; mimic
 
 export interface MimicMetrics { fit: FitStats | null; frozen: boolean; calibrating: boolean; calibrated: boolean; progress: number; dominant: MimicFeeling | null; strength: MimicOut["strength"] | null; mouth: number; wide: number; track: MimicOut["track"] | null; cal: Sample }
 
-export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next") => void): LiveDebug {
+export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next") => void, editor: LookEditor): LiveDebug {
   const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
   const camBtn = $<HTMLButtonElement>("cambtn"), earBtn = $<HTMLButtonElement>("earbtn");
   const bar = $("livebar"), barText = $("livetext"), barIcon = $("liveicon");
@@ -451,6 +453,7 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
   // A touch grants user activation on release. Never move this start to a timer.
   let pttDownRefused = false, startOnRelease = false;
   let turn = 0;                       // bumped by Stop or the ear, so a reply that is still loading never speaks
+  const look = talkLook(scene, editor, () => voice.mode === "device" ? "the device voice" : voice.pick().name);
   let replyRequest = new AbortController();
   // Restore only the expression owned by the pending lookup, including on Stop.
   let beforeSearch: FeelingId | null | undefined;
@@ -461,6 +464,7 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
     if (ownedAssist === "searching") releaseState();
   }
   function nextTurn(): number {
+    scene.react(null);
     endSearch();
     replyRequest.abort();
     replyRequest = new AbortController();
@@ -1066,7 +1070,7 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
   }
   function stopEar(): void {
     releaseMic();
-    hist.length = 0; pttReset();
+    hist.length = 0; look.clear(); pttReset();
     commandedMood = false;
     earOn = false; nextTurn(); pauseRec(); devStop(); voice.stop(); scene.setVoiceSource(null); if (synth) synth.cancel(); speaking = false; replyBusy = false; lastInterim = "";
     setPhase("off", "chat off"); setEarUi(); setAudioSession("auto"); stateHold = 0; scene.setEyesClosed(false); scene.holdLook(null);
@@ -1214,29 +1218,41 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
     setPhase("thinking"); setEarUi();
     lastYou = text; caption(text, "you");
     // 1.22.8: spoken face commands ("smile", "look up", "be mad", "switch to orb") run first; the ack is a short "Sure." and he keeps listening.
-    const parsed = parseVoiceCommands(text, bgList(), scene.styleId);
-    let said = text, ack = "", capText: string | undefined;
+    // Handle direct requests before the gaze parser sees "move left".
+    const local: string[] = [];
+    const remaining: string[] = [];
+    for (const part of text.split(/\s+(?:and then|then|and)\s+(?=(?:zoom|move |make |set |change |undo|reset |what |describe |look |smile|nod|wave|blink))/i)) {
+      const answer = look.respond(part);
+      if (answer) local.push(answer);
+      else remaining.push(part);
+    }
+    const input = local.length ? remaining.join(" and ") : text;
+    const parsed = parseVoiceCommands(input, bgList(), scene.styleId);
+    let said = input, ack = !input ? local.join(" ") : "", capText: string | undefined;
     commandedMood = parsed.cmds.some((c) => c.k === "feeling" || (c.k === "gesture" && !!c.feeling));
     if (parsed.cmds.length) {
       const labels = runCmds(parsed.cmds);
       stamp("command"); bar.dataset.cmd = labels.join(", ");
       window.dispatchEvent(new CustomEvent("broski:command", { detail: { text, labels } }));
       if (parsed.rest.split(/\s+/).filter(Boolean).length >= 2) said = parsed.rest;
-      else { ack = pick(ACKS); capText = "Command: " + labels.join(", ") + "  ·  " + ack; caption(capText, "info"); }
+      else { ack = local.join(" ") || pick(ACKS); capText = "Command: " + labels.join(", ") + "  ·  " + ack; caption(capText, "info"); }
     }
+    if (local.length && ack) { capText = ack; replySource = "local"; }
     const messages = [...hist.slice(-5), { role: "user" as const, text: said.slice(0, 300) }].map((m) => ({ role: m.role, text: m.text.slice(0, 300) }));
     const route = !ack && routeSearch(messages, true);
     const lookup = !!route && "query" in route;
     const searching = lookup && performance.now() >= chatCoolUntil && !parsed.cmds.length && !scene.isAsleep();
     const heardMood = analyze(said);
+    const reaction = !ack && !parsed.cmds.length && !local.length && !searching && autoOn() ? wordReaction(said) : null;
     if (searching) {
       beforeSearch = scene.selectedMood;
       scene.setFeeling("curious");
-    } else if (!parsed.cmds.length) {
+    } else if (!parsed.cmds.length && !ack) {
       // Avoid freezing on Delighted while waiting for the reply to arrive.
       scene.setFeeling(heardMood.feeling === "delighted" ? "warm" : heardMood.feeling);
       const move = (autoOn() && heardMove(said, scene.styleId)?.id) || heardMood.gesture;
-      if (move) chooseMove(scene, move);
+      if (reaction) scene.react(reaction === "greet" ? "notice" : reaction);
+      else if (move) chooseMove(scene, move);
     }
     if (!ack || !parsed.cmds.some((c) => c.k === "state")) setState(searching ? "searching" : "thinking");
     let reply = ack, brain: Brain | null = null;
@@ -1274,7 +1290,10 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
       onReplySpeak = () => {
         scene.setFeeling(f);
         strongMood = brain && !moodChoices(false).some(m => m.id === f) ? f : null;
-        if (g) chooseMove(scene, g);
+        const echo = autoOn() && !parsed.cmds.length && !local.length &&
+          (wordReaction(reply) ?? (reaction === "greet" ? "greet" : null));
+        if (echo) scene.react(echo);
+        else if (g) chooseMove(scene, g);
       };
     }
     await speak(reply, my, capText, brain?.sources, ack ? "" : chatNotice, undefined, onReplySpeak);

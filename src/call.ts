@@ -15,6 +15,7 @@ import { setAudioSession } from "./voice";
 import { findMove, movesFor, type MoveId } from "../shared/moves";
 import { autoOn, playMove } from "./moves";
 import { CallEar, CallReactions } from "./call-auto";
+import { isReaction, type Reaction } from "./reaction";
 
 export interface DuoBridge {
   view: { active: boolean };
@@ -76,6 +77,7 @@ type DataMsg =
   | { t: "look"; v: string }
   | { t: "pose"; n?: number; k: number[]; f?: number[]; m?: Record<string, number> }
   | { t: "gesture"; g: MoveId }
+  | { t: "reaction"; id: Reaction | null; n: number }
   | { t: "mood"; m: FeelingId | null }
   | { t: "mode"; duo: boolean }
   | { t: "bye" };
@@ -281,6 +283,7 @@ export function initCall(scene: BroskiScene, hub: CamHub, hooks: CallHooks): Cal
   let talkMs = 0, liveAt = 0, reconnects = 0, reportTimer = 0;
   let counted = false, relayed = false;
   let poseSeq = 0, lastPeerPose = 0;
+  let peerTracked = false;
   let wakeLock: WakeLockSentinel | null = null;
   let afterIce = 0;
   let remoteDescSet = false;
@@ -542,8 +545,10 @@ export function initCall(scene: BroskiScene, hub: CamHub, hooks: CallHooks): Cal
 
   function setViewTarget(target: ViewTarget): void {
     if (target === "peer" && !peerLook && !peerConnected) return;
+    scene.react(null);
     if (viewTarget === "me" && !scene.feelingMix()) saveMine();
     viewTarget = target;
+    peerTracked = false;
     scene.setTracking(null);
     scene.setRawFace(null);
     clearWaitingDelighted(scene);
@@ -625,6 +630,14 @@ export function initCall(scene: BroskiScene, hub: CamHub, hooks: CallHooks): Cal
   const reactions = new CallReactions({
     // With Still on, a move your avatar chose only reaches the face, for both of you.
     play: (id, asked) => { if (asked || !scene.still || findMove(id)?.face) sendGesture(id); },
+    react: id => {
+      if (scene.still || !autoOn()) return;
+      if (viewTarget === "me") scene.react(id);
+      selfScene?.react(id);
+      // Share the pose counter so a delayed camera packet cannot replace the
+      // reaction after tracking stops. No words or samples travel with it.
+      sendData({ t: "reaction", id, n: ++poseSeq });
+    },
     style: myStyleId,
     camera: () => faceOn && performance.now() - faceSeenAt < 1500,
   });
@@ -634,7 +647,13 @@ export function initCall(scene: BroskiScene, hub: CamHub, hooks: CallHooks): Cal
     const track = micStream?.getAudioTracks()[0] ?? null;
     ear.listen(phase === "live" && autoOn() && !micMuted ? track : null);
   }
-  addEventListener("avatar:auto", () => { if (!autoOn()) reactions.reset(); syncUi(); });
+  addEventListener("avatar:auto", () => {
+    if (!autoOn()) {
+      reactions.reset(); scene.react(null); selfScene?.react(null);
+      if (peerConnected) sendData({ t: "reaction", id: null, n: ++poseSeq });
+    }
+    syncUi();
+  });
 
   // Watch local edits while in "Me" view and stream them live to the friend.
   let lookDebounce = 0;
@@ -794,6 +813,7 @@ export function initCall(scene: BroskiScene, hub: CamHub, hooks: CallHooks): Cal
       recvPoses++;
       if (viewTarget === "peer" || viewTarget === "split") {
         const [yaw, pitch, roll, blinkL, blinkR, jaw] = msg.k;
+        peerTracked = true;
         scene.setTracking({ yaw, pitch, roll, blinkL, blinkR, jaw });
         if (Array.isArray(msg.f) && msg.f.length === RAW_KEYS.length) {
           const face: Record<string, number> = {};
@@ -801,6 +821,18 @@ export function initCall(scene: BroskiScene, hub: CamHub, hooks: CallHooks): Cal
           scene.setRawFace(face, 33);
         }
         if (msg.m && typeof msg.m === "object") scene.setFeelingMix(msg.m as Partial<Record<FeelingId, number>>);
+      }
+    } else if (msg.t === "reaction") {
+      if (!Number.isSafeInteger(msg.n) || msg.n <= lastPeerPose || !(msg.id === null || isReaction(msg.id))) return;
+      lastPeerPose = msg.n;
+      if (viewTarget !== "me" && autoOn()) {
+        // A new reaction only comes from an untracked face. Release the last
+        // frame left behind when the other caller turned their camera off.
+        if (msg.id && peerTracked) {
+          peerTracked = false;
+          scene.setTracking(null); scene.setRawFace(null); clearWaitingDelighted(scene);
+        }
+        scene.react(msg.id);
       }
     } else if (msg.t === "gesture") {
       const move = findMove(msg.g);
@@ -1297,6 +1329,8 @@ export function initCall(scene: BroskiScene, hub: CamHub, hooks: CallHooks): Cal
 
   function endCall(notify = true): void {
     if (phase === "idle") return;
+    reactions.reset(); scene.react(null);
+    peerTracked = false;
     resetCopy();
     callSession++;
     report(true);
@@ -1629,6 +1663,6 @@ export function initCall(scene: BroskiScene, hub: CamHub, hooks: CallHooks): Cal
     setMyStyle,
     sendGesture,
     hear,
-    levels: (now, mine, friend) => reactions.step(now, mine, friend),
+    levels: (now, mine, friend) => { if (autoOn()) reactions.step(now, mine, friend); },
   };
 }

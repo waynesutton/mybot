@@ -110,6 +110,12 @@ export function initDuo(scene: BroskiScene, hub: CamHub, hooks: Hooks) {
     aim({ x: view.aim.x + dx / box.width * 2 * REACH.x, y: view.aim.y - dy / box.height * 2 * REACH.y });
     held(true);
   };
+  view.setPlacement = p => {
+    view.size = clamp(p.size, 40, 200);
+    const reach = view.layout === "book" ? 100 : 40;
+    view.shift = clamp(p.shift, -reach, reach); view.rise = clamp(p.rise, -40, 40);
+    setAuto(p.auto);
+  };
   view.onPinch = (factor, at) => moveAvatar(1 / factor, at?.dx ?? 0, at?.dy ?? 0);
 
   // ----- placement -----

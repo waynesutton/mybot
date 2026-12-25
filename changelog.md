@@ -27,6 +27,8 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - Talk and Call mode no longer hold Delighted as a waiting face (Talk starts in calm and relaxes delighted replies to warm once speech ends; Call clears Delighted while waiting and stops live camera smiles from saving into your resting look). People Delighted now uses a softer candid smile with clear lower-lid smiling eyes and smoother cheeks. See [People lips, teeth and smiles](prds/people-lips-and-teeth.md#sixth-pass).
 
 ### Added
+- With Auto on, avatars in Talk, Type and one-to-one calls can glance, nod or smile in response to a short phrase or a change in volume.
+- In Talk and Type, ask about your avatar’s appearance, change its look, move it in the frame or zoom up to 16× on portrait features. Say “Undo that” to reverse a change.
 - In People, [Bite lip and Pout](prds/copy-face-and-moods.md) play on request under Act. Copy face checks for a brief strip of visible teeth as well as an inward lip roll.
 - Copy face follows gaze and lets a frown and a pout happen together. People also responds to cheek inflation and nose movement, with estimates for tongue extension and a lower lip bite. The nose moves during speech and smiles.
 - Added a [client API guide](prds/client-api-docs.md) with look links, passive embeds, mood and Act IDs, and proposed controls for Mac and mobile. Agents can discover the Markdown copy through `llms.txt`.

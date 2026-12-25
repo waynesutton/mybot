@@ -19,7 +19,7 @@ type Ctl =
   | { t: "custom"; label: string; mix: Mix }
   | { t: "looks"; label: string; looks: Record<string, Partial<PersonParams>> }
   | { t: "group"; label: string };
-const TABS: { id: string; label: string; ctl: Ctl[] }[] = [
+export const TABS: { id: string; label: string; ctl: Ctl[] }[] = [
   { id: "skin", label: "Skin", ctl: [
     { t: "swatch", k: "skin", label: "Tone", colors: P.SKIN, names: P.SKIN_NAMES },
     { t: "slider", k: "under", label: "Undertone", ends: ["Cool", "Warm"] },
@@ -155,7 +155,7 @@ const SMILE = new Set<PKey>(["smileWidth", "smileCurve"]);
 const TEETH = new Set<PKey>(["enamel", "teethSize", "teethShape", "teethEven", "teethLength", "teethGap", "gums", "lowerTeeth"]);
 const K_CUR = P.currentPersonKey, K_SLOTS = "broski-person-slots";
 const CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-export interface PersonDebug { get(): PersonParams; set(p: Partial<PersonParams>): void; link(): string; open(): void; close(): void; isOpen(): boolean; slots(): (string | null)[]; tab(id: string): void; wear(name: string, changes?: Partial<PersonParams>): void; wears(name: string, changes?: Partial<PersonParams>): boolean; edited(): boolean }
+export interface PersonDebug { edit(p: Partial<PersonParams>): void; get(): PersonParams; set(p: Partial<PersonParams>): void; link(): string; open(): void; close(): void; isOpen(): boolean; slots(): (string | null)[]; tab(id: string): void; wear(name: string, changes?: Partial<PersonParams>): void; wears(name: string, changes?: Partial<PersonParams>): boolean; edited(): boolean }
 
 export function initPerson(scene: BroskiScene): PersonDebug {
   const ls = { get: (k: string): string | null => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k: string, v: string): void => { try { localStorage.setItem(k, v); } catch { /* storage blocked */ } } };
@@ -372,6 +372,7 @@ export function initPerson(scene: BroskiScene): PersonDebug {
     }
   }
   syncFocus();
+  scene.canvas.addEventListener("talk-frame", syncFocus);
   document.getElementById("view")?.addEventListener("broski-viewreset", () => { syncFocus(); });
 
   function selectTab(id: string): void {
@@ -413,6 +414,19 @@ export function initPerson(scene: BroskiScene): PersonDebug {
   }
 
   let saveT = 0, autoEdges = false;
+  function applyChoice(k: PKey, i: number): void {
+    const next = { ...cur, [k]: i } as PersonParams;
+    // Only preview laid edges with this style. Leave saved looks and manual edits alone.
+    if (k === "hair" && cur.hair !== i) {
+      if (autoEdges) next.edges = 0;
+      autoEdges = P.HAIR_KEYS[i] === "pickfro" && !cur.edges;
+      if (autoEdges) next.edges = 77;
+    }
+    if (k === "hat" && i === 3 && cur.hat !== 3) next.hatColor = 6;      // the flight cap starts in leather
+    if (k === "glasses" && i === 4 && cur.tint === 0) next.tint = 1;      // sunglasses start tinted
+    if (k === "glasses" && i !== 4 && cur.glasses === 4 && cur.tint === 1) next.tint = 0;
+    apply(next, k, false);
+  }
   function apply(next: PersonParams, k: PKey | null, live: boolean): void {
     if (!k || k === "edges") autoEdges = false;
     cur = P.clampPerson(next); scene.setPerson(cur, live && k !== null && SHAPE.has(k));
@@ -574,17 +588,7 @@ export function initPerson(scene: BroskiScene): PersonDebug {
         c.names.forEach((n, i) => {
           const b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "radio"); b.dataset.v = String(i); b.textContent = n;
           b.addEventListener("click", () => {
-            const next = { ...cur, [c.k]: i } as PersonParams;
-            // Only preview laid edges with this style. Leave saved looks and manual edits alone.
-            if (c.k === "hair" && cur.hair !== i) {
-              if (autoEdges) next.edges = 0;
-              autoEdges = P.HAIR_KEYS[i] === "pickfro" && !cur.edges;
-              if (autoEdges) next.edges = 77;
-            }
-            if (c.k === "hat" && i === 3 && cur.hat !== 3) next.hatColor = 6;      // the flight cap starts in leather
-            if (c.k === "glasses" && i === 4 && cur.tint === 0) next.tint = 1;      // sunglasses start tinted
-            if (c.k === "glasses" && i !== 4 && cur.glasses === 4 && cur.tint === 1) next.tint = 0;
-            apply(next, c.k, false);
+            applyChoice(c.k, i);
             // Keep the selected button focused while comparing expressions.
             if (c.k === "hair" || c.k === "hairPart" || c.k === "beard" || c.k === "shirtStyle") {
               for (const r of pane.querySelectorAll<HTMLElement>("[data-key]")) syncRow(r, r.dataset.key as PKey);
@@ -772,6 +776,12 @@ export function initPerson(scene: BroskiScene): PersonDebug {
   if (fromLink && scene.styleId !== "person") (document.querySelector('#styles button[data-style="person"]') as HTMLButtonElement | null)?.click();
 
   const dbg: PersonDebug = {
+    edit: patch => {
+      const keys = Object.keys(patch) as PKey[];
+      if (keys.length === 1) applyChoice(keys[0],patch[keys[0]]!);
+      else apply({ ...cur, ...patch }, keys[0], false);
+      if (!el.hidden) syncAll();
+    },
     get: () => ({ ...cur }), set: (p) => { apply({ ...cur, ...p } as PersonParams, null, false); if (!el.hidden) syncAll(); }, link,
     open, close, isOpen: () => !el.hidden, slots, tab: selectTab,
     wear: (name, changes) => wear(portrait(name, changes)),

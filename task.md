@@ -5,6 +5,8 @@
 ## In Progress
 
 ## Completed
+- [x] 2026-12-25 05:24 UTC Released [Talk appearance and framing](prds/talk-appearance.md) and the agent guides on mybot.wtf in static release `ac14b7f0`. Verified 32 files, an eye color edit and undo, Move left, 16× mouth focus and Reset view in production.
+- [x] 2026-12-25 03:08 UTC Shipped five short reactions for Talk, Type and one-to-one calls in static release `a737215b`, with the API guide and revised Bite lip.
 - [x] 2026-12-25 03:07 UTC Wayne confirmed that Copy face caught the [revised bite](prds/copy-face-and-moods.md#second-camera-retest) on his camera. Verified two virtual camera sizes and 35 pose replays.
 - [x] 2026-12-25 01:02 UTC Released [Copy face, Bite lip and Pout](prds/copy-face-and-moods.md) on mybot.wtf in `0a530c9f`. Verified both actions and 33 moods at five screen sizes. Bites with hidden teeth can still be missed.
 - [x] 2026-12-24 22:10 UTC Added the [client API guide](prds/client-api-docs.md) and checked the built HTML and Markdown against 33 local moods, 29 visible acts and 39 style, activity and background IDs.

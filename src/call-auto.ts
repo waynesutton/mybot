@@ -3,6 +3,7 @@
 import { findMove, heardMove, movesFor, type MoveId } from "../shared/moves";
 import { analyze } from "./mood";
 import { parseVoiceCommands } from "./voicecmd";
+import { wordReaction, type Reaction } from "./reaction";
 import type { StyleId } from "./engine";
 
 const LOUD = 0.08, PAUSE = 450, SPOKE = 1600, LONG = 9000;
@@ -10,20 +11,36 @@ const REST = 6000, WORD_REST = 3500, SETTLE = 700;
 
 interface Hooks {
   play: (id: MoveId, asked: boolean) => void;
+  react: (id: Reaction) => void;
   style: () => StyleId;
   /** The camera already shows how you listen. */
   camera: () => boolean;
 }
 
 export class CallReactions {
+  private burst: number | null = null;
+  private lastReaction = -Infinity;
   private started = 0; private lastLoud = 0; private lastMove = -Infinity; private leaned = false; private turn = 0;
   private readonly hooks: Hooks;
   constructor(hooks: Hooks) { this.hooks = hooks; }
 
-  reset(): void { this.started = 0; this.leaned = false; this.lastMove = -Infinity; }
+  reset(): void {
+    this.started = this.lastLoud = this.turn = 0; this.leaned = false;
+    this.burst = null; this.lastMove = this.lastReaction = -Infinity;
+  }
 
   /** Loudness of each voice, 0 to 1, once per frame. */
   step(now: number, mine: number, friend: number): void {
+    // Ignore a single pop, overlapping voices and an already ongoing phrase.
+    if (friend >= .38 && mine < LOUD && !this.hooks.camera()) {
+      // The RMS smoother can take several frames to reach the threshold.
+      if (this.burst === null && (!this.started || now - this.started < 160)) this.burst = now;
+      if (this.burst !== null && now - this.burst >= 90 && now - this.lastReaction > WORD_REST) {
+        this.burst = null;
+        this.lastReaction = now;
+        this.hooks.react("notice");
+      }
+    } else this.burst = null;
     if (friend > LOUD) {
       if (!this.started) { this.started = now; this.leaned = false; }
       this.lastLoud = now;
@@ -51,6 +68,13 @@ export class CallReactions {
     const asked = parseVoiceCommands(text, [], style).cmds.find(c => c.k === "gesture");
     if (asked?.k === "gesture") { this.lastMove = now; this.hooks.play(asked.g, true); return; }
     if (now - this.lastMove < WORD_REST) return;
+    const reaction = wordReaction(text);
+    if (reaction) {
+      if (this.hooks.camera()) return;
+      this.lastMove = this.lastReaction = now;
+      this.hooks.react(reaction);
+      return;
+    }
     const mood = analyze(text);
     const id = heardMove(text, style)?.id ?? (mood.level >= 2 ? mood.gesture : null);
     if (!id || !findMove(id, style)) return;

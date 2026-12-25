@@ -156,6 +156,10 @@ export class Voice {
 
   /** Loudness per 20 ms step, scaled so this clip's loud parts reach 1. Null when the browser can't decode it here. */
   async envelope(data: ArrayBuffer): Promise<{ step: number; v: Float32Array; bands: Float32Array } | null> {
+    return Voice.envelope(data);
+  }
+  // A prerecorded performance needs the decoder without starting a voice session.
+  static async envelope(data: ArrayBuffer) {
     if (!OffAC) return null;
     try {
       const oc = new OffAC(1, 1, 44100);
