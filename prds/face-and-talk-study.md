@@ -16,14 +16,14 @@ Wayne sent three phone recordings of an animated film playing on a TV, all near 
 | IMG_9951 | 15.9 s | A woman goes from shock to a scowl, then listens, worries, leans in and turns | Reactions, listening, fast turns |
 | IMG_9952 | 5.7 s | Mostly out of frame. A man in side view for about a second | A side view of teeth and squint |
 
-I went through IMG_9953 frame by frame and IMG_9951 in sheets of stills. Then I ran all 653 frames through MediaPipe Face Landmarker 0.10.14, the same tracker and model Copy face uses. It found the face in all 135 frames of IMG_9953. For comparison I ran it on 224 frames of our own faces from the Whassup render, at 3.0 to 7.3 and 45.6 to 50.6 seconds.
+I went through IMG_9953 frame by frame and IMG_9951 in sheets of stills. Then I ran all 653 frames through MediaPipe Face Landmarker 0.10.14, the same tracker and model Copy face uses. It found the face in all 135 frames of IMG_9953. For comparison I ran it on 224 frames of our own faces from an earlier local render.
 
 What limits these numbers:
 
 - MediaPipe learned from real faces. It got the woman's opening scowl wrong: her brows are clearly down, and it scored them as raised. I trust the stills over the scores there.
 - The captions are cropped and I had no transcript, so I haven't matched mouth shapes to exact words.
 - The sound includes the film's mix, recorded by a phone. TV audio delay could shift the timing by a few frames.
-- The Whassup shots are quiet lines, scripted for a sleepy, still face, with a smaller jaw than Talk uses. Compare which parts move. Don't compare how far the jaw or head goes.
+- The local render has quiet lines, scripted for a sleepy, still face, with a smaller jaw than Talk uses. Compare which parts move. Don't compare how far the jaw or head goes.
 - Scores run from 0 to 1. Mouth gap and width are measured against the distance between the outer eye corners.
 
 ## How the film faces work
@@ -59,12 +59,12 @@ What limits these numbers:
 | Part | Film | People while talking | Where |
 |---|---|---|---|
 | Jaw | Follows the sound, slightly early | Follows the letter timings, scaled by loudness, 25 ms early | `lipTrack` in `src/speech-shapes.ts` |
-| Upper lip lift | Up to 0.91 | No speech control. Whassup measured 0.01 and 0.18 at most | `LipPose` has jaw, round, stretch, press, bite and tongue |
+| Upper lip lift | Up to 0.91 | No speech control. The local render measured 0.01 and 0.18 at most | `LipPose` has jaw, round, stretch, press, bite and tongue |
 | Lower lip drop | Up to 0.86 | No separate control | Same |
-| Mouth width | Swings 50% | Base width fixed at 0.105. Rounding and a small stretch change it. Whassup measured 14% and 28% | `computeWeights` in `src/engine.ts` |
+| Mouth width | Swings 50% | Base width fixed at 0.105. Rounding and a small stretch change it. The local render measured 14% and 28% | `computeWeights` in `src/engine.ts` |
 | Lip closure | Sealed on closures and pauses | Good. M, B and P find the quiet spot in the audio | `sealTime` in `src/speech-shapes.ts` |
 | Pauses | Pressed lips, held look | The jaw returns to rest | `lipTrack` |
-| Brows | Change every phrase | Set by the mood. Talk adds nothing. Whassup measured 0.01 at most | `src/engine.ts` |
+| Brows | Change every phrase | Set by the mood. Talk adds nothing. The local render measured 0.01 at most | `src/engine.ts` |
 | Left and right | Uneven | Speech drives both sides the same | `src/engine.ts` |
 | Blinks | On a gaze or head change | Random, every 2.2 to 5.5 s, 0.2 s long | `src/engine.ts` |
 | Gaze | Moves with the thought | Steady eye contact with small random shifts every 0.6 to 2.4 s | `src/engine.ts` |
@@ -113,7 +113,7 @@ The test reply is 14.6 seconds of saved ElevenLabs audio, rendered with the same
 
 Ten portraits with beards, lipstick and light to deep skin held up in close-ups from two angles. `scripts/talk-face-test.mjs` checks the plan, the lip shapes and the real renderer. Not tested: a live conversation, a phone, Safari.
 
-Still open: a silent "b", as in "debt" or "subtle", closes the lips. It did that before this work too.
+That release still closed the lips on the silent B in “debt” and “subtle.” The [follow-up release](silent-letters.md) fixed it in Talk, Type and Record.
 
 ### Second batch: more life
 

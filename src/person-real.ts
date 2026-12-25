@@ -72,13 +72,13 @@ export class RealisticRenderer {
   get ready(): boolean { return this.state.ready; }
   private alloy = false;
   /** Called on every slider move; the CPU rebuild (morphs + subdivision + cards) is debounced to 140 ms. */
-  setParams(p: PersonParams, alloy = false, cut = false): void {
+  setParams(p: PersonParams, alloy = false): void {
     // Never show the last person's hair or anatomy on a newly selected android.
     const switched = alloy !== this.alloy;
     this.alloy = alloy;
     this.p = { ...p }; if (!this.impl) return;
     clearTimeout(this.pendingT);
-    if (cut || switched || !this.applied) this.build(); else this.pendingT = window.setTimeout(() => this.build(), 140);
+    if (switched || !this.applied) this.build(); else this.pendingT = window.setTimeout(() => this.build(), 140);
   }
   private build(): void {
     if (!this.impl || !this.p) return; const sig = this.alloy ? "alloy" : JSON.stringify(this.p); if (sig === this.applied) return;

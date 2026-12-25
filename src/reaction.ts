@@ -1,4 +1,4 @@
-// Both the player and live turns sample the same curves in seconds.
+// Talk, Type and Call sample the same response curves in seconds.
 // Keep jaw and tongue out of automatic reactions. Speech owns the lip seal.
 export const REACTIONS = ["notice", "greet", "laugh", "agree", "amused"] as const;
 export type Reaction = typeof REACTIONS[number];

@@ -147,13 +147,16 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
   }
   let convOn = (): boolean => false;
   barIcon.textContent = "";
-  // The keyboard: the dock rides above it (visualViewport), so the input and the caption are never hidden by it.
+  // Safari can pan the entire page up to the input, leaving no covered pixels
+  // at the bottom. Use the height loss to detect the keyboard and the gap to place the form.
   function syncKb(): void {
     const v = window.visualViewport;
-    const typing = document.activeElement?.matches('textarea,input:not([type]),input[type=text],input[type=search],[contenteditable=true]');
-    const kb = v && typing ? Math.max(0, Math.round(window.innerHeight - v.height - v.offsetTop)) : 0;
-    document.documentElement.style.setProperty("--kb-b", kb + "px");
-    document.body.classList.toggle("kb-open", kb > 80);
+    const typing = !say.hidden || document.activeElement?.matches('textarea,input:not([type]),input[type=text],input[type=search],[contenteditable=true]');
+    const gap = v && typing ? Math.max(0, Math.round(window.innerHeight - v.height - v.offsetTop)) : 0;
+    const lostHeight = v && !say.hidden ? window.innerHeight - v.height * v.scale : gap;
+    document.documentElement.style.setProperty("--kb-b", gap + "px");
+    document.body.classList.toggle("kb-open", lostHeight > 80);
+    document.body.classList.toggle("talk-compact", !!v && !say.hidden && lostHeight > 80 && v.height < 400);
   }
   window.visualViewport?.addEventListener("resize", syncKb); window.visualViewport?.addEventListener("scroll", syncKb); window.addEventListener("resize", syncKb);
   document.addEventListener("focusin", syncKb);
@@ -621,7 +624,7 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
   function setSay(on: boolean): void {
     say.classList.toggle("on", on); say.hidden = !on; document.body.classList.toggle("say-on", on);
     kbBtn.hidden = !(earOn && phase !== "off" && !on); refreshMic();
-    if (!on) sayIn.blur();
+    if (!on) { sayIn.blur(); syncKb(); }
   }
   function openTextBox(note: string): void {
     // A pending voice draft must never follow the user into a typed turn.
@@ -1380,7 +1383,7 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
       const shown = capText ?? text;
       caption(shown, "bot");
       setSources(sources);
-      const speechNote = voice.cooling ? voice.reason : quiet ? "Avatar’s voice is unavailable. Replies show as captions for now." : "";
+      const speechNote = voice.cooling ? voice.reason : quiet ? "Voice unavailable. Captions only." : "";
       const reason = notice && speechNote.startsWith(notice) ? "" : notice;
       const fallback = notice && replySource === "local" ? "Using built-in replies for now." : "";
       setNote([reason, speechNote, fallback].filter(Boolean).join(" "));

@@ -128,6 +128,45 @@ for(const sound of ["m","b","p"]) {
     assert.ok(samples.every(p=>Object.values(p).every(x=>x>=0 && x<=1)));
   }
 }
+// Both voices timed the silent B in “doubt” and the spoken B in “buy” at 27 ms.
+// Check the whole blend, including the frame before the letter arrives.
+for (const text of ["debt", "doubt", "subtle", "receipt", "‘DEBTS!’", "receipts", "doubted",
+  "undoubtedly", "doubtful", "subtly", "subtleties", "indebted", "debt-free"]) {
+  const letters = Array.from(text);
+  const start = letters.map((_,i) => .08 + i * .05);
+  const aligned = timedCues({ characters: letters, character_start_times_seconds: start,
+    character_end_times_seconds: start.map((t,i) => t + (/[bp]/i.test(letters[i]) ? .027 : .05)) });
+  const zeroLength = aligned.map(c => /^[bp]$/.test(c.sound) ? {...c, end:c.start} : c);
+  for (const cues of [aligned, zeroLength, estimateCues(text,.75)]) {
+    const original = structuredClone(cues);
+    const track = lipTrack(cues,env);
+    for (let ms = 0; ms < 800; ms += 5) {
+      assert.equal(track(ms/1000).press,0,text+" in Talk and Record");
+      assert.equal(lipsAt(cues,ms/1000,1)?.press ?? 0,0,text+" in the fallback");
+    }
+    assert.deepEqual(cues,original);
+    assert.equal(cues.map(c=>c.sound).join(""),text.toLowerCase());
+  }
+}
+const mixed = timedCues({
+  characters: [..."doubt buy"],
+  character_start_times_seconds: [0,.04,.08,.12,.147,.2,.3,.327,.4],
+  character_end_times_seconds: [.04,.08,.12,.147,.2,.3,.327,.4,.5],
+});
+const mixedTrack = lipTrack(mixed,{...env,bands:new Float32Array(env.bands.length).fill(.75)});
+for (const sample of [mixedTrack, t=>lipsAt(mixed,t,1)]) {
+  assert.equal(sample(.11).press,0,"no seal on a 27 ms silent B");
+  assert.ok(sample(.11).jaw>0,"keep the vowel open");
+  assert.equal(sample(.28).press,1,"keep a 27 ms spoken B in the same reply");
+}
+for (const text of ["buy", "maybe", "debit", "repeat", "obtain", "subtitle", "subtlety's best", "kept", "apt", "debt paid"]) {
+  const cues=estimateCues(text,.55), track=lipTrack(cues,env);
+  const samples=Array.from({length:120},(_,i)=>i*.005);
+  assert.ok(samples.some(t=>track(t).press===1 && track(t).jaw===0),text+" keeps a spoken closure");
+  assert.ok(samples.some(t=>lipsAt(cues,t,1)?.press===1),text+" keeps a spoken closure in the fallback");
+}
+console.log("Silent letters, spoken stops and unchanged caption cues passed");
+
 const estimated = lipTrack(estimateCues("oh my",.96),env);
 assert.ok(estimated(.08).round>.5 && estimated(.08).jaw>.4);
 console.log("Voiced word breaks, rounded vowels, brief seals and silent audio passed");

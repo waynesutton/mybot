@@ -75,6 +75,39 @@ function shape(s: string): LipPose {
 }
 
 const vowel = /^[aeiouy]/;
+// The silent B in “doubt” can have exactly the same duration as the B in “buy”.
+// Match whole spellings so “obtain”, “subtitle” and “kept” keep their stops.
+const silentBeforeT = new Set([
+  "debt", "debts", "debtor", "debtors", "indebted", "indebtedness",
+  "doubt", "doubts", "doubted", "doubting", "doubter", "doubters", "doubtful", "doubtfully",
+  "doubtless", "doubtlessly", "undoubted", "undoubtedly",
+  "subtle", "subtler", "subtlest", "subtly", "subtlety", "subtleties", "unsubtle", "unsubtly",
+  "receipt", "receipts", "receipted", "receipting",
+]);
+const longestWord = Math.max(...Array.from(silentBeforeT, word => word.length));
+const wordPart = /^[\p{L}\p{M}\p{N}]+$/u;
+
+function silentStop(cues: Cue[], i: number): boolean {
+  const sound = cues[i].sound;
+  if ((sound !== "b" && sound !== "p") || cues[i+1]?.sound !== "t") return false;
+  let word = sound;
+  for (let j = i-1; j >= 0 && wordPart.test(cues[j].sound); j--) {
+    if (word.length >= longestWord) return false;
+    word = cues[j].sound + word;
+  }
+  for (let j = i+1; j < cues.length && wordPart.test(cues[j].sound); j++) {
+    if (word.length >= longestWord) return false;
+    word += cues[j].sound;
+  }
+  return silentBeforeT.has(word);
+}
+
+// Without a waveform, hold the preceding vowel through the silent letter.
+// Use that same pose during the blend into it.
+function cueShape(cues: Cue[], i: number): LipPose {
+  return shape(cues[silentStop(cues, i) ? i-1 : i].sound);
+}
+
 // The mouth starts shaping a vowel before the voice reaches it. A seal keeps
 // its own timing, and a quick consonant gives up only part of its turn.
 const lead = .075;
@@ -87,9 +120,9 @@ export function lipsAt(cues: Cue[], time: number, level: number): LipPose | unde
   // A blend has already arrived at the next pose. Hold it through tiny
   // alignment gaps without changing caption times or filling real pauses.
   if (t < c.start && (i === 0 || c.start - cues[i-1].end >= joinGap)) return undefined;
-  const a = shape(c.sound);
+  const a = cueShape(cues, i);
   if (next && next.start - c.end < joinGap) {
-    const b = shape(next.sound);
+    const b = cueShape(cues, i+1);
     const glide = c.sound === "w" && vowel.test(next.sound);
     const early = !a.press && vowel.test(next.sound) ? .07 : .045;
     const blend = Math.min(glide ? .09 : early, (c.end - c.start) * (glide ? .8 : .55));
@@ -127,7 +160,7 @@ function spokenSounds(cues: Cue[], env: SpeechEnvelope) {
   const sounds: { start: number; end: number; pose: LipPose; seal?: number }[] = [];
   for (let i = 0; i < cues.length; i++) {
     const { start, end, sound } = cues[i];
-    if (/^[\s\p{P}]+$/u.test(sound)) continue;
+    if (/^[\s\p{P}]+$/u.test(sound) || silentStop(cues, i)) continue;
     const pose = shape(sound);
     if (pose.press) {
       sounds.push({ start, end, pose, seal: sealTime(cues[i], env) });

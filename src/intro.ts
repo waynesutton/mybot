@@ -68,7 +68,7 @@ function showPickHint(pick: HTMLElement): void {
   hint.hidden = false;
 }
 
-// The ring follows the film. Closing it without a pick leaves the usual homepage and its arrow.
+// Only a first visit needs the Pick hint when the cards close without a choice.
 function showRing(mode: "first" | "replay"): void {
   const pick = document.getElementById("lookbtn")!;
   openRing((picked) => {
@@ -81,17 +81,19 @@ function showRing(mode: "first" | "replay"): void {
 export function initIntro(): void {
   const mode = introMode();
   if (!mode) return;
-  const dialog = document.querySelector<HTMLDialogElement>("#intro");
-  if (!dialog?.showModal) {
-    if (mode === "first") rememberIntro();
+  if (mode === "first") {
+    rememberIntro();
     showRing(mode);
     return;
   }
 
-  playIntro(dialog, mode);
+  // Only an explicit replay may load the poster or the film.
+  const dialog = document.querySelector<HTMLDialogElement>("#intro");
+  if (dialog?.showModal) playIntro(dialog);
+  else showRing(mode);
 }
 
-function playIntro(dialog: HTMLDialogElement, mode: "first" | "replay"): void {
+function playIntro(dialog: HTMLDialogElement): void {
   const film = dialog.querySelector("video")!;
   const play = dialog.querySelector<HTMLButtonElement>("#intro-play")!;
   const sound = dialog.querySelector<HTMLButtonElement>("#intro-sound")!;
@@ -176,7 +178,7 @@ function playIntro(dialog: HTMLDialogElement, mode: "first" | "replay"): void {
     if (!failed) rememberIntro();
     controller.abort();
     release();
-    showRing(mode);
+    showRing("replay");
   };
   dialog.onkeydown = (e) => e.stopPropagation();
   dialog.onclick = (e) => {

@@ -50,7 +50,6 @@ async function suite(w, h) {
     await until(() => frame.contentWindow.broskiCall && frame.contentDocument.readyState === "complete", 20000);
     win = frame.contentWindow; doc = win.document; $ = s => doc.querySelector(s);
   }
-  const skip = async () => { await until(() => $("#intro").open); $("#intro-skip").click(); return until(() => doc.body.classList.contains("ring-on")); };
   const name = () => $("#ring-name").textContent;
   const shown = () => [...doc.querySelectorAll(".ring-card")].filter(c => c.style.visibility === "visible");
   const card = () => { const c = shown().sort((a, b) => b.style.zIndex - a.style.zIndex)[0]; return Number(c?.dataset.card); };
@@ -83,11 +82,10 @@ async function suite(w, h) {
   };
 
   await visit();
-  ok("film first, ring closed and stage idle", $("#intro").open && !doc.body.classList.contains("ring-on") && win.broski.covered);
+  ok("first visit skips the film and its poster", !$("#intro")?.open && !$("#intro video")?.poster && !$("#intro video")?.src);
   const seen = [name()].filter(Boolean);
   new win.MutationObserver(() => { if (seen.at(-1) !== name()) seen.push(name()); }).observe($("#ring-name") ?? doc.body, { childList: true, subtree: true });
-  const open = await skip();
-  ok("ring opens when the film closes", open && !$("#ring").hidden);
+  ok("first visit opens the cards directly", doc.body.classList.contains("ring-on") && !$("#ring").hidden);
   ok("the live stage rests", win.broski.covered === true);
   ok("focus lands on the ring", doc.activeElement === track(), doc.activeElement?.id);
   await until(() => seen.length >= N && name() === order[0] && card() === 0, 12000);
@@ -150,21 +148,21 @@ async function suite(w, h) {
   ok("the next pick switches without Edit", quiet() && win.broskiPerson.wears("Imani"), [doc.activeElement.id]);
 
   await visit("/", { keep: true });
-  await wait(300); ok("closed on the next visit", !$("#intro").open && !doc.body.classList.contains("ring-on"));
+  await wait(300); ok("closed on the next visit", !$("#intro")?.open && !doc.body.classList.contains("ring-on"));
   await again("Visor"); $("#ring-name").click(); await until(() => $("#ring").hidden, 9000);
   ok("a pick after a reload stays quiet", quiet() && win.broski.styleId === "visor", [doc.activeElement.id]);
   await again("Clay"); $("#lookbtn").click(); await wait(100); $("#lookedit").click(); await until(() => $("#ring").hidden, 9000);
   ok("Edit in Pick still opens over the cards", !$("#panel").inert && win.broski.styleId === "clay");
 
-  await visit(); await skip(); await goTo("Iris"); key("Enter"); await until(() => $("#ring").hidden, 9000);
+  await visit(); await goTo("Iris"); key("Enter"); await until(() => $("#ring").hidden, 9000);
   ok("choosing the default Iris counts as the first pick", !$("#panel").inert && win.broskiPerson.isOpen());
-  await visit(); await skip(); await wait(300); $("#ring-close").click(); await until(() => $("#ring").hidden);
+  await visit(); await wait(300); $("#ring-close").click(); await until(() => $("#ring").hidden);
   ok("closing the cards is not a pick", $("#panel").inert && !localStorage.getItem("avatar-pick-editors"));
   await visit("/", { keep: true }); await again("Lumi"); key("Enter"); await until(() => $("#ring").hidden, 9000);
   ok("the first pick can come on a later visit", !$("#panel").inert && win.broski.styleId === "lumi", localStorage.getItem("avatar-pick-editors"));
   for (const path of ["/?style=clay", "/#memory", "/?call=invite"]) { await visit(path); await wait(150); ok("closed for " + path, !doc.body.classList.contains("ring-on")); }
 
-  await visit(); await skip(); await wait(700);
+  await visit(); await wait(700);
   key("ArrowRight"); await rested(); ok("an arrow takes over the opening", card() !== 0 || name() !== "", card());
   await goTo("Andre");
   ok("Andre has his own card", name() === "Andre", card());
@@ -175,14 +173,20 @@ async function suite(w, h) {
   ok("People is drawn when the ring leaves", win.broski.realActive());
   $('#person [data-act="undo"]').click(); ok("Undo restores Iris", win.broskiPerson.wears("Iris"));
 
-  await visit(); await skip(); await wait(300); key("ArrowRight"); await rested();
+  await visit(); await wait(300); key("ArrowRight"); await rested();
   $("#wheelbtn").click(); await wait(100);
   ok("Moods acts on the front bot", win.broski.styleId !== "feelings" && !$("#tray").hidden && !doc.body.classList.contains("ring-on"), [win.broski.styleId, $("#tray").hidden]);
 
-  await visit(); await skip(); await wait(300); $("#ring-close").click();
+  await visit(); await wait(300); $("#ring-close").click();
   ok("Close leaves Iris on the homepage", await until(() => $("#ring").hidden) && win.broski.styleId === "person" && win.broskiPerson.wears("Iris") && !$("#pick-hint").hidden && doc.activeElement.id === "lookbtn" && !win.broski.covered, [win.broski.styleId, doc.activeElement?.id]);
 
-  await visit("/?intro=1", { keep: true }); await skip(); key("Escape");
+  await visit("/?intro=1", { keep: true });
+  if ($("#intro")) {
+    ok("explicit replay opens the film", $("#intro").open);
+    $("#intro-skip").click();
+  }
+  await until(() => doc.body.classList.contains("ring-on"));
+  key("Escape");
   ok("Escape closes a replayed ring without the arrow", await until(() => $("#ring").hidden) && $("#pick-hint").hidden);
 
   // ---- Cards in Pick opens the ring again on the bot that is on stage.
@@ -197,7 +201,7 @@ async function suite(w, h) {
   ok("Pick stays on screen above the dock", trayBox.left >= 0 && trayBox.right <= w && trayBox.top >= 0 && trayBox.bottom <= box($("#dock")).top && last.right <= trayBox.right, [trayBox.left, trayBox.right, trayBox.top]);
   $("#lookbtn").click();
   await cards2(); const first = [name()]; await rested(); first.push(name());
-  ok("Cards opens on the bot you have on, with no tour", first.join() === "Clay,Clay" && $("#looktray").hidden && !$("#intro").open && win.broski.covered, first);
+  ok("Cards opens on the bot you have on, with no tour", first.join() === "Clay,Clay" && $("#looktray").hidden && !$("#intro")?.open && win.broski.covered, first);
   ok("reopened cards are drawn", await until(() => files() === pictureCount && drawn(), 9000), [files(), drawn()]);
   key("ArrowRight"); await rested(); key("Escape");
   ok("closing keeps your bot and returns to Pick", await until(() => $("#ring").hidden) && win.broski.styleId === "clay" && doc.activeElement.id === "lookbtn" && $("#pick-hint").hidden && !win.broski.covered, [win.broski.styleId, doc.activeElement?.id]);
@@ -244,11 +248,11 @@ async function suite(w, h) {
   $("#lookbtn").click(); doc.body.classList.add("duo-preview"); $("#lookbtn").click(); await wait(100);
   ok("Cards rests under the Duo preview", $("#lookcards").disabled); doc.body.classList.remove("duo-preview");
 
-  await visit("/", { reduce: true }); await skip(); await wait(300);
+  await visit("/", { reduce: true }); await wait(300);
   const calm = card() === 0; key("ArrowRight"); ok("reduced motion skips the opening and jumps", calm && name() === "Gloss", [card(), name()]);
 
   document.cookie = "ring=broken;path=/";
-  await visit(); await skip(); await wait(1500); key("End"); await rested(); key("Enter");
+  await visit(); await wait(1500); key("End"); await rested(); key("Enter");
   ok("works without its pictures", await until(() => win.broski.styleId === "2x" && $("#ring").hidden));
   document.cookie = "ring=;path=/;max-age=0";
   return { passed: passed.length, failed };

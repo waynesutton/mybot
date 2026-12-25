@@ -5,6 +5,9 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 ## [Unreleased]
 
 ### Fixed
+- [Typing in Talk](prds/mobile-talk-typing.md) keeps the avatar visible when the phone keyboard moves the page. People answers “What color shirt do you have on?” from the current look.
+- People no longer close their lips for the [silent B or P](prds/silent-letters.md) in “debt,” “doubt,” “subtle” and “receipt” during Talk, Type and Record.
+- Talk recognizes greetings and names before search questions. Avatar looks around while it checks and stops when you interrupt.
 - Ask a People avatar what it can do and it now names Bite lip and Pout. See [Auto](prds/copy-face-and-moods.md).
 - The breathing and textured hair tests no longer fail on slow frames or standard-resolution screens.
 - In People, [Bite lip](prds/copy-face-and-moods.md#second-camera-retest) now shows the upper teeth catching one side of the lower lip. Copy face can follow a subtler tuck and hold the pose through a blurry frame.
@@ -12,6 +15,9 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - Your friend now sees the avatar you set up when you start or join a call, including People portraits, custom colors and Visi characters. Your own look comes back when the call ends. People embeds also show the right portrait again. See [Your avatar in a call](prds/call-relay.md#your-avatar-in-a-call-2026-12-24).
 
 ### Changed
+- The [homepage](prds/homepage-without-autoplay.md) opens the bot cards on your first visit. You can still watch the launch video in Getting started.
+- Admin and Dashboard show the shared Gemini search budget in dollars. The daily budget is $5.00. The separate 2,000 Firecrawl credits allow up to 1,000 searches.
+- Look now says Pick to match the dock and shows Change beside the current avatar style.
 - People hold an expression when they pause between sentences in Talk and Record. The lips press lightly or keep a small smile, and the next look arrives just before the next word. See [the build notes](prds/face-and-talk-study.md#pauses-hold-a-look).
 - People use more of the face in Talk and Record. The lips lift off the teeth, the brows move with each phrase, blinks land on pauses and soft words open the mouth properly. See [the build notes](prds/face-and-talk-study.md).
 - Edit opens by itself only after the first avatar you pick, from the homepage cards or Pick. It used to open once for every bot. Browsers that have already seen it stay quiet. See [Homepage ring](prds/homepage-ring.md).

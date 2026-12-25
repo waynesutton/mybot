@@ -536,6 +536,19 @@ body.sila #livebar[data-kind=warn] #livetext {color:#ffd9bf}
   max-height:32dvh;overflow:auto;overflow-wrap:anywhere;pointer-events:auto;mask-image:none;font-size:14px;
 }
 .clean #livenote,#livebar:not([data-kind=bot]) #livenote {display:none}
+/* The draft is already visible in the input. Leave the space above it for the face. */
+.kb-open.say-on #livebar[data-kind=you]:has(#sayin:not(:placeholder-shown)) #livetext {display:none}
+.talk-compact #livebar {gap:3px}
+.talk-compact #livebar :is(#liverow,#saybox) {padding:2px}
+.talk-compact #liveyou {display:none}
+.talk-compact #livebar :is(#livetext,#livenote) {
+  font-size:15px;line-height:20px;padding:3px 10px;max-height:26px;
+  overflow-y:auto;pointer-events:auto;mask-image:none;
+}
+@media (min-width:540px) and (max-height:500px) {
+  /* A landscape keyboard leaves more room beside the controls than above them. */
+  .talk-compact #livebar {left:auto;right:calc(10px + var(--safe-r));width:min(60%,480px);transform:none;transition:none}
+}
 .kb-open #livebar:has(#livesources:not([hidden])) #liveyou {display:none}
 @media (max-height:430px) {
   #livebar:has(#livesources:not([hidden])) #liveyou {display:none}

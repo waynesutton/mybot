@@ -2,7 +2,7 @@
 
 2026-12-24
 
-New visitors landed on one bot and had to find Pick to see the rest. After the homepage film ends or closes, show every bot as a card in a ring they can spin. Wayne compared three versions and chose B: heads rise out of their cards and turn to keep looking at you.
+New visitors see the bot cards right away. Wayne chose the design where heads rise out of their cards and turn to keep looking at you.
 
 ## Behavior
 
@@ -14,7 +14,7 @@ New visitors landed on one bot and had to find Pick to see the rest. After the h
 - The [four portraits](homepage-portraits.md) are Iris, Imani, Andre in a black top and Robin. At least two bots separate each pair, including across the end of the ring.
 - Browsing changes nothing that is saved. Only a pick does.
 
-The ring follows the film, so it opens by itself once per browser and after `/?intro=1`. Shared looks, call invites, embeds and return visits skip it. A build without the film opens it directly on a first visit.
+The ring opens once per browser and after an explicit [video replay](homepage-without-autoplay.md) at `/?intro=1`. Shared looks, call invites, embeds and return visits skip it.
 
 ## Open the cards again
 
@@ -28,7 +28,7 @@ Wayne tried the ring on his phone, liked it and asked for an easy way back. He p
 
 ## How it works
 
-`src/ring.ts` holds the cards, the movement and the input. `src/intro.ts` opens it when the film closes. The live scene stops drawing while the ring covers it (`covered` in `src/engine.ts`). When the ring rests on a People card, it loads the portrait renderer so a pick appears at once.
+`src/ring.ts` holds the cards, the movement and the input. `src/intro.ts` opens the ring on first visit or when a replay closes. The live scene stops drawing while the ring covers it (`covered` in `src/engine.ts`). When the ring rests on a People card, it loads the portrait renderer so a pick appears at once.
 
 Each head uses 13 stills rendered from the live scene and saved in `public/ring`. The 14 front views load first. The 13 bots that turn each have one sheet of extra angles. The ring frees its pictures when it closes. Opening it again reads them from the browser cache. Visitors with data saver or reduced motion get front views only.
 
@@ -36,4 +36,4 @@ To change a card, run `npm run build`, then `node scripts/ring-cards.mjs robin` 
 
 ## Checks
 
-`node scripts/ring-test.mjs` checks the ring at 1280 x 800, 768 x 1024, 390 x 844, 320 x 568 and 844 x 390. It covers the opening, portrait spacing, each kind of input, Pick, Edit, Undo, Reset, saved looks, links, reopening Cards, reduced motion and missing pictures. `scripts/launch-film-test.mjs` covers the film before it.
+`node scripts/ring-test.mjs` checks the ring at 1280 x 800, 768 x 1024, 390 x 844, 320 x 568 and 844 x 390. It covers the opening, portrait spacing, each kind of input, Pick, Edit, Undo, Reset, saved looks, links, reopening Cards, reduced motion and missing pictures. `scripts/launch-film-test.mjs` covers startup and optional playback.

@@ -1,5 +1,7 @@
 # Avatar launch film
 
+2026-12-25 08:17 UTC. [First visits now open the cards](homepage-without-autoplay.md). The guide and the explicit replay link still play the film. The first-visit playback notes below describe the original release.
+
 2026-12-21 00:43 UTC
 
 Give someone scrolling past a reason to stop. An avatar notices the camera and talks back. The second voice breaks in from a different face. Let the faces carry the joke through the app's real camera, expressions, actions, Talk, Call and Agent Rooms. Keep the edit under a minute. Short voices, no music. End on mybot.wtf.

@@ -96,8 +96,10 @@ const phone = `
   const mq = window.matchMedia.bind(window);
   window.matchMedia = q => mq(q.includes("min-aspect-ratio") ? "not all" : q);
 `;
-// The bot ring opens when the film closes. scripts/ring-test.mjs covers the ring itself.
+// First visits open the cards directly. Replay opens them after the film.
 const ring = 'document.body.classList.contains("ring-on")';
+const noFilm = '!dialog?.open && !film?.src && !film?.poster && !performance.getEntriesByType("resource").some(e=>e.name.includes("too-close"))';
+const replay = (before = "") => visit("?intro=1", before);
 async function leaveRing() {
   await check(`${ring} && ${hint}.hidden && document.activeElement.id==="ring-track"`);
   await click("ring-close");
@@ -127,7 +129,7 @@ async function checkPreview() {
   await check(`!dialog && !${hint}.hidden && !performance.getEntriesByType("resource").some(e=>e.name.includes("too-close"))`);
   await click("pick-start");
   await check(`${hint}.hidden && !document.getElementById("looktray").hidden`);
-  await check('document.querySelectorAll("#looktray [data-style]:not([data-style=alloy])").length===10');
+  await check('document.querySelectorAll("#looktray [data-style]:not([data-style=alloy])").length===11');
   await click("looktray [data-style=clay]");
   await check('window.broski.styleId==="clay" && !document.getElementById("panel").inert');
   setup = "";
@@ -153,7 +155,15 @@ async function checkFilm() {
   await evaluate('const v=document.querySelector(".doc-film video");v.muted=true;v.play().then(()=>true)');
   await check('document.querySelector(".doc-film video").currentTime>0');
   await check('document.querySelector(".doc-film video").videoWidth===(innerWidth/innerHeight>=1.2?1280:720)');
-  await visit("", `
+  for (const [path, before] of [["", ""], ["?utm_source=x", phone], ["?ref=share", reduceMotion]]) {
+    await visit(path, before + blockAttempts(2));
+    await check(`${ring} && !!${seen} && window.attempts.length===0 && ${noFilm}`);
+    await leaveRing();
+    await check(`!${hint}.hidden && ${noFilm}`);
+  }
+  await click("pick-start");
+  await check(`${hint}.hidden && !document.getElementById("looktray").hidden`);
+  await replay(`
     const nativePlay=HTMLVideoElement.prototype.play;
     HTMLVideoElement.prototype.play=function(){
       window.firstMuted ??= this.muted;
@@ -161,7 +171,7 @@ async function checkFilm() {
     };`);
   await check('dialog.open && film.currentTime>0 && window.firstMuted===false');
   await check(`${sound}===(film.muted?"Sound on":"Mute")`);
-  await visit("?utm_source=x", blockAttempts(1));
+  await replay(blockAttempts(1));
   await check("dialog.open && film.currentTime>0 && film.playsInline && film.muted");
   await check(`window.attempts.join()==="false,true" && ${sound}==="Sound on"`);
   await check(`${hint}.hidden && document.getElementById("lookbtn").textContent==="Pick"`);
@@ -188,6 +198,9 @@ async function checkFilm() {
   await click("intro-skip");
   await check('!dialog.open && !film.hasAttribute("src") && film.paused');
   await leaveRing();
+  await check(`${hint}.hidden`);
+  await visit();
+  await leaveRing();
   await check(`!${hint}.hidden && [...${hint}.querySelectorAll("button")].every(b=>b.offsetWidth>=44 && b.offsetHeight>=44)`);
   await click("lookbtn");
   await check(`${hint}.hidden && !document.querySelector("#looktray").hidden`);
@@ -198,20 +211,18 @@ async function checkFilm() {
   );
   await check(`${hint}.hidden`);
   await visit();
-  await click("intro-skip");
   await leaveRing();
   await click("pick-dismiss");
   await check(`${hint}.hidden && document.activeElement.id==="lookbtn" && document.getElementById("looktray").hidden`);
   setup = "";
   await bear("goto", tab, base + "/");
-  await check(`window.broskiLive && !dialog.open && ${hint}.hidden`);
+  await check(`window.broskiLive && !${ring} && ${hint}.hidden && ${noFilm}`);
   // Exercise each source independently of the host browser window size.
   for (const [query, suffix, width] of [
     ["not all", "", 720],
     ["all", "-wide", 1280],
   ]) {
-    await visit(
-      "",
+    await replay(
       `const mq=matchMedia.bind(window);window.matchMedia=q=>mq(q.includes("min-aspect-ratio")?"${query}":q);`,
     );
     await check(
@@ -224,21 +235,23 @@ async function checkFilm() {
   }
   for (const path of ["?style=person", "?duo=preview", "#memory", "?call=invite", "?intro=1&style=person"]) {
     await visit(path);
-    await check(`!dialog.open && !film.hasAttribute("src") && ${hint}.hidden`);
+    await check(`!${ring} && ${hint}.hidden && ${noFilm}`);
   }
   // A previous shared look writes the camera setting without ever showing the film.
   await check(`!${seen} && !!localStorage.getItem("broski-campreview-v131")`);
   setup = "";
   await bear("goto", tab, base + "/");
-  await check(`dialog.open && film.currentTime>0 && !!${seen}`);
-  await click("intro-close");
+  await check(`${ring} && !!${seen} && ${noFilm}`);
   await visit("", 'localStorage.setItem("broski-campreview-v131","1")');
-  await check("dialog.open && film.currentTime>0");
-  await visit("", reduceMotion);
+  await check(`${ring} && ${noFilm}`);
+  await replay(reduceMotion);
   await check(`dialog.open && film.paused && !!film.poster && !${seen}`);
   await check('!performance.getEntriesByType("resource").some(e=>e.name.endsWith(".mp4"))');
   await click("intro-close");
   await check(`!dialog.open && !!${seen}`);
+  await leaveRing();
+  await check(`${hint}.hidden`);
+  await visit();
   await leaveRing();
   await check(`!${hint}.hidden`);
   await bear("key", tab, "Escape");
@@ -250,19 +263,17 @@ async function checkFilm() {
   await leaveRing();
   await check(`!dialog.open && ${hint}.hidden`);
   await bear("goto", tab, base + "/?utm_source=test");
-  await check('!!window.broskiLive && !dialog.open && !film.hasAttribute("src")');
-  await visit();
+  await check(`!!window.broskiLive && !${ring} && ${noFilm}`);
+  await replay();
   await bear("key", tab, "Escape");
   await check("!dialog.open && film.paused");
-  await visit();
+  await replay();
   await check("dialog.open && film.readyState>=2");
   await evaluate("const v=document.querySelector('#intro video');v.currentTime=v.duration-0.2");
   await check("!dialog.open && film.paused");
   await leaveRing();
-  await check(`!${hint}.hidden`);
-  await click("pick-start");
-  await check(`${hint}.hidden && !document.getElementById("looktray").hidden`);
-  await visit();
+  await check(`${hint}.hidden`);
+  await replay();
   // preload="none" leaves a replaced source idle until playback is requested.
   await evaluate(
     "const v=document.querySelector('#intro video');v.src='data:video/mp4,broken';v.play().catch(e=>e.name)",
@@ -272,20 +283,19 @@ async function checkFilm() {
   );
   await click("intro-play");
   await check("dialog.open && film.currentTime>0 && !film.error");
-  await visit("", blockAttempts(2));
+  await replay(blockAttempts(2));
   await check(`dialog.open && film.paused && !${seen} && document.getElementById("intro-play").textContent==="Play" && window.attempts.length===2 && !film.muted`);
   await click("intro-play");
   await check(`film.currentTime>0 && !film.muted && ${sound}==="Mute"`);
   await click("intro-skip");
   await check(`!!${seen}`);
-  await visit("", 'Object.defineProperty(window,"localStorage",{get(){throw new DOMException("Unavailable")}});');
+  await replay('Object.defineProperty(window,"localStorage",{get(){throw new DOMException("Unavailable")}});');
   await check('dialog.open && film.currentTime>0 && !!sessionStorage.getItem("avatar-intro-seen")');
   await click("intro-close");
   setup = "";
   await bear("goto", tab, base + "/");
   await check("!!window.broskiLive && !dialog.open");
-  await visit(
-    "",
+  await replay(
     phone + blockAttempts(1) +
       `
     const revoke=URL.revokeObjectURL.bind(URL);
@@ -301,14 +311,13 @@ async function checkFilm() {
   await evaluate('window.playingUrl=document.querySelector("#intro video").src;true');
   await click("intro-skip");
   await check('!dialog.open && !film.hasAttribute("src") && window.released===window.playingUrl');
-  await visit("", phone + reduceMotion);
+  await replay(phone + reduceMotion);
   await check(
     'dialog.open && film.paused && !film.hasAttribute("src") && !performance.getEntriesByType("resource").some(e=>e.name.endsWith(".mp4"))',
   );
   await click("intro-play");
   await check('film.currentTime>0 && !film.muted && film.currentSrc.startsWith("blob:")');
-  await visit(
-    "",
+  await replay(
     phone +
       `
     const request=window.fetch.bind(window);
@@ -320,8 +329,7 @@ async function checkFilm() {
   );
   await click("intro-play");
   await check(`film.currentTime>0 && !!${seen} && film.currentSrc.startsWith("blob:")`);
-  await visit(
-    "",
+  await replay(
     phone +
       `
     const request=window.fetch.bind(window);
@@ -331,8 +339,7 @@ async function checkFilm() {
   await check('dialog.open && document.getElementById("intro-play").textContent==="Retry"');
   await click("intro-close");
   await check(`!dialog.open && !${seen} && ${ring}`);
-  await visit(
-    "",
+  await replay(
     phone +
       `
     const request=window.fetch.bind(window);

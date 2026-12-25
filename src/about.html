@@ -3,6 +3,7 @@
   <h1>Getting started</h1>
   <p>mybot.wtf is an open-source demo app. The <a href="https://github.com/waynesutton/mybot" target="_blank" rel="noopener">source code is on GitHub</a>.</p>
   <p>Pick a face, make it laugh and talk to it. Call a friend. It all starts in your browser.</p>
+  <p>On your first visit, the homepage opens on the bot cards with Iris in front. Swipe, scroll, drag or press the arrow keys to browse. Tap the front card or press <strong>Enter</strong> to choose it. Press <strong>Esc</strong> or tap the <strong>X</strong> to close the cards. To see them again, choose <strong>Pick → Cards</strong>. Shared looks and calls open directly.</p>
   <figure class="doc-film" id="launch-film">
     <video controls playsinline preload="none" width="720" height="720" aria-label="Too close! A 34-second tour of mybot.wtf with captions">
       <source media="(min-aspect-ratio: 6/5)" src="/demo/too-close-wide.mp4" type="video/mp4">
@@ -10,9 +11,7 @@
     </video>
     <figcaption>Too close! <span>34 seconds</span></figcaption>
   </figure>
-  <p>On your first visit, the homepage video starts with sound and captions when your browser allows it. If it starts muted, tap <strong>Sound on</strong> to hear the voices. If it waits for a tap, press <strong>Play</strong>. Wide screens get the widescreen cut. Portrait phones get the square cut so the faces stay large. Press <strong>Esc</strong>, tap the <strong>X</strong> or choose <strong>Skip</strong> to move on. With reduced motion on, the video waits for you to press <strong>Play</strong>.</p>
-  <p>After the video, the cards start on Iris. The ring includes Imani, Andre, Robin and the robots Aumi and 2x. Swipe, scroll, drag or press the arrow keys to spin it. Tap the bot in front or press <strong>Enter</strong> to edit it. <strong>Pick</strong> turns the ring to the bot you choose. Press <strong>Esc</strong> or tap the <strong>X</strong> to skip the ring. To see the cards again, choose <strong>Pick → Cards</strong>.</p>
-  <p>The intro and the ring appear once per browser. Shared looks and calls open directly. If the video can’t load, tap <strong>Retry</strong>. You can <a href="/?intro=1">replay the intro on the homepage</a> anytime or open the <a href="/demo/too-close-wide.mp4">widescreen video</a> or the <a href="/demo/too-close.mp4">square video</a>.</p>
+  <p>Watch the tour here or <a href="/?intro=1">replay it on the homepage</a>. On replay, tap <strong>Sound on</strong> if it starts muted or <strong>Play</strong> if it waits. Choose <strong>Skip</strong> to go straight to the cards. You can also open the <a href="/demo/too-close-wide.mp4">widescreen video</a> or the <a href="/demo/too-close.mp4">square video</a>.</p>
   <!-- end launch film -->
   <details>
     <summary>Video transcript</summary>
@@ -149,12 +148,14 @@
   <h1>API for apps and agents</h1>
   <p>Open an editable avatar or display a silent embed with a URL. For a nod, a conversation or a call, open the editor and let the person start it. For in-app chat, see <a href="/docs/api.html#conversation">WebView v1</a>.</p>
   <p><a href="/docs/api.md">Give this Markdown guide to an agent</a> · <a href="/about.md">Full guide</a></p>
+  <p><strong>People speech.</strong> In Talk, Type and Record, People skip the silent B in “debt,” “doubt” and “subtle” and the silent P in “receipt” when moving their lips. Captions keep the original spelling and timing. Stop still interrupts speech. This happens automatically with no new permission, setting or action ID. Agents, embeds and native clients cannot control individual sounds.</p>
   <p><strong>Conversational search.</strong> In Talk, speak with microphone permission or use Type without a microphone. A greeting and name can come before a question. The editor pairs Curious (<code>curious</code>) with the Searching motion (<code>searching</code>) while it waits for a lookup. Stop cancels the pending reply and ends the motion. Agents, embeds and native clients have no direct search control. Open the web editor to use Talk.</p>
-  <h3 id="reactions">Automatic reactions</h3>
-  <p>With Auto on, try “Whassup!” or “True, true” in Talk or Type. Talk needs microphone permission. Type works without it. A one-to-one call can also use a sudden rise in the other voice to cue a glance. Call word cues use your microphone and require on-device speech recognition. The reaction message carries only a cue and sequence number. Camera tracking, Still and manual moves take priority. Turn off Auto in Act or call settings to stop automatic reactions. Stop interrupts a reply. End call clears call reactions.</p>
-  <p><code>notice</code>, <code>greet</code>, <code>laugh</code>, <code>agree</code> and <code>amused</code> are internal timing cues. They add no public mood or Act IDs. Agents, passive embeds and native Mac or mobile clients have no direct playback or reaction controls.</p>
+  <h3 id="conversation-reactions">Automatic reactions in conversation</h3>
+  <p>With Auto on, try “Ha ha” or “True, true” in Talk or Type. Talk needs microphone permission. Type works without it. A one-to-one call can also use a sudden rise in the other voice to cue a glance. Call word cues use your microphone and require on-device speech recognition. The reaction message carries only a cue and sequence number. Camera tracking, Still and manual moves take priority. Turn off Auto in Act or call settings to stop automatic reactions. Stop interrupts a reply. End call clears call reactions.</p>
+  <p><code>notice</code>, <code>greet</code>, <code>laugh</code>, <code>agree</code> and <code>amused</code> are internal timing cues. They add no public mood or Act IDs. Agents, passive embeds and native Mac or mobile clients have no direct reaction controls.</p>
   <h3 id="talk-look">Appearance and framing in Talk and Type</h3>
   <p>Open the editor. The person starts Talk and grants microphone access for speech, or uses Type without a microphone. Both use the same browser controls. The editor reads current settings without a camera. It handles matched requests locally. Speech transcription and spoken replies can still use hosted services.</p>
+  <p><strong>Typing on a phone.</strong> Tap Type during Talk. The web editor fits the avatar into the space above the keyboard and restores the usual framing when you dismiss it. Ask “What color shirt do you have on?” by voice or text. People reads the current <code>shirt</code> color, including custom colors. End chat closes the input. This adds no permission or public action ID.</p>
   <p><strong>For agents.</strong> Offer the phrases below to the person. They are examples of human input. There is no public command endpoint, embed message or native GPUI or mobile action for these requests. Do not send them to chat as tool calls. Preserve the full look link, including <code>#p=</code>.</p>
   <ul>
     <li><strong>Read a look.</strong> Ask “What are you wearing?” or “What color are your eyes?” People (<code>person</code>) uses the current portrait, including custom colors. Try “Describe your mouth,” “What is your lip finish?” and “What is your upper lip set to?” These answers describe settings, independent of a temporary expression.</li>
@@ -163,6 +164,7 @@
     <li><strong>Stop and undo.</strong> Stop interrupts the reply. Changes apply immediately and remain until changed. “Undo that” reverses the last matching look or framing change, up to 20 steps in the current conversation. A later manual change can block undo. End chat clears this history. Ordinary framing stays on this device. Duo keeps its own sharing rules.</li>
   </ul>
   <h3 id="links">Open a look</h3>
+  <p>The homepage opens the bot cards on a first visit without loading the tour. Shared looks skip the cards. Apps and agents can share <code>/?intro=1</code> to open the tour once in a browser. Press <strong>Esc</strong> or choose <strong>Skip</strong> to stop playback. The tour needs no camera or microphone permission and has no action ID, embed control or native client command.</p>
   <p><a href="/?style=people&amp;mood=warm&amp;bg=cyc">Edit a warm portrait in Studio Cove</a> or <a href="/embed.html?style=people&amp;mood=warm&amp;bg=cyc">display the same look</a>. Use the second URL as an iframe source. It runs WebGL2 without chat, recording or device access.</p>
   <p><code>https://mybot.wtf/?style=people&amp;mood=warm&amp;bg=cyc</code></p>
   <p><code>https://mybot.wtf/embed.html?style=people&amp;mood=warm&amp;bg=cyc</code></p>

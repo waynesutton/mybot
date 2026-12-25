@@ -508,7 +508,20 @@ function frameStage(scene: BroskiScene) {
   const body = document.body;
   const stage = byId("stage"), moodTray = byId("tray"), topbar = byId("topbar");
   const actions = byId("acttray"), dock = byId("dock"), panel = byId("panel");
+  const viewport = window.visualViewport, live = byId("livebar");
   let ownsFrame = false;
+  // A keyboard pan moves the visible part of the canvas without resizing it.
+  function frameTyping() {
+    if (!viewport || !body.matches(".say-on.kb-open") || !live.offsetHeight) return false;
+    const canvas = stage.getBoundingClientRect(), controls = live.getBoundingClientRect();
+    const beside = sideExpressions.matches && body.classList.contains("talk-compact");
+    if (beside) scene.setSideInset(canvas.right - controls.left, true);
+    const top = Math.max(viewport.offsetTop + topbar.offsetTop, topbar.getBoundingClientRect().bottom + 16);
+    const bottom = (beside ? viewport.offsetTop + viewport.height : controls.top) - 8;
+    scene.setHeadRegion(Math.max(viewport.offsetTop, Math.min(top, bottom - 60)) - canvas.top, bottom - canvas.top);
+    ownsFrame = true;
+    return true;
+  }
   function frame() {
     const sideTray = body.dataset.pop === "tray" && (!mobile.matches || sideExpressions.matches);
     const baymax = scene.styleId === "baymax";
@@ -518,6 +531,7 @@ function frameStage(scene: BroskiScene) {
     const onLeft = body.matches(".panel-open.editor-left:not(.clean)");
     scene.setSideInset(onLeft ? -inset : inset, matchMedia("(prefers-reduced-motion: reduce)").matches);
     if (body.matches(".typing,.emote-on")) { ownsFrame = false; return; }
+    if (frameTyping()) return;
     const sheetOpen = sheet() && body.classList.contains("panel-open");
     const tray = ["looktray","tray","acttray","demobar","livebar"].map(byId).find(el=>!(sideTray && el === moodTray || sideAct && el === actions) && !el.hidden && el.offsetHeight);
     // Measure the open space in canvas coordinates, independent of page scroll
@@ -532,6 +546,8 @@ function frameStage(scene: BroskiScene) {
     } else if (ownsFrame) { scene.setHeadRegion(null); ownsFrame = false; }
   }
   addEventListener("resize",frame);
+  viewport?.addEventListener("resize",frameTyping);
+  viewport?.addEventListener("scroll",frameTyping);
   matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change",frame);
   const resize = new ResizeObserver(frame);
   for (const id of ["stage","topbar","dock","looktray","tray","acttray","demobar","livebar","panel"]) resize.observe(byId(id));

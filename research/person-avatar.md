@@ -293,7 +293,38 @@ Top 3 from the bookmarks: (1) @alanomrv's Rive assistant (states and mouth model
 
 | Resource | One-line summary | License | Verdict |
 | --- | --- | --- | --- |
+| [Justin Maynard’s Akilah Riot study](https://x.com/jadm823/status/2136134478204383471) | Two portraits share one vocal and head turn so an artist can compare lip closure, blinks and tilt at the same timestamps. | Reference only. No assets imported. | Use the comparison method for Talk. Keep [GNM](https://google.github.io/GNM/prediction/), [ComfyUI pose tools](https://github.com/systms-ai/ComfyUI-SYSTMS-Pose) and [MetaHuman](https://dev.epicgames.com/documentation/metahuman/audio-driven-animation) out of live replies. |
 | [vibegameengine/mesh-2-hair](https://github.com/vibegameengine/mesh-2-hair) | Browser studio (three.js WebGPU/TSL, React) that turns one chroma-key-green GLB portrait with baked hair into thousands of realistic strand curves, with sculpt brushes, 60 Hz guide physics and Alembic/GLB export for UE5 MetaHuman and Blender. | MIT (c) 2026 VibeGameEngine | Skip as a dependency; borrow a few hair ideas (see review below). |
+
+### Akilah Riot and speech timing
+
+2026-12-25 07:19 UTC. Research only, using the People renderer at `aca6402`.
+
+The useful part of Maynard’s study is the matched comparison. Keep the audio, face and camera fixed. Change one cue and inspect the same instant in both takes. Use speech sounds to judge the lips and phrase timing to judge the eyes and head. Aumi can mark the same pause with its lights.
+
+I tested “debt” in [the speech sampler](../src/speech-shapes.ts) and the browser renderer. The synthetic cues in milliseconds were D 40–120, E 120–360, B 360–360 and T 360–480. I held the level at 0.72 with 20 ms samples and zeroed frequency bands. At 330 ms the zero-length B closed the lips. Omitting only B left them open. With no provider timings, the 600 ms text fallback also closed the lips at 360 ms. The test used simulated audio data. It tells us nothing about how often a live voice returns those timings.
+
+#### Silent letters in real Talk replies
+
+2026-12-25 07:28 UTC. I typed three prompts into Talk on mybot.wtf in People and listened to the replies. Chat and ElevenLabs v4 Turbo returned the expected words and normalized character times. Laura and George both said “The debt is gone. That was subtle. I doubt it. Maybe I can buy a pie.” George continued with “The receipt is here.” Laura’s other reply was “The receipt is here. I repeat it twice. Peter paid a penny.”
+
+| Letter in the recording | Laura | George | What the lips should do |
+| --- | ---: | ---: | --- |
+| B in debt | 40 ms | 40 ms | No B closure |
+| B in subtle | 27 ms | 40 ms | No B closure |
+| B in doubt | 27 ms | 27 ms | No B closure |
+| P in receipt | 57 ms | 57 ms | No P closure |
+| B in maybe | 48 ms | 48 ms | Close |
+| B in buy | 27 ms | 27 ms | Close |
+| P in pie | 67 ms | 133 ms | Close |
+
+These durations describe letters in the timing data. Neither voice pronounced the silent letters. A live frame showed fully pressed lips during Laura’s “debt” at 219 ms and George’s “receipt” at 6,425 ms. Live frames were sparse, so I replayed the same audio and cues in the deployed renderer with a controlled clock and fixed camera. All eight silent B and P cues and all ten audible controls triggered a full lip press and zero jaw opening. The extra four controls were Laura’s “repeat,” “Peter,” “paid” and “penny.”
+
+Omitting only the tested cue during each replay released the lips and opened the jaw in all 18 cases. Restoring it reproduced every closure. This isolates the trigger. The comparison frames do not establish the ideal mouth shape. The baseline and the local speech update both reproduced the closures when sampling at 24, 30 and 60 fps. These are selected English examples, not an error rate for ordinary conversations.
+
+The [speech sampler](../src/speech-shapes.ts) treated each B and P as a sound and used audio to place the closure. No silent cue had zero duration. A cutoff that removed the 27 ms B in “doubt” would also remove the B in “buy.”
+
+2026-12-25 08:04 UTC. The [fix on mybot.wtf](../prds/silent-letters.md) checks the whole word. Replaying these three replies on the live site removed all eight false closures and kept all ten spoken ones. Captions, the original timings and the [hosted API](https://mybot.wtf/docs/api.md) stayed the same.
 
 ### mesh-2-hair review (Dec 14, 2026, PT; research only)
 

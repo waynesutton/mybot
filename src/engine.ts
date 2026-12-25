@@ -1188,9 +1188,6 @@ export class BroskiScene {
   react(id: Reaction | null): void {
     this.reaction = id ? { id, start: this.time, at: performance.now() } : null;
   }
-  // Only a dedicated playback scene supplies an absolute pose. Never write
-  // these weights to the saved portrait, camera tracker or gesture queue.
-  portraitShot: { time: number; yaw: number; pitch: number; roll: number; lift: number; lean: number; face: FaceWeights } | null = null;
   /** 1.25.10 test hook: software GL runs the engine at a fraction of real time, so tests freeze the clock and step it by hand with debugAdvance(). */
   debugFreeze = false;
   debugAdvance(seconds: number): void { for (let i = 0, n = Math.max(1, Math.ceil(seconds / 0.05)); i < n; i++) this.stepEngine(0.05); }
@@ -2641,18 +2638,11 @@ export class BroskiScene {
     else { if (D.ema > 45) { if (!D.overSince) D.overSince = now; } else D.overSince = 0; }
     const restScale = D.overSince && now - D.overSince > 1000 ? 0.72 : 1;
     if (!moving) D.scale = restScale;
-    const scale = this.orbOn || this.portraitShot ? 1 : this.debugScale ?? D.scale;
+    const scale = this.orbOn ? 1 : this.debugScale ?? D.scale;
     const rw = Math.max(2, Math.round(W * scale)), rh = Math.max(2, Math.round(H * scale));
     const useFbo = this.ensureFbo(rw, rh);
     this.ri = { cssW: cw, cssH: ch, dpr: dprRaw, dprUsed: dpr, W, H, rw: useFbo ? rw : W, rh: useFbo ? rh : H, scale: useFbo ? scale : 1, samples: useFbo && this.fbo ? this.fbo.samples : 0, budget, frameMs: D.ema };
-    const shot = this.portraitShot;
-    if (shot) {
-      this.time = shot.time;
-      const p = this.pose;
-      p.yaw = shot.yaw; p.pitch = shot.pitch; p.roll = shot.roll;
-      p.lean = shot.lean; p.lift = shot.lift;
-      this.camT.c = [...this.camT.t];
-    } else if (!this.debugFreeze) this.stepEngine(dt);
+    if (!this.debugFreeze) this.stepEngine(dt);
     if (this.debugPose) {
       const P = this.pose, D = this.debugPose;
       P.yaw = D.yaw; P.pitch = D.pitch; P.roll = D.roll; P.lift = D.lift ?? 0; P.lean = D.lean ?? 0;
@@ -2792,8 +2782,7 @@ export class BroskiScene {
     const unit = Math.abs(a1[1] - a0[1]) * K;
     this.anchor = { x: a0[0], y: a0[1], unit };
 
-    if (shot) this.fw = shot.face;
-    else this.computeWeights();
+    this.computeWeights();
     if (useFbo) gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo!.fb);
     gl.viewport(0, 0, useFbo ? rw : W, useFbo ? rh : H);
     if (this.bgOn || this.debugMask) gl.clearColor(0, 0, 0, 0); else gl.clearColor(L.c.bg[0], L.c.bg[1], L.c.bg[2], 1); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -2862,7 +2851,7 @@ export class BroskiScene {
       (this.guestVisi ?? this.visi)?.(useFbo ? rw : W, useFbo ? rh : H, this.voiceLevel, this.fx, p, F);
     } else if (this.isPortrait) {
       this.preparePeople();
-      if (this.realR && this.realDirty) { this.realR.setParams(this.portrait, this.styleId === "alloy", !!shot); this.realDirty = false; }
+      if (this.realR && this.realDirty) { this.realR.setParams(this.portrait, this.styleId === "alloy"); this.realDirty = false; }
       const useReal = this.realActive();
       const fallback = this.realFailed || !!this.realR?.state.error;
       this.canvas.toggleAttribute("data-loading-person", !useReal && !fallback);

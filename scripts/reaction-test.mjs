@@ -1,4 +1,4 @@
-// Checks which phrases and sounds cue a reaction, and that it lets go.
+// Check how live conversations respond to short phrases and voice activity.
 import assert from "node:assert/strict";
 import { build } from "esbuild";
 const bundle = await build({
@@ -10,7 +10,7 @@ const bundle = await build({
 });
 const { CallReactions, reactionAt, wordReaction, isReaction } =
   await import("data:text/javascript;base64," + Buffer.from(bundle.outputFiles[0].contents).toString("base64"));
-for (const [text, id] of [["Whaaasssuuup!", "greet"], ["True. True.", "agree"], ["Haha!", "laugh"], ["Yo, who’s that?", "amused"], ["What's up with you?", null], ["She said whassup at the game", null]]) {
+for (const [text, id] of [["Woohoo!", "greet"], ["True. True.", "agree"], ["Haha!", "laugh"], ["Yo, who’s that?", "amused"], ["What's up with you?", null], ["She said hello at the game", null]]) {
   assert.equal(wordReaction(text), id);
 }
 assert.equal(isReaction("tongueOut"), false);
@@ -40,8 +40,8 @@ voice(4000, 0, burst);
 voice(5000, 0, burst);
 assert.deepEqual(log, ["notice"]);
 call.reset();
-call.words("Whassup!", 6100);
+call.words("We did it!", 6100);
 call.words("true true", 6200);
 call.words("nod", 6300);
 assert.deepEqual(log, ["notice", "greet", ["nod", true]]);
-console.log("Word cues, loud onset, camera priority, reset and explicit commands passed");
+console.log("Word cues, suppression and explicit command priority passed");

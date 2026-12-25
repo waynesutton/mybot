@@ -150,6 +150,7 @@ function personAnswer(p: PersonParams, name: string): string | undefined {
   if (field.k.startsWith("beard") && !p.beard) return "I don't have a beard.";
   if (field.k === "eyeColor") return "My eyes are " + v(field.k) + ".";
   if (field.k === "lipColor") return "My lips are " + v(field.k) + ".";
+  if (field.k === "shirt") return "My shirt is " + v(field.k) + ".";
   return "My " + name + " " + (/[^s]s$/.test(name) ? "are " : "is ") + v(field.k) + ".";
 }
 
@@ -190,6 +191,14 @@ function change(p: PersonParams, name: string, arg: string): Partial<PersonParam
 }
 
 function question(s: string): string | undefined {
+  // Spoken questions often put the garment before the verb, with no "your".
+  s = s
+    .replace(/^(?:which color|what colors|what(?:s| is) the color of) /, "what color ")
+    .replace(
+      /^what color (?:(?:is|are) )?(?:the )?(.+?) (?:that )?(?:(?:do )?you have on|have you got on|are you wearing|youre wearing|you are wearing)$/,
+      "what color is your $1",
+    )
+    .replace(/^what color is your (?:t shirt|top)$/, "what color is your shirt");
   const about = s.match(
     /^(?:what (?:do|does) your (.+) look like|(?:do you have|are you wearing) (?:a |any )?(.+)|what (?:kind|type|style) of (.+) (?:do you have|are you wearing))$/,
   );
@@ -205,7 +214,7 @@ function question(s: string): string | undefined {
     return part;
   }
   if (/^(?:describe yourself|what do you look like|describe your (?:look|appearance)|what color are you)$/.test(s)) return "look";
-  if (/^(?:what are you wearing|describe your outfit)$/.test(s)) return "outfit";
+  if (/^(?:what are you wearing|what do you have on|describe your outfit)$/.test(s)) return "outfit";
   if (s === "how old are you") return "age";
   if (/^what (?:mood|style) are you (?:in|using)$/.test(s)) return s.split(" ")[1];
   if (/^what voice are you using$/.test(s)) return "voice";
@@ -376,9 +385,6 @@ export function talkLook(scene: BroskiScene, editor: LookEditor, voice: () => st
       .replace(/\bso (?:i|we) can see (?:your |the )?/, "on ")
       .replace(/^zoom in close to /, "zoom in on ")
       .replace(/^zoom super close up /, "zoom super close ")
-      .replace(/^which color /, "what color ")
-      .replace(/^what colors /, "what color ")
-      .replace(/^what color (?:is|are) (?:the )?(.+?) (?:you have on|youre wearing)$/, "what color is your $1")
       .replace(/^zoom (?:way|really far) in/, "zoom in super close")
       .replace(/^zoom in on (.+) all the way$/, "zoom in super close on $1")
       .replace(/^(?:show me|give me) (?:a )?super close up of/, "zoom super close on")

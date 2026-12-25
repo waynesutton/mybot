@@ -52,6 +52,10 @@ const ask = talk.respond;
 for (const q of [
   "How are you today?",
   "What color are my eyes?",
+  "What color shirt do I have on?",
+  "What color shirt is she wearing?",
+  "What color shirt should I wear?",
+  "What color shirt do you have on sale?",
   "What is the weather today?",
   "Look left",
   "Don't zoom in",
@@ -61,10 +65,26 @@ for (const q of [
 ])
   assert.equal(ask(q), undefined, q);
 const start = encodePerson(person);
+const shirtQuestion = "What color shirt do you have on?";
+assert.match(ask("Set your shirt to red"), /red/);
+for (const q of [
+  shirtQuestion,
+  "What color shirt are you wearing?",
+  "Which color shirt have you got on?",
+  "What's the color of the shirt that you are wearing?",
+  "What color is the shirt you have on?",
+  "What colour is the T-shirt you're wearing?",
+  "Hey Iris, can you tell me what color top you have on?",
+  "What color is your shirt?",
+]) assert.equal(ask(q), "My shirt is red.", q);
+assert.match(ask("What do you have on?"), /red crew neck/);
+assert.equal(ask("undo"), "Undone.");
+assert.equal(encodePerson(person), start);
 for (const [q, reply] of [
   ["Hey Iris, could you make your hair blonde?", /blonde/],
   ["Make your eyes blue", /blue/],
   ["Change your shirt to navy", /navy/],
+  [shirtQuestion, /navy/],
   ["Make your lips red", /red/],
   ["Set your upper lip to 70", /70/],
   ["Set your lower lip to 80", /80/],
@@ -75,12 +95,17 @@ for (const [q, reply] of [
   ["What is your lower lip set to?", /80/],
   ["Set your tongue length to 67", /67/],
   ["Make your shirt #123456", /#123456/],
+  [shirtQuestion, /#123456/],
 ])
   assert.match(ask(q), reply, q);
 assert.equal(shirtHex(decodePerson(encodePerson(person))), "#123456");
 assert.equal(eyeHex(person), "#3f74c4");
 for (let i = 0; i < 8; i++) assert.equal(ask("undo"), "Undone.");
 assert.equal(encodePerson(person), start);
+scene.styleId = "visor";
+scene.styleDef = { name: "Visor" };
+assert.match(ask(shirtQuestion), /don't have that People setting in Visor/);
+scene.styleId = "person";
 ask("Make your hair blonde");
 assert.match(ask("What color was your hair before?"), /ginger/i);
 person.eyeColor = 3;

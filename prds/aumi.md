@@ -24,6 +24,8 @@ Aumi is the third of 14 cards. Iris opens the ring, and at least two bots separa
 
 All 194 Aumi checks passed at 390 and 1280 pixels. They cover 23 moods, 18 shared gestures, three breathing levels, speech lights, Copy face, Pick, Cards and a saved link. Speech and camera inputs were simulated. All 355 homepage checks passed across five browser sizes. This first test preceded the Auto and Mouth release.
 
+The separate [moods update](copy-face-and-moods.md) adds ten expressions. With that draft in place Aumi passed all 234 checks across 33 moods at the same two sizes.
+
 ## Release scope
 
 2026-12-24 23:19 UTC
