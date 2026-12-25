@@ -176,6 +176,11 @@ function one(s: string, bgRe: RegExp | null, bgs: BgName[], style?: StyleId): Cm
   if (gre("tilt|tilt your head|tip your head|lean your head", 3).test(s)) return [{ k: "gesture", g: "tilt", label: "Tilt" }];
   if (gre("squint|squinting|narrow your eyes|narrow them", 3).test(s)) return [{ k: "gesture", g: "squint", label: "Squint" }];
   if (new RegExp("^(?:(?:do|give me|show me|make|put on|flash)\\s+)?(?:(?:a|an|the|your|that|one|some|big|little|nice|happy|wide|huge|great|cute)\\s+)*(?:smile|smiling|grin|grinning|beam|giggle|laugh)(?:\\s+\\S+){0,4}$").test(s) || /^(?:smile|grin)(?: big| wide| more| again| a little)?$/.test(s)) return [{ k: "gesture", g: "smile", label: "Smile", feeling: "delighted" }];
+  // People can pout briefly without replacing a selected mood.
+  if (style === "person") {
+    const action = namedMove(s.replace(/^please /, ""), style);
+    if (action?.id === "pout" || action?.id === "biteLip") return [{ k: "gesture", g: action.id, label: action.label }];
+  }
   if (/^(?:frown|pout|sulk|sigh|scowl)(?:\s+\S+){0,2}$|^(?:a |the |your )?(?:frown|pout|sad face)$/.test(s)) return [{ k: "feeling", f: /scowl/.test(s) ? "angry" : "deflated", label: "Frown" }];
   if (/^(?:think|ponder|hmm+|let me think|think about it|think hard|think for a (?:second|sec|moment))(?:\s+\S+){0,2}$|^(?:a |the |your )?(?:thinking face|thinking pose)$/.test(s)) return [{ k: "feeling", f: "thinking", label: "Think", gesture: "think" }];
   if (/^(?:gasp|be surprised|look surprised|act surprised|get surprised|surprised|surprise|be shocked|look shocked)$|^(?:do|give me|show me|make|put on)(?: a| an| the)? (?:surprised|surprise|shocked)(?: face| look| expression)?$|^(?:a |the )?(?:surprised|shocked) (?:face|look|expression)$/.test(s)) return [{ k: "feeling", f: "startled", label: "Surprised", gesture: "surprised" }];

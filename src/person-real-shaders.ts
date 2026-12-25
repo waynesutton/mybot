@@ -1,3 +1,4 @@
+import { CHEEK_AIR } from "./person-cheek-shader";
 import { SHIRT_CUT, SHIRT_DETAIL } from "./person-shirt";
 import { ALLOY_FACE } from "./alloy-shaders";
 import { PARTS_GLSL } from "./parts";
@@ -98,7 +99,7 @@ uniform vec3 uMouthMove;
 uniform float uApart;
 uniform vec3 uSmileFit;   // width and curve, -1..1; Broad
 uniform vec4 uTeeth; uniform vec4 uBite;   // as in person-teeth-shader.ts
-uniform vec2 uPuff;   // air in the left and right cheek
+${CHEEK_AIR}uniform vec4 uMidface; // lateral travel, tip lift, flare, upper lip lift for a bite
 uniform vec4 uBreath;   // chest expand, shoulder heave, nostril flare, cheek draw
 out vec2 vLipUV; out vec3 vNeutral; out vec3 vAction; out vec3 vGrain; out vec3 vRest; out vec3 vP; out vec3 vN; out vec4 vZ0; out vec4 vZ1; out vec4 vZ2;
 uniform highp sampler2DArray uNormals;
@@ -181,17 +182,30 @@ vec3 p=aP+aJ*uExpr.x+aBL*uExpr.y+aBR*uExpr.z+aS*uExpr.w*s1.x+aU*uBrowUp+aQ*uExpr
  }
  // Air rounds each cheek between the corner of the mouth and the jaw. A
  // little of it gets behind the lips.
- float air=mix(uPuff.y,uPuff.x,sd)*(1.-uAlloy);
- vec2 airAt=(vec2(abs(aP.x),aP.y)-vec2(.042,uMouth.x+.006))/vec2(.025,.027);
- float bulge=air*exp(-dot(airAt,airAt))*smoothstep(.015,.055,aP.z);
+ float air=cheekSide(aP)*(1.-uAlloy);
+ vec2 airAt=cheekAt(aP);
+ // The corners of the mouth stay anchored, which folds the skin beside them.
+ float bulge=air*cheekSpan(airAt)*smoothstep(.019,.037,abs(aP.x));
  if(air>0.){
-   p.x+=sign(aP.x)*.0122*bulge; p.z+=.0115*bulge;
+   p+=cheekOut(aP)*CHEEK.z*bulge;
    p.z+=.0026*air*muscle*smoothstep(.004,.012,lipDist.y);
  }
  // For F and V the lower lip turns inward towards the upper incisors.
  float bite=uSpeech.z*lower*lipBand;
  p.y+=.00145*bite;
  p.z-=.0022*bite;
+ // Roll one side of the lower pad under the incisors. Lift its outside
+ // edge more than its inner seam so the red lip thins at the contact.
+ float contact=1.-smoothstep(.004,.024,abs(aP.x+.003));
+ float tucked=uMidface.w*muscle*contact*padRoll;
+ p.z-=.006*tucked*lower;
+ p.y+=tucked*mix(.0059,.00085+.0056*smoothstep(.0006,.0068,lipDist.y),lower);
+ p.x+=.0018*tucked*lower;
+ // Give a sad pout a full lower pad and move both corners down together.
+ float sulk=uMouthMove.z*uExpr3.x*muscle*padRoll;
+ p.x*=1.-.125*sulk;
+ p.y-=sulk*(.001*cornerW+.00165*centre+.003*lower*centre*smoothstep(.001,.009,lipDist.y));
+ p.z+=.002*sulk*lower*centre;
  // Couple cheek pads and upper lip to the expression, independently on each side.
  float smile=uExpr.w*s1.x, squeeze=uExpr2.x*s2.z;
  // The scan already lifts each corner almost a centimetre. Ease that
@@ -268,6 +282,18 @@ vec3 p=aP+aJ*uExpr.x+aBL*uExpr.y+aBR*uExpr.z+aS*uExpr.w*s1.x+aU*uBrowUp+aQ*uExpr
  p.y+=(uAlloy > .5 ? 0.0009 : 0.0022)*cheekSmile*lowerLid*aZ0.y*(1.-min(1.,blinkSide));
  vec2 wing=(vec2(abs(aP.x),aP.y)-vec2(0.012,-0.012))/vec2(0.012,0.016);
  p.y+=0.0035*sneer*forward*exp(-dot(wing,wing));
+ if(uAlloy<.5){
+   // Keep the bridge still. A rounded vowel draws the tip down slightly,
+   // while a smile spreads the nostrils and a sneer lifts one upper lip.
+   float ax=abs(aP.x);
+   float tip=smoothstep(.092,.104,aP.z)*(1.-smoothstep(.006,.015,ax))
+      *smoothstep(-.023,-.013,aP.y)*(1.-smoothstep(-.004,.012,aP.y));
+   float ala=exp(-dot(wing,wing))*smoothstep(.078,.093,aP.z)*smoothstep(.005,.013,ax);
+   float dip=.00078*uRound.y+.00048*uRound.x+.00052*uExpr.x;
+   p.x+=.0024*tip*uMidface.x+sign(aP.x)*ala*(.00135*max(smile,uMidface.z)+.00052*sneer);
+   p.y+=tip*(.0028*uMidface.y-dip)+ala*(.00064*smile+.00048*uAng.z);
+   p.y+=.0023*sneer*muscle*(1.-lower)*smoothstep(.002,.011,ax)*(1.-smoothstep(.016,.026,ax));
+ }
  // Nasal alar flare ahead of inspiratory peak, plus subtle cheek draw on deeper inhales.
  if(uAlloy<.5 && uBreath.z>.001){
    float ax=abs(aP.x);
@@ -278,9 +304,10 @@ vec3 p=aP+aJ*uExpr.x+aBL*uExpr.y+aBR*uExpr.z+aS*uExpr.w*s1.x+aU*uBrowUp+aQ*uExpr
    p.y+=.0009*uBreath.z*alar;
    p.z+=.0010*uBreath.z*alar;
  }
- if(uAlloy<.5 && uBreath.w>.001){
+ if(uAlloy<.5 && uBreath.w>.001 && air<1.){
    vec2 hollow=(vec2(abs(aP.x),aP.y)-vec2(.044,-.032))/vec2(.024,.024);
    float hw=exp(-dot(hollow,hollow))*smoothstep(.02,.07,aP.z);
+   hw*=1.-air;
    p.x-=sign(aP.x)*.0009*uBreath.w*hw;
    p.z-=.0008*uBreath.w*hw;
  }
@@ -334,7 +361,12 @@ vZ0=aZ0;vZ1=aZ1;vZ2=aZ2;
      +tilt(9,uExpr3.x*s1.z)+tilt(10,uExpr3.y);
    vec2 grad=2.*pad*cheekDelta*vec2(sign(aP.x)/cheekRad.x,1./cheekRad.y)*(uAlloy > .5 ? 1.0 : 0.40);
    vN=normalize(aN+(1.-rigid)*(dn*0.86+vec3(grad*(aN.y*lift+aN.z*swell),0.)));
-   if(air>0.) vN=normalize(vN+vec3(bulge*.85*vec2(sign(aP.x)*airAt.x,airAt.y),0.));
+   if(air>0.){
+     vec3 out_=cheekOut(aP), around=vec3(out_.z,0.,-out_.x)*sign(aP.x);
+     float ry=airAt.y>0.?.027:.023;
+     // Slope of the swelling around the head and up the face.
+     vN=normalize(vN+2.*CHEEK.z*bulge*(around*airAt.x/(.3136*max(length(aP.xz-vec2(0.,CHEEK.y)),.03))+vec3(0.,airAt.y/(ry*ry),0.)));
+   }
    if(gather>0.){
      vec2 dome=vec2(lipDist.x/.013,lipDist.y/.012);
      dome*=exp(-.5*dot(dome,dome));
@@ -488,6 +520,7 @@ uniform float uWrinkles;
 uniform vec4 uExpr;
 uniform float uMoist; uniform float uApart; uniform vec4 uTongueAt; uniform float uLipEdge;   // tip x, tip y, half width, amount; lower lip rim, all in millimeters
 ${RIM_GLSL}
+uniform vec4 uMidface;
 ${MOUTH_GLSL}
 ${LIP_GLSL}
 // Baby hairs, brushed into small swoops that overlap along the hairline.
@@ -1164,7 +1197,7 @@ layout(location=0) in vec3 aP; layout(location=1) in vec3 aT; layout(location=2)
 layout(location=4) in vec3 aB; layout(location=5) in vec3 aQ; layout(location=6) in vec3 aW; layout(location=7) in vec3 aBend; uniform mat4 uVP; uniform mat4 uM;
 uniform mat4 uMb; uniform mat4 uHeadToBody; uniform float uLong;
 uniform vec3 uSway, uTrail, uSwing, uShift, uUp; uniform float uSwayAmt;
-out vec3 vP; out vec3 vT; out vec2 vUV; flat out vec2 vM; out vec3 vLock; out vec4 vAcross; out vec3 vRest; out vec3 vBend; out float vRoot;
+${CHEEK_AIR}out vec3 vP; out vec3 vT; out vec2 vUV; flat out vec2 vM; out vec3 vLock; out vec4 vAcross; out vec3 vRest; out vec3 vBend; out float vRoot;
 void main(){vec3 p=aP;
   vLock=vec3(max(0.,aW.x),aW.y/clamp(.21*aW.z,1.,52.),abs(aUV.x));
   // Both edges of a scalp ribbon sit either side of its guide, so their
@@ -1205,6 +1238,9 @@ void main(){vec3 p=aP;
   lag.y+=min(.004,dot(lag.xz,lag.xz)*8.)*t;
   lag*=min(1.,.026/max(length(lag),1e-6));
   p+=weight*lag;
+  // Take the push from the guide so both edges of a ribbon move together.
+  vec3 pushed=hairAir(guide);
+  p+=pushed;
   // Blend into torso space as hanging guides reach the shoulders. The
   // front and back follow different depths of the bust during head turns.
   vec4 world=uM*vec4(p,1.);
@@ -1228,7 +1264,9 @@ void main(){vec3 p=aP;
     q.z+=dir*contact*0.5*(gap+sqrt(gap*gap+.00032));
     world=uMb*vec4(q,1.);
   }
-  vP=p;vT=aT+weight*(lag*6.-cross(turn,aT));vUV=aUV;vM=aM;gl_Position=uVP*world;}`;
+  vP=p;vT=aT+weight*(lag*6.-cross(turn,aT));
+  if(dot(pushed,pushed)>0.) vT+=(hairAir(guide+aT*.004)-pushed)*250.;
+  vUV=aUV;vM=aM;gl_Position=uVP*world;}`;
 
 export const HAIR_FS = /* glsl */ `#version 300 es
 precision highp float;

@@ -91,6 +91,8 @@ export const MOVES = [
   { id: "tongueOut", label: "Tongue out", kind: "once", only: "person", hint: "being silly or grossed out" },
   { id: "tonguePlayful", label: "Playful tongue", kind: "once", only: "person", hint: "teasing, just kidding", heard: /\b(?:just kidding|gotcha)\b/ },
   { id: "pucker", label: "Pucker", kind: "once", only: "person", hint: "a selfie face or a goodbye kiss" },
+  { id: "biteLip", label: "Bite lip", kind: "once", only: "person", ask: true, hint: "tuck the lower lip under the front teeth", say: ["bite your lip", "bite your lower lip", "bite your bottom lip", "lip bite", "lower lip bite"] },
+  { id: "pout", label: "Pout", kind: "once", only: "person", ask: true, hint: "sad eyes and a protruding lower lip", say: ["sad pout", "pout your lips", "pouty face"] },
   { id: "puffCheeks", label: "Puff cheeks", kind: "once", only: "person", hint: "being full, holding your breath, a silly face" },
   { id: "spin", label: "Spin", kind: "once", only: "lumi", hint: "celebrating, showing off", say: ["twirl"], heard: /\b(?:hooray|we did it|woo ?hoo)\b/ },
   { id: "wave", label: "Wave", kind: "once", only: "baymax", hint: "hello and goodbye", heard: /^(?:hi|hey|hello|bye)\b|\b(?:goodbye|bye bye|see you (?:later|soon|tomorrow))\b/ },

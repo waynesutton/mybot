@@ -75,6 +75,10 @@ for (const fps of [15, 30, 60]) for (const direct of [false, true]) {
   assert.ok(oo.mouthFunnel > .8 && oo.mouthPucker < .15 && oo.jawOpen > .18);
   assert.equal(hold({ forward: .004 }).mouthPoutLower, 0);
   assert.ok(hold({ forward: .022 }).mouthPoutLower > .45, "A small forward movement reads clearly from the front");
+  const bite = hold({ forward: -.08, lift: .12 });
+  assert.ok(bite.lowerLipBite > .7 && bite.mouthPoutLower < .05, "Thinner, tucked lower rim");
+  const sad = hold({ lift: .105 }, { mouthFrownLeft: .1, mouthFrownRight: .1 });
+  assert.ok(sad.mouthFrownLeft > .5 && sad.mouthPoutLower > .4, "Sad protruding lip");
   const pout = hold({ forward: .062 });
   assert.ok(pout.mouthPoutLower > .85 && pout.mouthPucker === 0 && pout.jawOpen === 0);
   assert.ok(hold({ lift: .016 }).mouthPoutLower > .55);

@@ -26,7 +26,3 @@ Ages 21 through 100 follow separate curves for facial shape, fine lines and silv
 - Run `node scripts/people-timeline-test.mjs <port>` on a local build. At 21, 35, 50, 65, 80 and 100, John, Darius, Mei, Imani, Dev and Iris produced different images at each step. With pose and lighting held still, all six returned to 21 with zero pixels over the difference threshold.
 - Both portrait pickers passed all 99 age shortcuts. Checked touch targets at 320, 390, 440 and 1280 pixels. All 87 sliders passed five editor sizes. The rendering suite passed 393 comparisons across 123 settings. Voice matching passed 371 checks.
 - A local two-browser call with a silent test microphone preserved John’s outfit and age settings. A physical phone call was outside these checks.
-
-## Release
-
-Live on mybot.wtf in static release `25373914` (2026-12-25 UTC) from commit `de62931`. All 99 portrait and age pairs worked on the live site at 390 and 1280 pixels.

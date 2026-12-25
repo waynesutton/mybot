@@ -10,7 +10,8 @@ import { Conversation, wav } from "./conversation";
 import { Voice, setAudioSession } from "./voice";
 import { initVoicePicker } from "./voice-picker";
 import { PortraitFit, type FitStats } from "./portrait-fit";
-import { Mimic, RAW_KEYS, alignFace, lipGap, type CameraSample, type MimicFeeling, type MimicOut, type Sample } from "./mimic";
+import { mouthReader } from "./tongue-cue";
+import { Mimic, CAMERA_KEYS, alignFace, lipGap, type CameraSample, type MimicFeeling, type MimicOut, type Sample } from "./mimic";
 import { emitEmotion, faceLabel, lastEmotion, nearestFeeling, padFromFace, padOfMix, type Emotion, type Pad } from "./pad";
 
 import { ShoulderTracker } from "./shoulders";
@@ -165,6 +166,7 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
   const shoulders = new ShoulderTracker();
   let seenFace = false, lostSince = 0;
   const mimic = new Mimic();
+  const readMouth = mouthReader();
   let lastOut: MimicOut | null = null, domCur: MimicFeeling | null = null;
   const recalBtn = $<HTMLButtonElement>("camrecal"), freeze = $<HTMLButtonElement>("camfreeze");
   const fit = new PortraitFit();
@@ -294,7 +296,7 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
   const dist = (a: { x: number; y: number }, b: { x: number; y: number }, w: number, h: number): number => Math.hypot((a.x - b.x) * w, (a.y - b.y) * h);
   /** One raw reading: head angles from the transformation matrix, blendshapes, and lip gap / eyelid gap measured from landmarks in pixel units. */
   /** 1.25.13: the MediaPipe scores for the blendshapes that drive the avatar directly. */
-  function readRaw(cats: Category[]): Record<string, number> { const o: Record<string, number> = {}; for (const k of RAW_KEYS) o[k] = bs(cats, k); return o; }
+  function readRaw(cats: Category[]): Record<string, number> { const o: Record<string, number> = {}; for (const k of CAMERA_KEYS) o[k] = bs(cats, k); return o; }
   let lastRaw: Record<string, number> | null = null, camEmotion: Emotion | null = null, emoAt = 0, faceSeenAt = 0;
   function readSample(m: ArrayLike<number>, cats: Category[], lm: Pt[] | undefined): CameraSample {
     // Column-major 4x4 rotation, R = Rz * Ry * Rx, in the camera's own (unmirrored) frame. Mirroring happens in Mimic.
@@ -334,6 +336,14 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
     const wasCal = mimic.calibrating;
     lastRaw = readRaw(cats);
     const sample = readSample(m, cats, res?.faceLandmarks?.[0]);
+    const points = res?.faceLandmarks?.[0];
+    if (scene.styleId === "person" && points && sample.lip !== undefined &&
+        Math.abs(sample.yaw - mimic.cal.yaw) < .44 && !scene.isTalking()) {
+      if (sample.lip < .19 && (wasCal || sample.lip > .008 || lastRaw.mouthRollLower > .01))
+        lastRaw.incisors = readMouth(video, points, "incisors");
+      if (!wasCal && sample.lip > .08)
+        lastRaw.tongueOut = Math.max(lastRaw.tongueOut, readMouth(video, points, "tongue"));
+    }
     const out = mimic.step(sample, now, lastRaw);
     if (wasCal) {
       if (!mimic.calProgress) fit.reset();

@@ -5,9 +5,7 @@
 ## In Progress
 
 ## Completed
-- [x] 2026-12-25 UTC Released [Age in People](prds/people-age.md) in static release `25373914`, from `de62931`. The live search, admin and Pick source followed it to GitHub main.
-- [x] 2026-12-25 00:48 UTC Released [conversational search](prds/conversational-search.md) to Convex and static 0740a94b. Verified the Temu transcript, motion and forecast link on mybot.wtf. Saved Gemini search budget is $5 daily.
-- [x] 2026-12-24 23:18 UTC Renamed Style to Pick in Look and added Change to the same button locally.
+- [x] 2026-12-25 UTC Fixed [Puff cheeks](prds/puff-cheeks.md) so hair moves with the cheek. Checked 16 cuts, five mouth actions, breathing, speech and Copy face. Live in static release `ea41a3c3`.
 - [x] 2026-12-24 Released [ten more moods](prds/ten-moods.md) in static release `027c796d` from `1104641`. The tray lists all 33 alphabetically with equal buttons. Copy face tracking and the People age work stay local.
 - [x] 2026-12-24 23:24 UTC Released [Agent Rooms removal](prds/park-agent-rooms.md) and [Scope removal](prds/park-scope.md) from 1db4322 in static release 11043ddc. Verified 42 file checks across both hosts, the live editor with Aumi and 23 moods, Memory in Settings and 404 responses from both retired POST routes.
 - [x] 2026-12-24 23:23 UTC Released [Aumi](prds/aumi.md) in Pick and third among 14 homepage cards on mybot.wtf. Static release `743a45ad` from `0adeef3` kept all 23 moods. All 194 live checks passed and both domains matched all 20 changed files.

@@ -241,7 +241,7 @@ async function checkEmotes(phone) {
       window.scrollTo(0,117);
       const label = width+"×"+height+" ";
       check(label+"footer stays clear", scrollY===0 && !find("#below") && document.documentElement.scrollHeight===innerHeight && find("#stage").offsetHeight===innerHeight);
-      for (const [menu,trigger,selector,total] of [[act,openAct,"[data-gesture]",b.styleId==="person"?22:17],[tray,openMoods,"[data-feeling]",33]]) {
+      for (const [menu,trigger,selector,total] of [[act,openAct,"[data-gesture]",b.styleId==="person"?24:18],[tray,openMoods,"[data-feeling]",33]]) {
         if (menu.hidden) trigger();
         await wait(480);
         await trayReady(menu);
@@ -265,7 +265,7 @@ async function checkEmotes(phone) {
         const tiles = [...menu.querySelectorAll(selector)].filter(b=>b.offsetWidth);
         check(label+menu.id+" complete", tiles.length===total && menu.scrollWidth<=menu.clientWidth+1);
         for (const button of tiles) {
-          if (menu === tray) button.scrollIntoView({block:"nearest"});
+          button.scrollIntoView({block:"nearest"});
           const r = button.getBoundingClientRect();
           check(label+menu.id+" "+button.innerText, r.width>=44 && r.height>=44 &&
             r.left>=box.left && r.right<=box.right && r.top>=box.top && r.bottom<=box.bottom &&

@@ -189,6 +189,15 @@ async function replay(points, rest, round, detect) {
     await send(label, frame, label === "rest" ? 65 : 30);
   }
   await pose("rest", {});
+  await pose("sideways", { eyeLookOutLeft: .8, eyeLookInRight: .8 });
+  await pose("up", { eyeLookUpLeft: .8, eyeLookUpRight: .8 });
+  await pose("down", { eyeLookDownLeft: .8, eyeLookDownRight: .8 });
+  await pose("sadPout", { mouthFrownLeft: .6, mouthFrownRight: .6, mouthShrugLower: .4 });
+  await pose("bite", { mouthRollLower: .55 });
+  await pose("air", { cheekPuff: .8 });
+  await pose("sneer", { noseSneerLeft: .55 });
+  await pose("open", {}, .27);
+  await pose("tongue", { tongueOut: .94 }, .27);
   await pose("wink", { eyeBlinkLeft: .94 });
   await pose("blink", { eyeBlinkLeft: .92, eyeBlinkRight: .92 });
   await pose("brow", { browOuterUpLeft: .9 });
@@ -239,10 +248,24 @@ if (process.argv[2]) {
   try {
     const detect = process.argv.includes("--detector");
     const call = "(" + replay + ")(" + landmarks + "," + JSON.stringify(rest) + "," + JSON.stringify(round) + "," + detect + ")";
-    const { frames: f, controls, error } = JSON.parse(bear("eval", tab, call));
+    // GPU startup and the optional detector download can outlast one BrowserBear command.
+    bear("eval", tab, "void (" + call + ").then(value=>window.replayResult=value, e=>window.replayResult={failure:String(e)})");
+    let result;
+    for (let i = 0; i < 100 && !result; i++) {
+      await new Promise(resolve => setTimeout(resolve, 750));
+      result = JSON.parse(bear("eval", tab, "window.replayResult ?? null") || "null");
+    }
+    assert.ok(result && !result.failure, result?.failure ?? "No replay result");
+    const { frames: f, controls, error } = result;
     assert.equal(error, 0);
+    assert.ok(f.sideways.weights.eyeLookX < -.8 && f.up.weights.eyeLookY > .8 && f.down.weights.eyeLookY < -.8);
+    assert.ok(f.sadPout.weights.mouthFrownLeft > .8 && f.sadPout.weights.mouthPoutLower > .8);
+    assert.ok(f.bite.weights.lowerLipBite > .8 && f.bite.weights.mouthPoutLower < .05);
+    assert.ok(f.air.weights.puffLeft > .8 && f.air.weights.puffRight > .8 && f.air.weights.eyeWideLeft < .01);
+    assert.ok(f.sneer.weights.noseSneerRight > .8 && f.sneer.weights.noseSneerLeft < .01);
+    assert.ok(!f.open.weights.tongueOut && f.tongue.weights.tongueOut > .8 && !f.released.weights.tongueOut);
     for (const [label, frame] of Object.entries(f)) {
-      if (label !== "smile" && label !== "oo") assert.ok(frame.expr[0] < .01, label + " opened a closed mouth");
+      if (!["smile", "oo", "open", "tongue"].includes(label)) assert.ok(frame.expr[0] < .01, label + " opened a closed mouth");
     }
     assert.ok(f.wink.expr[2] > .95 && f.wink.expr[1] < .3 && Math.min(...f.blink.expr.slice(1, 3)) > .95);
     assert.ok(f.brow.weights.browOuterUpRight > .65 && f.brow.weights.browOuterUpLeft < .1);

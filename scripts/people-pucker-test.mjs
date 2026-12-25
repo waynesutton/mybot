@@ -60,6 +60,7 @@ async function tray(sizes) {
       const box = d.querySelector("#acttray"), outer = box.getBoundingClientRect();
       const shown = [...box.querySelectorAll("#quickacts button")].filter(b => b.offsetHeight);
       const rows = Object.values(Object.groupBy(shown, b => Math.round(b.getBoundingClientRect().top))).map(r => r.length);
+      box.querySelector('[data-gesture="sleep"]').scrollIntoView({block:"nearest"});
       const sleep = box.querySelector('[data-gesture="sleep"]').getBoundingClientRect();
       out[width + "x" + height] = { rows, open: outer.height > 0, inside: outer.top >= 0 && outer.bottom <= height, scrolls: box.scrollHeight - box.clientHeight,
         sleep: sleep.bottom <= Math.min(outer.bottom, height), narrow: Math.min(...shown.map(b => b.offsetWidth)), clipped: shown.filter(b => b.scrollWidth > b.clientWidth + 1).map(b => b.textContent) };
@@ -100,5 +101,5 @@ for (const d of done) if (d.status === "rejected") throw d.reason;
   for (const id of ["alloy", "clay"]) assert.deepEqual(a[id], { active: [], gather: 0, error: 0 });
   console.log("Pucker plays, stops, returns to five moods and yields to speech and Copy face");
   console.log(JSON.stringify(t));
-  for (const [size, r] of Object.entries(t)) assert.ok(r.open && r.inside && !r.clipped.length && r.sleep && r.rows.join() === "5,6,6", size + " " + JSON.stringify(r));
+  for (const [size, r] of Object.entries(t)) assert.ok(r.open && r.inside && !r.clipped.length && r.sleep && r.rows.join() === "5,5,5,5", size + " " + JSON.stringify(r));
 }

@@ -1,15 +1,16 @@
+import { CHEEK_AIR } from "./person-cheek-shader";
 import { NOISE, SCALP } from "./person-real-shaders";
 
 // One helix per instance, bent on the GPU. The strip buffer walks along it.
 const FRAME = /* glsl */ `#version 300 es
 uniform mat4 uVP; uniform mat4 uM; uniform vec3 uCam;
 uniform vec3 uSway, uTrail, uSwing, uShift, uUp; uniform float uSwayAmt;
-// The mass of hair trails the head by its distance from the scalp.
+${CHEEK_AIR}// The mass of hair trails the head by its distance from the scalp.
 vec3 drift(vec3 p, float free, float seed){
   vec3 turn=mix(uSway,uTrail,.35+.5*free), arm=p-vec3(0.,.041,0.);
   vec3 lag=(uShift*.8-cross(turn,arm))*(.72+.5*free+.14*seed);
   lag+=(vec3(0.,1.,0.)-uUp)*.012*free;
-  return lag*min(1.,.020/max(length(lag),1e-6))*free*uSwayAmt;
+  return lag*min(1.,.020/max(length(lag),1e-6))*free*uSwayAmt+hairAir(p);
 }
 `;
 

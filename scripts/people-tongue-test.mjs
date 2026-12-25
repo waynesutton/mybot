@@ -145,9 +145,9 @@ try {
   for (const width of [320, 390, 1280]) {
     const c = JSON.parse(bear("eval", tab, `(${controls})(${width},${JSON.stringify(sliders)})`)), note = width + " " + JSON.stringify(c);
     for (const r of Object.values(c.rows)) assert.ok(r.inside && r.label && r.shown && r.value === 83, note);
-    assert.deepEqual(Object.keys(c.acts), ["tongueOut", "tonguePlayful", "pucker", "puffCheeks"], note);
+    assert.deepEqual(Object.keys(c.acts), ["tongueOut", "tonguePlayful", "pucker", "biteLip", "pout", "puffCheeks"], note);
     for (const r of Object.values(c.acts)) assert.ok(r.inside && r.fits && r.on && r.off && r.tall >= 36, note);
     assert.ok(c.hidden && c.back && c.wide && !c.error, note);
   }
-  console.log("Five sliders and four buttons passed at 320, 390 and 1280 px");
+  console.log("Five sliders and six buttons passed at 320, 390 and 1280 px");
 } finally { bear("close", tab); }

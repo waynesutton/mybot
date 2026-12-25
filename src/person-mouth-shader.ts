@@ -70,7 +70,9 @@ vec3 mouthColour(){
   float corner=cover*smoothstep(6.,12.,abs(local.x));
   // Expose the enamel as the smiling lip lifts, before the jaw drops.
   float reveal=smoothstep(.035-.026*raised,.115-.055*raised,uJaw);
-  return mix(contact,inside,reveal*(1.-corner));
+  // A lip bite can expose the incisor edge with the jaw still closed.
+  float tuck=uMidface.w*T.mask*(1.-smoothstep(6.,12.,abs(local.x)));
+  return mix(contact,mix(inside,colour,tuck),max(reveal,tuck)*(1.-corner));
 }
 `;
 

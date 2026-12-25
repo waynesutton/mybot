@@ -24,7 +24,7 @@ async function action(part) {
   for (let i = 0; i < 200 && !window.__personReal?.builds; i++) await wait(50);
   const b = window.broski, out = {};
   b.debugFreeze = b.debugStill = b.blinkHold = true;
-  const read = () => { b.pump(); const w = b.fw; return { ...Object.fromEntries(["puffLeft", "puffRight", "eyeBlinkLeft", "eyeBlinkRight", "browRaise", "browInnerUp", "browDownLeft", "browDownRight", "cheekSquintLeft", "cheekSquintRight", "eyeWideLeft", "mouthPucker", "mouthFunnel"].map(k => [k, w[k] ?? 0])), jaw: window.__realExpr[0], smile: window.__realExpr[3], feeling: b.feeling, active: b.activeGestures(false), error: b.gl.getError() }; };
+  const read = () => { b.pump(); const w = b.fw; return { ...Object.fromEntries(["lipTuck", "lowerLipBite", "mouthFrownLeft", "mouthPoutLower", "puffLeft", "puffRight", "eyeBlinkLeft", "eyeBlinkRight", "browRaise", "browInnerUp", "browDownLeft", "browDownRight", "cheekSquintLeft", "cheekSquintRight", "eyeWideLeft", "mouthPucker", "mouthFunnel"].map(k => [k, w[k] ?? 0])), jaw: window.__realExpr[0], smile: window.__realExpr[3], feeling: b.feeling, active: b.activeGestures(false), error: b.gl.getError() }; };
   const run = seconds => { const all = []; for (let t = 0; t < seconds; t += .1) { b.debugAdvance(.1); all.push(read()); } return all; };
   const settle = f => { b.setFeeling(f); b.debugAdvance(2.5); };
   settle(null);
@@ -34,6 +34,16 @@ async function action(part) {
       settle(f); out[f] = read();
       b.voiceLevel = 0; b.debugAdvance(1); out[f + "Pause"] = read(); b.voiceLevel = null;
       settle(null); out[f + "After"] = read();
+    }
+  } else if (part === "lipActs") {
+    for (const id of ["biteLip", "pout"]) {
+      settle("delighted");
+      const button = document.querySelector('#quickacts [data-gesture="' + id + '"]');
+      button.click(); b.debugAdvance(1.1); out[id] = read();
+      button.click(); b.debugAdvance(1); out[id+"Stop"] = read();
+      button.click(); b.debugAdvance(1); b.voiceLevel=.65; b.debugAdvance(.35);
+      out[id+"Speech"] = read(); b.voiceLevel=null; b.debugAdvance(3);
+      button.click(); b.debugAdvance(4); out[id+"End"] = read();
     }
   } else if (part === "puff") {
     out.before = read(); b.toggleGesture("puffCheeks"); out.play = run(3.8);
@@ -77,7 +87,7 @@ async function trays(sizes) {
         const box = d.getElementById(id);
         for (let i = 0; i < 8 && !box.offsetHeight; i++) { d.getElementById(id === "tray" ? "wheelbtn" : "actbtn").click(); await wait(350); }
         const outer = box.getBoundingClientRect(), shown = [...box.querySelectorAll(group + " button")].filter(b => b.offsetHeight);
-        if (id === "tray") shown.at(-1).scrollIntoView({block:"nearest"});
+        (id === "tray" ? shown.at(-1) : box.querySelector('[data-gesture="sleep"]')).scrollIntoView({block:"nearest"});
         const last = (id === "acttray" ? box.querySelector('[data-gesture="sleep"]') : shown.at(-1)).getBoundingClientRect();
         out[width + "x" + height + " " + id] = { count: shown.length, rows: Object.values(Object.groupBy(shown, b => Math.round(b.getBoundingClientRect().top))).map(r => r.length).join(),
           inside: outer.height > 0 && outer.top >= 0 && outer.bottom <= height, last: last.bottom <= Math.min(outer.bottom, height), clipped: shown.filter(b => b.scrollWidth > b.clientWidth + 1).map(b => b.textContent) };
@@ -95,7 +105,7 @@ const worker = async (fn, arg) => {
   try { return JSON.parse(await bear("eval", tab, `(${fn})(${JSON.stringify(arg)})`)); } finally { await bear("close", tab); }
 };
 // Three tabs at a time, so the browser is not starved.
-const jobs = [["moods", action, "moods"], ["puff", action, "puff"], ["yield", action, "yield"], ["wink", action, "wink"], ["styles", action, "styles"],
+const jobs = [["lipActs", action, "lipActs"], ["moods", action, "moods"], ["puff", action, "puff"], ["yield", action, "yield"], ["wink", action, "wink"], ["styles", action, "styles"],
   ["small", trays, [[320, 568], [375, 667], [390, 844]]], ["large", trays, [[844, 390], [1280, 800]]]], a = {};
 const done = await Promise.allSettled([0, 1, 2].map(async () => { for (let j; (j = jobs.shift());) a[j[0]] = await worker(j[1], j[2]); }));
 for (const d of done) if (d.status === "rejected") throw d.reason;
@@ -108,6 +118,15 @@ for (const f of ["amazed", "indignant"]) {
   assert.ok(m[f].feeling === f && m[f + "Pause"].jaw < .1, f + " keeps the mouth closed between words " + note(m[f + "Pause"]));
   assert.ok(Math.abs(m[f + "After"].jaw - m.rest.jaw) < .01 && m[f + "After"].browDownLeft < .02 && m[f + "After"].smile < .02, f + " stuck " + note(m[f + "After"]));
 }
+const acts = a.lipActs;
+assert.ok(acts.biteLip.lipTuck > .94 && acts.biteLip.lowerLipBite > .94 && acts.biteLip.jaw < .02, note(acts.biteLip));
+assert.ok(acts.pout.mouthPoutLower > .94 && acts.pout.mouthFrownLeft > .7 && acts.pout.browInnerUp > .8 && acts.pout.lipTuck < .01, note(acts.pout));
+for (const [id, f] of Object.entries(acts)) {
+  assert.ok(!f.error && f.feeling==="delighted", note(f));
+  if (/Stop|Speech|End/.test(id)) assert.ok(f.lipTuck < .02 && f.mouthPoutLower < .02, id + note(f));
+  if (/Stop|End/.test(id)) assert.ok(!f.active.length && f.smile > .4, id + note(f));
+}
+console.log("Bite lip and Pout play, stop, release, restore the mood and yield to speech");
 const peak = Math.max(...puff.play.map(f => f.puffLeft)), end = puff.play.at(-1);
 assert.ok(peak > .8 && !puff.before.puffLeft && end.puffLeft < .01 && end.mouthPucker < .02, "Puff timing " + note([peak, end]));
 assert.ok(puff.play.every(f => !f.error && f.jaw < .08 && f.eyeBlinkLeft < .1), "Lips stay shut and eyes open");
@@ -124,4 +143,4 @@ for (const id of ["alloy", "clay"]) assert.deepEqual(styles[id], { active: [], p
 console.log("Amazed, Indignant, Puff cheeks and Wink play, stop, release and yield to speech and Copy face");
 const t = { ...a.small, ...a.large };
 for (const [size, r] of Object.entries(t)) console.log(size, note(r));
-for (const [size, r] of Object.entries(t)) assert.ok(r.inside && r.last && !r.clipped.length && (size.endsWith("acttray") ? r.count === 18 && r.rows === "6,6,6" : r.count === 33), size + " " + note(r));
+for (const [size, r] of Object.entries(t)) assert.ok(r.inside && r.last && !r.clipped.length && (size.endsWith("acttray") ? r.count === 20 && r.rows === "5,5,5,5" : r.count === 33), size + " " + note(r));

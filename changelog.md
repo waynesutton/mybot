@@ -5,9 +5,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 ## [Unreleased]
 
 ### Fixed
-- Talk recognizes greetings and names before search questions. Avatar looks around while it checks and stops when you interrupt.
-- Admin and Dashboard show the shared Gemini search budget in dollars. The daily budget is $5.00. The separate 2,000 Firecrawl credits allow up to 1,000 searches.
-- Look now says Pick to match the dock and shows Change beside the current avatar style.
+- [Puff cheeks](prds/puff-cheeks.md) fills a rounder cheek and moves the hair beside it. Works with every cut, breathing, Bite lip and Pout.
 - Your friend now sees the avatar you set up when you start or join a call, including People portraits, custom colors and Visi characters. Your own look comes back when the call ends. People embeds also show the right portrait again. See [Your avatar in a call](prds/call-relay.md#your-avatar-in-a-call-2026-12-24).
 
 ### Changed
