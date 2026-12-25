@@ -7,6 +7,7 @@
 - [Film face study](prds/face-and-talk-study.md) compares talking faces in three film clips with Talk, Copy face and the client API, and ranks the proposed changes.
 - `src/talk-face.ts` plans brows, blinks, glances and held pauses for each People reply in Talk and Record. `src/speech-shapes.ts` adds the lip lift. `scripts/talk-face-test.mjs` checks both. See [the build notes](prds/face-and-talk-study.md#first-batch-is-live).
 - `src/listen-face.ts` gives People a faint smile, slow blinks and brow shifts while you talk in voice Talk. `scripts/listen-face-test.mjs` checks it.
+- `src/mood-order.ts` sets when the eyes, mouth, brows and head take up a new mood on People. `scripts/mood-order-test.mjs` checks the order, and all 35 moods when given a port.
 - `src/reaction.ts` times glances, nods and smiles in Talk, Type and Call. `scripts/reaction-test.mjs` checks phrase matching, voice activity and manual control.
 - [Talk appearance](prds/talk-appearance.md) uses `src/talk-look.ts` to read and edit the current look and view. `scripts/talk-look-test.mjs` checks answers, edits, framing and undo.
 - `src/adminStats.ts` formats search reservations in dollars for `src/adminDashboard.ts` and `src/adminView.ts`. `shared/limits.ts` stores the budget in cents.

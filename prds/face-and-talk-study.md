@@ -120,7 +120,7 @@ That release still closed the lips on the silent B in “debt” and “subtle.�
 5. Agent: Act the pauses. Press the lips, hold the look, then change it just before the next phrase. Released. See [how pauses work](#pauses-hold-a-look).
 6. Agent: Hold rounded or wide lips across neighboring sounds, so the mouth stops resetting on every letter. Released. See [carried lip shapes](#lips-carry-a-shape-across-sounds).
 7. Agent: Add slight unevenness to speech. Give each portrait a favorite side so it reads as a habit.
-8. Agent: Stagger mood changes. Eyes first, mouth about 50 ms later, then head and brows.
+8. Agent: Stagger mood changes. Eyes first, mouth about 50 ms later, then head and brows. Released. See [mood order](#moods-arrive-in-order).
 9. Agent: Try larger head movement in Talk, near double today's turn and tilt. Hold a tilt for the whole phrase.
 10. Agent: Give the listener more to do: a slow blink, a brow shift and a faint uneven smile. Released. See [the listening face](#listening-while-you-talk).
 
@@ -157,6 +157,24 @@ Released to mybot.wtf on 2026-12-25 for People in voice Talk, after Wayne watche
 - Stern and sad moods do not smile. Still, sleep, dances and Copy face switch it off.
 
 It needs the hands-free microphone. Typing, calls and the browser speech fallback have no level to follow. `src/listen-face.ts` holds the timing and `scripts/listen-face-test.mjs` checks it, with a saved voice standing in for a person. Not tested: a real microphone, a phone, Safari.
+
+#### Moods arrive in order
+
+Released to mybot.wtf on 2026-12-25 for People, after Wayne watched the before and after.
+
+Before this, the brows, lids and a frown all reached halfway in 0.07 seconds. A smile got to the mouth 0.07 seconds before the eyes. Confused, Unsure and Thinking moved part of the face in a single frame.
+
+| Part | Halfway to the new mood |
+|---|---|
+| Eyes | 0.07 s for lids, 0.13 s for a glance, 0.22 s for a smile |
+| Mouth | 0.13 s for a frown, 0.27 s for a smile |
+| Brows | about 0.27 s |
+| Head | 0.42 to 0.55 s |
+
+- The settled face is the same as before for every mood checked, and nothing overshoots on the way.
+- A glance is quicker, and the head turns after it.
+- Copy face, camera blends and a tapped Scowl still move the whole face at once. The other bots keep their timing, except that Alloy eases into the three moods that used to jump.
+- `src/mood-order.ts` holds the timing. `scripts/mood-order-test.mjs` checks all 35 moods when given a port.
 
 ### Third batch: Copy face, calls and API
 

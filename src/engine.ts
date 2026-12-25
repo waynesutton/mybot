@@ -1,3 +1,4 @@
+import { MoodOrder, type MoodPart } from "./mood-order";
 import { PARTS_GLSL } from "./parts";
 import { neckBase, neckPose, skullBase } from "./neck";
 import { createBaymax } from "./baymax";
@@ -933,6 +934,8 @@ export type Axis = "joy" | "warm" | "anger" | "sad" | "surprise" | "curious" | "
   | "realHappy" | "happyPlus";
 interface FacePose {
   w: number; jaw: number; round: number; squeeze: number; snarl: number; doubt: number; worry: number; seal: number; smirk: number;
+  /** One-sided touches: lips drawn right, a slight purse, left brow up, right corner down, right brow down. */
+  aside: number; purse: number; arch: number; dip: number; knit: number;
   smile: number; squint: number; slant: number; halfMoon: number; lidTop: number; brow: number; closed: number;
   elw: number; elh: number; erw: number; erh: number; eyeScale: number;
   lookX: number; lookY: number; lookW: number; pitch: number; roll: number; slowBlink: number; droop: number; lean: number; lift: number; bounce: number; yaw: number;
@@ -944,7 +947,7 @@ const FEELING_FACE: Record<FeelingId, Axis> = { calm: "calm", warm: "warm", list
 const FACE_FEELING: Partial<Record<Axis, FeelingId>> = {
   ...Object.fromEntries(Object.entries(FEELING_FACE).map(([feeling, axis]) => [axis, feeling])), playful: "flirty", agree: "warm",
 };
-const NEUTRAL_FACE: FacePose = { w: 0, jaw: 0, round: 0, squeeze: 0, snarl: 0, doubt: 0, worry: 0, seal: 0, smirk: 0, smile: 0, squint: 0, slant: 0, halfMoon: 0, lidTop: 0, brow: 0, closed: 0, elw: 1, elh: 1, erw: 1, erh: 1, eyeScale: 1, lookX: 0, lookY: 0, lookW: 0, pitch: 0, roll: 0, slowBlink: 0, droop: 0, lean: 0, lift: 0, bounce: 0, yaw: 0 };
+const NEUTRAL_FACE: FacePose = { w: 0, jaw: 0, round: 0, squeeze: 0, snarl: 0, doubt: 0, worry: 0, seal: 0, smirk: 0, aside: 0, purse: 0, arch: 0, dip: 0, knit: 0, smile: 0, squint: 0, slant: 0, halfMoon: 0, lidTop: 0, brow: 0, closed: 0, elw: 1, elh: 1, erw: 1, erh: 1, eyeScale: 1, lookX: 0, lookY: 0, lookW: 0, pitch: 0, roll: 0, slowBlink: 0, droop: 0, lean: 0, lift: 0, bounce: 0, yaw: 0 };
 const deg2 = Math.PI / 180;
 const face = (o: Partial<FacePose>): FacePose => ({ ...NEUTRAL_FACE, w: 1, ...o });
 const FACES: Record<Axis, FacePose> = {
@@ -959,8 +962,8 @@ const FACES: Record<Axis, FacePose> = {
   sad: face({ droop: 1, lidTop: 0.42, pitch: -17 * deg2, lift: -0.05 }),
   surprise: face({ elw: 1.0, elh: 1.2, erw: 1.0, erh: 1.2, eyeScale: 1.22, lean: -0.1, pitch: 6 * deg2 }),
   curious: face({ elw: 0.8, elh: 0.85, erw: 1.7, erh: 2.1, roll: 17 * deg2, lookX: 0.1, lookY: 0.35, lookW: 0.6, lean: 0.07 }),
-  think: face({ lookX: 0.85, lookY: 0.9, lookW: 0.95, lidTop: 0.25, roll: -7 * deg2, yaw: -9 * deg2, slowBlink: 1 }),
-  unsure: face({ lookX: -0.9, lookY: 0.2, lookW: 0.9, lidTop: 0.3, elw: 0.7, elh: 0.75, slowBlink: 0.6 }),
+  think: face({ knit: .22, purse: .24, lookX: 0.85, lookY: 0.9, lookW: 0.95, lidTop: 0.25, roll: -7 * deg2, yaw: -9 * deg2, slowBlink: 1 }),
+  unsure: face({ arch: .6, dip: .41, lookX: -0.9, lookY: 0.2, lookW: 0.9, lidTop: 0.3, elw: 0.7, elh: 0.75, slowBlink: 0.6 }),
   stern: face({ brow: .65, slant: .24, squint: .35, lidTop: .32, elh: .69, erh: .69, pitch: -5 * deg2, lookW: .8 }),
   furious: face({ brow: 1, slant: .85, squint: .38, jaw: .42, droop: .13, lean: .17, roll: -5 * deg2, pitch: -7 * deg2 }),
   scream: face({ brow: .83, slant: .65, squint: .84, elh: .75, erh: .75, jaw: 1, lift: .045, pitch: 12 * deg2, lookW: .75 }),
@@ -973,7 +976,7 @@ const FACES: Record<Axis, FacePose> = {
   smirk: face({ smile: .42, yaw: 7 * deg2, roll: -6 * deg2, lookX: -.22, lookY: .06, lookW: .7, elh: 1.16, erh: .74 }),
   amazed: face({ smile: .6, jaw: .42, elw: 1.05, erw: 1.05, elh: 1.3, erh: 1.3, eyeScale: 1.12, lean: -.05, pitch: 5 * deg2, lift: .02, lookY: .12, lookW: .4 }),
   indignant: face({ brow: .85, slant: .45, jaw: .24, elh: 1.08, erh: 1.08, lean: .13, yaw: -6 * deg2, roll: 4 * deg2, pitch: -4 * deg2, lookW: .7 }),
-  confused: face({ doubt: .94, elh: 1.23, erh: .62, squint: .28, roll: 11 * deg2, yaw: -4 * deg2, lookW: .9, jaw: .07 }),
+  confused: face({ aside: .52, doubt: .94, elh: 1.23, erh: .62, squint: .28, roll: 11 * deg2, yaw: -4 * deg2, lookW: .9, jaw: .07 }),
   sleepy: face({ squeeze: .62, lidTop: .72, elh: .58, erh: .58, jaw: .17, round: .58, slowBlink: 1, pitch: -8 * deg2, lift: -.022 }),
   excited: face({ smile: .93, elh: 1.41, erh: 1.41, eyeScale: 1.08, jaw: .28, lean: .06, lift: .024, bounce: .86 }),
   bored: face({ squeeze: .38, lidTop: .56, elh: .7, erh: .7, slowBlink: .77, lookX: -.58, lookY: .08, lookW: .82, roll: -5 * deg2, lean: -.05 }),
@@ -988,6 +991,12 @@ const FACES: Record<Axis, FacePose> = {
   neutral: face({ w: 0 }),
 };
 const FACE_KEYS = Object.keys(NEUTRAL_FACE) as (keyof FacePose)[];
+/** Which part of the face each value belongs to. Anything not listed sits around the eyes. */
+const FACE_PART: Partial<Record<keyof FacePose, MoodPart>> = {
+  smile: "mouth", jaw: "mouth", round: "mouth", snarl: "mouth", seal: "mouth", smirk: "mouth", droop: "mouth", aside: "mouth", purse: "mouth", dip: "mouth",
+  brow: "brows", doubt: "brows", worry: "brows", arch: "brows", knit: "brows",
+  pitch: "head", roll: "head", yaw: "head", lean: "head", lift: "head", bounce: "head",
+};
 // For People, let the eyes lead a glance. Keep head angles and jaw motion
 // within a conversational range even when viewed in a tight crop.
 const PORTRAIT_FACES: Record<Axis, FacePose> = {
@@ -1001,8 +1010,8 @@ const PORTRAIT_FACES: Record<Axis, FacePose> = {
   smirk: face({ smile: .98, seal: 1, smirk: 1, squint: .1, lidTop: .17, yaw: 5 * deg2, roll: -3.6 * deg2, lookX: -.1, lookW: .5 }),
   listen: face({ elh: 1.11, erh: 1.09, roll: 4.8 * deg2, lean: .036, smile: .1 }),
   curious: face({ elh: .96, erh: 1.35, roll: 8 * deg2, lookX: .12, lookY: .12, lookW: .52, lean: .04 }),
-  think: face({ lookX: .67, lookY: .52, lookW: .83, lidTop: .2, roll: -4 * deg2, yaw: -12 * deg2, slowBlink: .24 }),
-  unsure: face({ lookX: -.7, lookY: .14, lookW: .76, yaw: 12 * deg2, roll: -2 * deg2, lidTop: .22, squint: .11 }),
+  think: face({ knit: .22, purse: .24, lookX: .67, lookY: .52, lookW: .83, lidTop: .2, roll: -4 * deg2, yaw: -12 * deg2, slowBlink: .24 }),
+  unsure: face({ arch: .6, dip: .41, lookX: -.7, lookY: .14, lookW: .76, yaw: 12 * deg2, roll: -2 * deg2, lidTop: .22, squint: .11 }),
   anger: { ...FACES.anger, pitch: -2.4 * deg2, lean: .04 },
   stern: { ...FACES.stern, pitch: -5 * deg2, squint: .2, squeeze: .26 },
   furious: { ...FACES.furious, jaw: .32, snarl: 1, squeeze: .17, lean: .065, roll: -3 * deg2, pitch: -4 * deg2 },
@@ -1105,7 +1114,7 @@ export class BroskiScene {
   private target: [number, number] | null = null; private targetSetAt = 0; private attention = "idle";
   private eyeContact = 0;
   private nextBlink = 1.5; private nextSaccade = 0.8; private saccade: [number, number] = [0, 0];
-  private sp = { eyeX: new Spring(), eyeY: new Spring(), yaw: new Spring(), pitch: new Spring(), roll: new Spring(), lift: new Spring(), lean: new Spring(), near: new Spring(), body: new Spring(), ox: new Spring(), oy: new Spring(), bx: new Spring(), leanB: new Spring(), smile: new Spring(), squint: new Spring(), eyeScale: new Spring(1), glow: new Spring(0.75), melt: new Spring(0), moodLook: new Spring(0), tongue: new Spring(), tongueJaw: new Spring(), tongueSide: new Spring(), tongueCurl: new Spring(), pucker: new Spring(), biteLip: new Spring(), pout: new Spring(), browUp: new Spring(), puffL: new Spring(), puffR: new Spring(), wince: new Spring() };
+  private sp = { eyeX: new Spring(), eyeY: new Spring(), yaw: new Spring(), pitch: new Spring(), roll: new Spring(), lift: new Spring(), lean: new Spring(), near: new Spring(), body: new Spring(), ox: new Spring(), oy: new Spring(), bx: new Spring(), leanB: new Spring(), smile: new Spring(), eyeSmile: new Spring(), squint: new Spring(), eyeScale: new Spring(1), glow: new Spring(0.75), melt: new Spring(0), moodLook: new Spring(0), tongue: new Spring(), tongueJaw: new Spring(), tongueSide: new Spring(), tongueCurl: new Spring(), pucker: new Spring(), biteLip: new Spring(), pout: new Spring(), browUp: new Spring(), puffL: new Spring(), puffR: new Spring(), wince: new Spring() };
   move: [number, number] = [0, 0];
   private pose = { yaw: 0, pitch: 0, roll: 0, lift: 0, lean: 0, blinkL: 0, blinkR: 0, smile: 0, squint: 0, eyeScale: 1, glow: 0.75, eye: [0, 0], breath: 0, bodyShift: 0, melt: 0, ox: 0, oy: 0, bx: 0, leanB: 0, tongue: 0, tongueJaw: 0, tongueSide: 0, tongueCurl: 0, pucker: 0, biteLip: 0, pout: 0, browUp: 0, puffL: 0, puffR: 0, wince: 0, near: 0 };
   private taskUntil = 0; private meltHold = false;
@@ -1132,6 +1141,9 @@ export class BroskiScene {
   private faceId: Axis = "neutral";
   private mix: Partial<Record<FeelingId, number>> | null = null; private mixFace: FacePose | null = null;
   private faceCur: FacePose = { ...NEUTRAL_FACE };
+  private moodOrder = new MoodOrder<FacePose>(NEUTRAL_FACE);
+  /** The smile as the eyes show it. They warm before the lips finish. */
+  private eyeSmile = 0;
   // 1.12.0 mouth + assistant states
   private mouthPreference = false;
   get mouthOn(): boolean { return !this.faceless && (this.isPortrait || this.mouthPreference); }
@@ -1432,6 +1444,8 @@ export class BroskiScene {
     const faces = this.facePoses;
     const mf = { ...NEUTRAL_FACE }; for (const key of FACE_KEYS) mf[key] = faces.calm[key] * calmW;
     for (const [f, v] of Object.entries(m) as [FeelingId, number][]) { const fp = faces[FEELING_FACE[f]]; for (const key of FACE_KEYS) mf[key] += fp[key] * v; }
+    // A camera blend shifts every frame, so it leaves the one-sided touches out.
+    mf.aside = mf.purse = mf.arch = mf.dip = mf.knit = 0;
     this.mixFace = mf;
     if (this.styleId === "feelings") this.applyFeelingMixTo(this.tgt, m);
     this.faceId = FEELING_FACE[dom]; this.angryHoldUntil = -1;
@@ -1914,28 +1928,34 @@ export class BroskiScene {
   private lipGap = 0;
   private lipGapAt = 0;
   private computeWeights(): void {
-    const p = this.pose, fc = this.faceCur, w = fc.w, L = this.cur, F = this.fx;
-    const mixF = (base: number, f: number): number => base + (f - base) * w;
+    const p = this.pose, fc = this.faceCur, L = this.cur, F = this.fx;
+    // One value can shape several parts, so read it from the part it lands on.
+    const { eyes, mouth, brows } = this.moodOrder;
+    const mixF = (base: number, key: "elh" | "erh" | "lidTop" | "halfMoon" | "brow" | "slant", from = eyes): number => base + (from[key] - base) * from.w;
     const c01 = (x: number): number => Math.max(0, Math.min(1, x));
-    const es = p.eyeScale * mixF(1, fc.eyeScale) * (1 + 0.35 * p.melt);
-    const elh = mixF(L.n.elh, fc.elh), erh = mixF(L.n.erh, fc.erh);
-    const lid = mixF(L.n.lidTop, fc.lidTop), half = mixF(L.n.halfMoon, fc.halfMoon), brow = mixF(L.n.brow, fc.brow), slant = mixF(L.n.slant, fc.slant);
-    const wideL = c01((elh - 1) / 0.9 + (es - 1) * 2.6), wideR = c01((erh - 1) / 0.9 + (es - 1) * 2.6);
+    const wideness = (from: FacePose): [number, number, number, number] => {
+      const es = p.eyeScale * (1 + (from.eyeScale - 1) * from.w) * (1 + 0.35 * p.melt);
+      const elh = mixF(L.n.elh, "elh", from), erh = mixF(L.n.erh, "erh", from);
+      return [c01((elh - 1) / 0.9 + (es - 1) * 2.6), c01((erh - 1) / 0.9 + (es - 1) * 2.6), elh, erh];
+    };
+    const [wideL, wideR] = wideness(eyes), [archL, archR, elh, erh] = wideness(brows);
+    const lid = mixF(L.n.lidTop, "lidTop"), half = mixF(L.n.halfMoon, "halfMoon"), slant = mixF(L.n.slant, "slant");
+    const scowl = mixF(L.n.brow, "brow"), brow = mixF(L.n.brow, "brow", brows);
     const hide = c01((1 - F.eyeVis) * 1.1);
     // The human lid morph closes much farther than the graphic styles at rest.
     const restingLid = this.isPortrait
-      ? Math.max(fc.squeeze, lid * 0.14, brow * (this.portrait.eyeShape === 0 ? 0.15 : 0.085))
+      ? Math.max(fc.squeeze, lid * 0.14, scowl * (this.portrait.eyeShape === 0 ? 0.15 : 0.085))
       : lid * 0.6;
-    const droop = fc.droop * w;
+    const droop = mouth.droop * mouth.w;
     this.fw = {
       eyeBlinkLeft: c01(Math.max(p.blinkL, restingLid, hide)), eyeBlinkRight: c01(Math.max(p.blinkR, restingLid, hide)),
-      eyeSquintLeft: c01(Math.max(p.squint, brow * 0.45)), eyeSquintRight: c01(Math.max(p.squint, brow * 0.45)),
+      eyeSquintLeft: c01(Math.max(p.squint, scowl * 0.45)), eyeSquintRight: c01(Math.max(p.squint, scowl * 0.45)),
       eyeWideLeft: wideL, eyeWideRight: wideR,
       cheekSquintLeft: c01(Math.max(half * 0.85, p.smile * 0.5)), cheekSquintRight: c01(Math.max(half * 0.85, p.smile * 0.5)),
       browDownLeft: c01(brow), browDownRight: c01(brow),
-      browInnerUp: c01(droop * 0.9 + c01(lid - 0.25) * 0.3 * (1 - brow)),
-      browOuterUpLeft: c01(wideL * 0.9 + c01((elh - erh) * 0.6)), browOuterUpRight: c01(wideR * 0.9 + c01((erh - elh) * 0.6)),
-      browRaise: c01(Math.max(wideL, wideR) * 0.8),
+      browInnerUp: c01(brows.droop * brows.w * 0.9 + c01(mixF(L.n.lidTop, "lidTop", brows) - 0.25) * 0.3 * (1 - brow)),
+      browOuterUpLeft: c01(archL * 0.9 + c01((elh - erh) * 0.6)), browOuterUpRight: c01(archR * 0.9 + c01((erh - elh) * 0.6)),
+      browRaise: c01(Math.max(archL, archR) * 0.8),
       mouthSmileLeft: c01(p.smile), mouthSmileRight: c01(p.smile), mouthFrownLeft: c01(droop), mouthFrownRight: c01(droop),
       jawOpen: c01(F.mouthOpen), noseSneerLeft: c01(brow * 0.5), noseSneerRight: c01(brow * 0.5),
       eyeLookX: p.eye[0], eyeLookY: p.eye[1], eyeSlant: slant, mouthCurve: F.mouthCurve, mouthWidth: F.mouthW,
@@ -1965,7 +1985,7 @@ export class BroskiScene {
         this.fw.cheekSquintRight *= still;
         this.fw.mouthCurve = .32 + (this.fw.mouthCurve - .32) * (1 - fc.smirk);
         this.fw.mouthLeft = .30 * fc.smirk;
-        this.fw.browOuterUpRight = Math.max(this.fw.browOuterUpRight, .30 * fc.smirk);
+        this.fw.browOuterUpRight = Math.max(this.fw.browOuterUpRight, .30 * brows.smirk);
       }
       if (!this.isTalking() && this.voiceLevel === null && !lips) {
         const broad = this.styleId === "person" ? .095 : .21;
@@ -1984,22 +2004,14 @@ export class BroskiScene {
       // Keep the raised brow unilateral and ease it through blends and release.
       this.fw.browRaise *= 1 - fc.doubt;
       this.fw.browDownRight = Math.max(this.fw.browDownRight, .33 * fc.doubt);
-      this.fw.eyeSquintRight = Math.max(this.fw.eyeSquintRight, .42 * fc.doubt);
-      this.fw.mouthFrownRight = Math.max(this.fw.mouthFrownRight, .27 * fc.doubt);
+      this.fw.eyeSquintRight = Math.max(this.fw.eyeSquintRight, .42 * eyes.doubt);
+      this.fw.mouthFrownRight = Math.max(this.fw.mouthFrownRight, .27 * mouth.doubt);
       this.fw.noseSneerLeft += .44 * fc.snarl;
       this.fw.noseSneerRight += .3 * fc.snarl;
       this.fw.browInnerUp = Math.max(this.fw.browInnerUp, .88 * fc.worry);
-      if (!this.mixFace && !this.angryActive) {
-        if (this.faceId === "confused" && !lips && this.voiceLevel === null) {
-          this.fw.mouthRight = .52 * w;
-        } else if (this.faceId === "unsure") {
-          this.fw.browOuterUpLeft = Math.max(this.fw.browOuterUpLeft, .6 * w);
-          this.fw.mouthFrownRight = Math.max(this.fw.mouthFrownRight, .41 * w);
-        } else if (this.faceId === "think") {
-          this.fw.browDownRight = .22 * w;
-          if (!lips && this.voiceLevel === null) this.fw.mouthPucker = .24 * w;
-        }
-      }
+      const own = (k: string, v: number): void => { if (v > .001) this.fw[k] = Math.max(this.fw[k] ?? 0, v); };
+      own("browOuterUpLeft", fc.arch); own("browDownRight", fc.knit); own("mouthFrownRight", fc.dip);
+      if (!lips && this.voiceLevel === null) { own("mouthRight", fc.aside); own("mouthPucker", fc.purse); }
     }
     if (this.styleId === "person") {
       // Lips that rest apart come together for words, kisses and Copy face,
@@ -2073,7 +2085,7 @@ export class BroskiScene {
       // which reads as suspicion, so hold that lid up and relax the brow. This
       // carries on through speech, and Copy face blends over it below. Release
       // it for a blink, a wink, a lowered brow or the raised side of a smirk.
-      const glad = p.smile * p.smile * c01(1 - brow), left = 1 - this.fw.eyeBlinkLeft, right = (1 - this.fw.eyeBlinkRight) * (1 - .8 * fc.smirk);
+      const glad = this.eyeSmile * this.eyeSmile * c01(1 - scowl), left = 1 - this.fw.eyeBlinkLeft, right = (1 - this.fw.eyeBlinkRight) * (1 - .8 * eyes.smirk);
       const most = (k: string, v: number): void => { this.fw[k] = Math.max(this.fw[k], v); };
       // Raise the lower lid softly in the shader instead of pinching the whole eye with heavy squint.
       const big = c01((this.portrait.eyeSize - 25) / 50) * .5 + (this.portrait.eyeShape === 0 ? .5 : 0);
@@ -2378,13 +2390,15 @@ export class BroskiScene {
     if (!still && time >= this.nextSaccade) { this.saccade = [(Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 0.36]; this.nextSaccade = time + 0.6 + Math.random() * 1.8; }
     const faces = this.facePoses;
     const fT = this.angryActive ? faces.anger : this.mixFace ?? faces[this.faceId];
-    const fc = this.faceCur; const fk = 1 - Math.exp(-dt * 14);
+    const fc = this.faceCur, order = this.moodOrder;
+    // People take up a mood eyes first. A camera mix is already moving in its own time, and a tapped Scowl should land at once.
+    const scowling = this.angryActive && this.faceId !== "anger";
+    order.step(fT, dt, this.styleId !== "person" || !!this.track || !!this.mixFace || scowling);
     // Leave blinks to speech and Copy face while either is active.
     const releaseLids = this.track || this.voiceSrc || this.voiceLevel !== null || this.isTalking() || this.previewingSpeech;
-    for (const key of FACE_KEYS) {
-      const target = key === "closed" && releaseLids ? 0 : fT[key];
-      fc[key] += (target - fc[key]) * fk;
-    }
+    const closed = fc.closed;
+    for (const key of FACE_KEYS) fc[key] = order[FACE_PART[key] ?? "eyes"][key];
+    fc.closed = closed + ((releaseLids ? 0 : fT.closed) - closed) * (1 - Math.exp(-dt * 14));
     d.blinkL = Math.max(d.blinkL, fc.closed);
     d.blinkR = Math.max(d.blinkR, fc.closed);
     const fw = fc.w;
@@ -2393,7 +2407,10 @@ export class BroskiScene {
       if (this.faceId === "laughing") d.pitch += .043 * fw * Math.sin(time * 15);
       if (this.faceId === "relieved") d.lift -= .017 * fw * Math.sin(Math.PI * Math.min(1, (time % 3.4) / 1.75));
     }
-    if (fc.lookW > 0.001) look = [look[0] + (fc.lookX - look[0]) * fc.lookW, look[1] + (fc.lookY - look[1]) * fc.lookW];
+    // The eyes get there first and the head turns after them, so each keeps its own share of the glance.
+    const glance = (from: FacePose): [number, number] => from.lookW > 0.001 ? [look[0] + (from.lookX - look[0]) * from.lookW, look[1] + (from.lookY - look[1]) * from.lookW] : look;
+    let turn = glance(order.head);
+    look = glance(order.eyes);
     if (fc.slowBlink > 0.05) { const cyc = (time % 3.4) / 1.1; if (cyc < 1) { const sb = Math.sin(Math.PI * cyc) * fc.slowBlink; d.blinkL = Math.max(d.blinkL, sb); d.blinkR = Math.max(d.blinkR, sb); } }
     if (this.isPortrait && !still && !this.track && !this.asleep && !this.clips.length && !directed && !this.uiFace) {
       const listening = this.assist === "listening";
@@ -2407,14 +2424,14 @@ export class BroskiScene {
     // Steady the automatic gaze during a scowl. Deliberate turns still win.
     if (contact && fc.brow > 0.001) {
       const drift = 1 - 0.82 * fc.brow;
-      look = [look[0] * drift, look[1] * drift];
+      look = [look[0] * drift, look[1] * drift]; turn = [turn[0] * drift, turn[1] * drift];
     }
     // A mood that already holds the eyes somewhere keeps them there.
     const away = contact && face && !this.uiFace && !this.reducedMotion.matches ? face.away * (1 - fc.lookW) * (1 - .8 * fc.brow) : 0;
     const focus = contact ? (1 - fc.lookW) * (this.assist === "listening" ? 1 : 0.90 + 0.1 * fc.brow) * (1 - away) : 0;
     this.eyeContact += (focus - this.eyeContact) * (1 - Math.exp(-dt * (contact && !away ? 8 : 22)));
     if (away) {
-      look = [look[0] * (1 - away), look[1] * (1 - away)];
+      look = [look[0] * (1 - away), look[1] * (1 - away)]; turn = [turn[0] * (1 - away), turn[1] * (1 - away)];
       // The head follows a glance a little way.
       d.yaw += .06 * face!.x * away; d.pitch += .04 * face!.y * away;
     }
@@ -2425,8 +2442,8 @@ export class BroskiScene {
     const bc = this.breathCur;
     for (const k of Object.keys(bc) as (keyof BreathFrame)[]) bc[k] += (breathTarget[k] - bc[k]) * kb;
     const breathHeadScale = (1 - this.trackW) * (this.isPortrait ? 1 : 0.75);
-    const headYaw = Math.max(-35 * deg, Math.min(35 * deg, look[0] * 34 * deg + fc.yaw)) + d.yaw, headPitch = Math.max(-20 * deg, Math.min(20 * deg, Math.max(-20 * deg, Math.min(20 * deg, look[1] * 20 * deg)) + fc.pitch)) + d.pitch + bc.headPitch * breathHeadScale;
-    const headRoll = -look[0] * 4 * deg + d.roll + (still ? 0 : Math.sin(time * 0.5) * 1.2 * deg) + fc.roll;
+    const headYaw = Math.max(-35 * deg, Math.min(35 * deg, turn[0] * 34 * deg + fc.yaw)) + d.yaw, headPitch = Math.max(-20 * deg, Math.min(20 * deg, Math.max(-20 * deg, Math.min(20 * deg, turn[1] * 20 * deg)) + fc.pitch)) + d.pitch + bc.headPitch * breathHeadScale;
+    const headRoll = -turn[0] * 4 * deg + d.roll + (still ? 0 : Math.sin(time * 0.5) * 1.2 * deg) + fc.roll;
     const sac = (directed ? 0.3 : 1) * (this.lookHold ? 0.15 : 1) * (1 - 0.7 * fc.lookW) * (1 - 0.8 * this.uiW);
     const eye: [number, number] = [Math.max(-1, Math.min(1, look[0] * 0.9 + this.saccade[0] * sac)), Math.max(-1, Math.min(1, look[1] * 0.9 + this.saccade[1] * sac))];
     if (away) { eye[0] += (face!.x - eye[0]) * away; eye[1] += (face!.y - eye[1]) * away; }
@@ -2446,7 +2463,10 @@ export class BroskiScene {
     const breathActive = this.breathLevel !== null || bc.chest > 0.002;
     const breath = breathActive ? bc.bodyPulse : idleBreath;
     const s = this.sp; const p = this.pose;
-    p.eye = [s.eyeX.step(eye[0], dt, 18), s.eyeY.step(eye[1], dt, 18)];
+    // A mood's glance is a quick flick. The gap between the eyes and the head shows one is under way.
+    const flick = Math.min(1, 2 * Math.hypot(order.eyes.lookX * order.eyes.lookW - order.head.lookX * order.head.lookW, order.eyes.lookY * order.eyes.lookW - order.head.lookY * order.head.lookW));
+    const eyeRate = 18 + 30 * flick;
+    p.eye = [s.eyeX.step(eye[0], dt, eyeRate), s.eyeY.step(eye[1], dt, eyeRate)];
     this.trackW += ((this.track ? 1 : 0) - this.trackW) * (1 - Math.exp(-dt * 6));
     const TR = this.track, tw = this.trackW;
     const torso = this.isPortrait && TR ? this.shoulders : null;
@@ -2467,10 +2487,11 @@ export class BroskiScene {
     const breathLift = breathActive ? bc.headLift * breathHeadScale : idleBreath * 0.006;
     p.lift = s.lift.step(d.lift + breathLift + fc.lift + bounce, dt, dancing ? 17 : this.breathLevel === "heavy" ? 13 : 7); p.near = s.near.step(d.near, dt, 7); p.lean = s.lean.step(d.lean + fc.lean + bc.headLean * breathHeadScale, dt, this.breathLevel === "heavy" ? 11 : 6);
     p.bx = s.bx.step(this.move[0] * 0.07 + shift, dt, dancing ? 12 : 4.5); p.leanB = s.leanB.step(this.move[0] * 4 * deg, dt, 4.5);
-    p.bodyShift = s.body.step(look[0] * 0.022 + d.roll * 0.03, dt, 3);
+    p.bodyShift = s.body.step(turn[0] * 0.022 + d.roll * 0.03, dt, 3);
     p.blinkL = Math.min(1, Math.max(d.blinkL, 0)); p.blinkR = Math.min(1, Math.max(d.blinkR, 0));
     if (TR) { p.blinkL = Math.max(p.blinkL, TR.blinkL * tw); p.blinkR = Math.max(p.blinkR, TR.blinkR * tw); }
-    p.smile = s.smile.step(Math.min(1, Math.max(d.smile, fc.smile, this.smileUntil > time ? 1 : 0)), dt, 12); p.squint = s.squint.step(Math.min(1, Math.max(d.squint, fc.squint)), dt, 12);
+    p.smile = s.smile.step(Math.min(1, Math.max(d.smile, fc.smile, this.smileUntil > time ? 1 : 0)), dt, this.styleId === "person" ? 15 : 12); p.squint = s.squint.step(Math.min(1, Math.max(d.squint, fc.squint)), dt, this.styleId === "person" ? 18 : 12);
+    this.eyeSmile = s.eyeSmile.step(Math.min(1, Math.max(d.smile, order.eyes.smile, this.smileUntil > time ? 1 : 0)), dt, 18);
     p.eyeScale = s.eyeScale.step(1 + d.eyeScale, dt, 16);
     {
       // Speech needs the tongue back in the mouth. Springs carry it there if an action is cut short.
@@ -2505,10 +2526,10 @@ export class BroskiScene {
       const moodJaw = talking || this.track ? 0 : fc.jaw;
       const want = !this.faceless && (this.mouthOn || fc.jaw > .01 || this.assist === "speaking" || this.track !== null) && sx.eyeVis > 0.5 ? 1 : 0;
       F.mouthVis += (want - F.mouthVis) * kf(10);
-      const droop = fc.droop * fc.w, brow = fc.brow * fc.w;
+      const lip = order.mouth, droop = lip.droop * lip.w, brow = lip.brow * lip.w;
       const curveT = Math.max(-1, Math.min(1.1, 0.32 + 0.8 * p.smile - 1.15 * droop - 0.55 * brow + sx.curve));
       F.mouthCurve += (curveT - F.mouthCurve) * kf(9);
-      const surpriseOpen = Math.max(0, (fc.eyeScale - 1) * fc.w * 2.2, d.eyeScale * 1.6);
+      const surpriseOpen = Math.max(0, (lip.eyeScale - 1) * lip.w * 2.2, d.eyeScale * 1.6);
       const flap = this.voiceLevel ?? (this.isPortrait ? null : phrase) ?? (talking ? 0.12 + 0.88 * Math.abs(Math.sin(time * 12.5)) * (0.6 + 0.4 * Math.sin(time * 4.1 + 0.7)) : 0);
       // People already gets the calibrated lip gap in jawOpen. Feeding it
       // through the slower generic mouth too kept the jaw open after speech.
@@ -2536,7 +2557,7 @@ export class BroskiScene {
         p.eye[0] = cl(p.eye[0] + .7 * r.gazeX, 1); p.eye[1] = cl(p.eye[1] + .7 * r.gazeY, 1);
         if (r.wide) this.eyeContact *= 1 - Math.min(1, r.wide * 2.5);
         p.blinkL = Math.max(p.blinkL, .65 * r.lids); p.blinkR = Math.max(p.blinkR, .65 * r.lids);
-        p.smile = Math.max(p.smile, .75 * r.smile);
+        p.smile = Math.max(p.smile, .75 * r.smile); this.eyeSmile = Math.max(this.eyeSmile, .75 * r.smile);
         p.squint = Math.max(p.squint, .38 * r.cheek); p.eyeScale += .12 * r.wide;
       }
     }

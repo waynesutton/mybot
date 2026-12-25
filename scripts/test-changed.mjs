@@ -9,8 +9,8 @@ const { values, positionals } = parseArgs({
 const checks = [
   [/^src\/(?:person-|portrait-|mimic|camhub|shoulders|mouth\.)/,
     ["person-age", "people-motion", "mimic-mouth", "portrait-fit", "talk-look"]],
-  [/^src\/(?:speech-shapes|talk-face|listen-face|reaction|voice\.|conversation\.|detector\.)/,
-    ["people-motion", "listen-face", "reaction", "talk-face", "voice-order", "voice-match", "stt"]],
+  [/^src\/(?:speech-shapes|talk-face|listen-face|mood-order|reaction|voice\.|conversation\.|detector\.)/,
+    ["people-motion", "listen-face", "mood-order", "reaction", "talk-face", "voice-order", "voice-match", "stt"]],
   [/^src\/(?:talk-look|voicecmd)\./, ["talk-look", "reaction"]],
   [/^src\/duo-math\./, ["duo-math"]],
 ];
