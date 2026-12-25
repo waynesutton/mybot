@@ -1,4 +1,5 @@
 # files.md
+- [Avatar performance](prds/avatar-performance.md) covers slider release in `src/engine.ts`, portrait loading and rebuilds in `src/person-real.ts`, browser measurements in `scripts/avatar-perf.mjs`, offline test selection in `scripts/test-changed.mjs` and playback interruption in `scripts/voice-order-test.mjs`.
 - [Typing in Talk](prds/mobile-talk-typing.md) uses `src/live.ts` for keyboard detection and `src/studio.ts` and `src/studio.css` for the visible face and controls. `scripts/mobile-talk-typing-test.mjs` checks keyboard pans and local shirt answers in BrowserBear.
 - [WebView chat](prds/native-conversation.md) uses the Talk controller in `src/live.ts` and mode conflicts in `src/modes.ts`. `scripts/api-docs-changes.mjs` detects source changes when daily reviews are enabled.
 - [Real happy and Happy +](prds/real-happy.md) use `shared/moves.ts` for names and IDs. `scripts/mood-poses.mjs` checks selection, speech and Copy face.

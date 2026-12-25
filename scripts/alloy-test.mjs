@@ -2,6 +2,7 @@
 // Check the actual style and palette controls without a camera, microphone or paid service.
 import { execFileSync } from "node:child_process";
 import assert from "node:assert/strict";
+import { setTimeout as pause } from "node:timers/promises";
 
 const target = process.argv[2] || "47503";
 const base = target === "prod" ? "https://secret-bass-765.convex.site" : "http://127.0.0.1:" + Number(target);
@@ -35,7 +36,7 @@ async function verify(width, height) {
   try {
     // The README links use public names while the saved values keep their original IDs.
     const links = { gloss: "broski", visi: "visi", clay: "clay", people: "person",
-      feelings: "feelings", flat: "broski", lumi: "lumi", alloy: "alloy", sila: "sila", visor: "visor", baymax: "baymax" };
+      feelings: "feelings", flat: "broski", lumi: "lumi", alloy: "alloy", sila: "sila", visor: "visor", baymax: "baymax", "2x": "2x", aumi: "aumi" };
     for (const [name, id] of Object.entries(links)) {
       const scene = await open("?style=" + name);
       check(scene.styleId === id && !scene.orbOn && scene.flatOn === (name === "flat"), name + " style link");
@@ -57,7 +58,11 @@ async function verify(width, height) {
     const orb = () => b.styleId === "feelings" && b.orbOn && b.getColors().headMid === "#454545" &&
       get("#orb-colour").ariaPressed === "true" && get("#mood-colour").ariaPressed === "false";
     check(orb(), "legacy Orb link");
-    check(get("#styles").children.length === 10 && !get("[data-style=orb]") && !!get("[data-style=alloy]"), "ten styles including Alloy");
+    // Flat shares Gloss's style and Orb is a palette, so neither adds a button.
+    const styles = new Set(Object.values(links));
+    const buttons = [...get("#styles").children];
+    check(buttons.length === styles.size && buttons.every(button => styles.delete(button.dataset.style)),
+      "one picker button per style including Alloy");
     b.setFeeling("furious");
     b.debugAdvance(1.6);
     check(orb() && b.selectedMood === "furious", "Orb across moods");
@@ -103,6 +108,7 @@ async function verify(width, height) {
     for (const button of moodButtons) {
       b.setFeeling(button.dataset.feeling);
       poses.add(render());
+      await wait(0);
     }
     check(moodButtons.length >= 23 && poses.size === moodButtons.length, "every mood renders differently: " + poses.size + " of " + moodButtons.length);
     b.setFeeling(null);
@@ -141,8 +147,18 @@ async function verify(width, height) {
 const tab = bear("open", base+"/visi-license.txt", "--id");
 try {
   for (const [width,height] of [[390,844],[1280,800]]) {
-    const count = bear("eval", tab, "("+verify+")("+width+","+height+")");
-    assert.ok(Number(count)>25, count);
+    // Style loads and shader compilation together can exceed BrowserBear's per-command timeout.
+    bear("eval", tab, "window.alloyResult=null; ("+verify+")("+width+","+height+")" +
+      ".then(count=>window.alloyResult={count},e=>window.alloyResult={error:String(e)}); true");
+    const deadline = Date.now() + 90000;
+    let count = 0;
+    while (Date.now() < deadline) {
+      await pause(500);
+      const result = JSON.parse(bear("eval", tab, "window.alloyResult || {}"));
+      if (result.error) throw Error(result.error);
+      if (result.count) { count = result.count; break; }
+    }
+    assert.ok(count > 25, width + " Alloy checks incomplete");
     console.log(width+"×"+height+" passed "+count+" Alloy and Orb checks");
   }
 } finally { bear("close",tab); }

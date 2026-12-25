@@ -1807,7 +1807,16 @@ export class BroskiScene {
   focusId: "full" | "face" | "eyes" | "nose" | "mouth" = "full";
   private camT = { c: [0, -0.62, 0], t: [0, -0.62, 0] };
   private fw: FaceWeights = {};
-  setPerson(p: PersonParams, coarse = false): void { this.personP = clampPerson(p); this.personDirty = true; this.realDirty = true; this.personCoarse = coarse; this.duo?.refit(); this.onChange?.(); }
+  private finishedDrag = false;
+  setPerson(p: PersonParams, coarse = false): void {
+    // A range input may send its last input and change before the same frame.
+    this.finishedDrag = this.personCoarse && !coarse;
+    this.personP = clampPerson(p);
+    this.personDirty = this.realDirty = true;
+    this.personCoarse = coarse;
+    this.duo?.refit();
+    this.onChange?.();
+  }
   getPerson(): PersonParams { return { ...this.personP }; }
   visi?: (width: number, height: number, voice: number | null, mouth: MouthFrame, pose: Pick<BroskiScene["pose"], "yaw" | "pitch" | "roll" | "blinkL" | "blinkR" | "smile" | "near">, frame: Float32Array) => void;
   /** A friend's Visi during a call. It draws in place of the editor's own. */
@@ -2865,7 +2874,10 @@ export class BroskiScene {
       (this.guestVisi ?? this.visi)?.(useFbo ? rw : W, useFbo ? rh : H, this.voiceLevel, this.fx, p, F);
     } else if (this.isPortrait) {
       this.preparePeople();
-      if (this.realR && this.realDirty) { this.realR.setParams(this.portrait, this.styleId === "alloy"); this.realDirty = false; }
+      if (this.realR && this.realDirty) {
+        this.realR.setParams(this.portrait, this.styleId === "alloy", this.finishedDrag);
+        this.realDirty = this.finishedDrag = false;
+      }
       const useReal = this.realActive();
       const fallback = this.realFailed || !!this.realR?.state.error;
       this.canvas.toggleAttribute("data-loading-person", !useReal && !fallback);

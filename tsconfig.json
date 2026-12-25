@@ -11,6 +11,8 @@
     ],
     "skipLibCheck": true,
     "allowImportingTsExtensions": true,
+    "incremental": true,
+    "tsBuildInfoFile": ".cache/avatar.tsbuildinfo",
     "noEmit": true
   },
   "include": [

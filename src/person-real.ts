@@ -71,14 +71,15 @@ export class RealisticRenderer {
   get rig() { return this.impl?.rig; }
   get ready(): boolean { return this.state.ready; }
   private alloy = false;
-  /** Called on every slider move; the CPU rebuild (morphs + subdivision + cards) is debounced to 140 ms. */
-  setParams(p: PersonParams, alloy = false): void {
+  /** Combine rapid slider input, then draw the final shape on the release frame. */
+  setParams(p: PersonParams, alloy = false, finishedDrag = false): void {
     // Never show the last person's hair or anatomy on a newly selected android.
     const switched = alloy !== this.alloy;
     this.alloy = alloy;
     this.p = { ...p }; if (!this.impl) return;
     clearTimeout(this.pendingT);
-    if (switched || !this.applied) this.build(); else this.pendingT = window.setTimeout(() => this.build(), 140);
+    if (finishedDrag || switched || !this.applied) this.build();
+    else this.pendingT = window.setTimeout(() => this.build(), 140);
   }
   private build(): void {
     if (!this.impl || !this.p) return; const sig = this.alloy ? "alloy" : JSON.stringify(this.p); if (sig === this.applied) return;
@@ -110,10 +111,22 @@ async function makeImpl(gl: WebGL2RenderingContext, baseUrl: string) {
   function sh(t: number, s: string): WebGLShader { const o = gl.createShader(t)!; gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error("realistic shader: " + gl.getShaderInfoLog(o)); return o; }
   function prog(vs: string, fs: string) { const p = gl.createProgram()!; gl.attachShader(p, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p) ?? "link"); const u: Record<string, WebGLUniformLocation | null> = {}; return { p, u: (n: string) => (n in u ? u[n] : (u[n] = gl.getUniformLocation(p, n))) }; }
   let alloyBody: ReturnType<typeof createAlloyBody> | undefined;
-  const pSkin = prog(SKIN_VS, SKIN_FS), pHair = prog(HAIR_VS, HAIR_FS), pEye = prog(EYE_VS, PERSON_EYE_FS), pLash = prog(LASH_VS, LASH_FS), pTongue = prog(TONGUE_VS, tongueFS(NOISE));
   let pOptic: ReturnType<typeof prog> | undefined;   // Alloy only
   const loadImg = (url: string): Promise<HTMLImageElement> => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error("image " + url)); im.src = url; });
-  const [buf, imD, imH] = await Promise.all([fetch(baseUrl + "head.bin").then((r) => { if (!r.ok) throw new Error("head.bin " + r.status); return r.arrayBuffer(); }), loadImg(baseUrl + "skin_detail.webp"), loadImg(baseUrl + "hair_strands.webp")]);
+  // Start the downloads before shader compilation blocks the main thread.
+  const [buf, imD, imH, programs] = await Promise.all([
+    fetch(baseUrl + "head.bin").then((r) => { if (!r.ok) throw new Error("head.bin " + r.status); return r.arrayBuffer(); }),
+    loadImg(baseUrl + "skin_detail.webp"),
+    loadImg(baseUrl + "hair_strands.webp"),
+    Promise.resolve().then(() => ({
+      pSkin: prog(SKIN_VS, SKIN_FS),
+      pHair: prog(HAIR_VS, HAIR_FS),
+      pEye: prog(EYE_VS, PERSON_EYE_FS),
+      pLash: prog(LASH_VS, LASH_FS),
+      pTongue: prog(TONGUE_VS, tongueFS(NOISE)),
+    })),
+  ]);
+  const { pSkin, pHair, pEye, pLash, pTongue } = programs;
   const mkTex = (im: HTMLImageElement | HTMLCanvasElement, clampT: boolean): WebGLTexture => { const t = gl.createTexture()!; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, clampT ? gl.CLAMP_TO_EDGE : gl.REPEAT); gl.bindTexture(gl.TEXTURE_2D, null); return t; };
   const texD = mkTex(imD, false), texH = mkTex(imH, true), texBrow = mkTex(browAtlas(), true);
   let portrait: WebGLTexture | undefined;

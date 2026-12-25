@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "test:changed": "node scripts/test-changed.mjs",
+    "test:perf": "node scripts/avatar-perf.mjs",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "deploy": "npx @convex-dev/static-hosting deploy",
