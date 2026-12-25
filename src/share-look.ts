@@ -152,6 +152,10 @@ export function applyLookSnapshot(scene: AvatarScene, raw: string): void {
 }
 
 export function initShareLook(scene: AvatarScene, bg: BgLayer, shareVisi: ShareVisi): void {
+  const lookButton = document.querySelector<HTMLButtonElement>("#copy-look")!;
+  const label = lookButton.textContent;
+  let resetLabel: number | undefined;
+
   async function copy(embed: boolean) {
     const controls = document.getElementById(embed ? "share-embed" : "share-look")!;
     const status = controls.querySelector('[role="status"]')!;
@@ -162,6 +166,11 @@ export function initShareLook(scene: AvatarScene, bg: BgLayer, shareVisi: ShareV
     status.textContent = "";
     try {
       await navigator.clipboard.writeText(text);
+      if (!embed) {
+        // The mobile dock can cover the status below the button.
+        lookButton.textContent = "Copied";
+        resetLabel = window.setTimeout(() => { lookButton.textContent = label; }, 2000);
+      }
       status.textContent = embed ? "Embed code copied." : "Look link copied.";
     } catch {
       status.textContent = "Select and copy the text below.";
@@ -171,6 +180,15 @@ export function initShareLook(scene: AvatarScene, bg: BgLayer, shareVisi: ShareV
       output.select();
     }
   }
-  document.getElementById("copy-look")!.onclick = () => copy(false);
+  lookButton.onclick = async () => {
+    window.clearTimeout(resetLabel);
+    lookButton.textContent = label;
+    lookButton.disabled = true;
+    try {
+      await copy(false);
+    } finally {
+      lookButton.disabled = false;
+    }
+  };
   document.getElementById("copy-embed")!.onclick = () => copy(true);
 }

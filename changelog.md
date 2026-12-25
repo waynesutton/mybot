@@ -5,6 +5,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 ## [Unreleased]
 
 ### Fixed
+- [Copy look link](prds/copy-look-confirmation.md) shows Copied on the button for two seconds, even when the mobile dock covers the message below it.
 - [Typing in Talk](prds/mobile-talk-typing.md) keeps the avatar visible when the phone keyboard moves the page. People answers “What color shirt do you have on?” from the current look.
 - People no longer close their lips for the [silent B or P](prds/silent-letters.md) in “debt,” “doubt,” “subtle” and “receipt” during Talk, Type and Record.
 - Talk recognizes greetings and names before search questions. Avatar looks around while it checks and stops when you interrupt.

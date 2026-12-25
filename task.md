@@ -5,6 +5,7 @@
 ## In Progress
 
 ## Completed
+- [x] 2026-12-25 20:47 UTC Released [Copy look link confirmation](prds/copy-look-confirmation.md) on mybot.wtf in static release `201baa69`.
 - [x] 2026-12-25 19:08 UTC Released [mood changes that start with the eyes](prds/face-and-talk-study.md#moods-arrive-in-order) for People on mybot.wtf in static release `b06b9205`. Matched 94 files on the origin and checked all 35 moods on the live site.
 - [x] 2026-12-25 09:50 UTC Shipped [faster portrait edits](prds/avatar-performance.md) in static release `773e8310`. Verified all 91 origin files, 22 public URLs and six slider edits on the next frame in a phone-sized browser. Added cached type checks and focused tests for developers and agents.
 - [x] 2026-12-25 09:21 UTC Released [carried lip shapes](prds/face-and-talk-study.md#lips-carry-a-shape-across-sounds) and [a listening face](prds/face-and-talk-study.md#listening-while-you-talk) for People on mybot.wtf. Matched 91 files on the origin and ran the listening and talking face tests against the live site. The microphone was simulated.

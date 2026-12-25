@@ -40,7 +40,7 @@
 - [Pick builds](prds/pick-and-film.md) use `scripts/about-docs.ts` and `vite.config.ts` to detect local film assets. `scripts/social-card.ts` and `scripts/social-card-test.mjs` generate and check Open Graph and X previews from `public/og.png`.
 - `index.html` places Copy look link below the style picker. Visi options come first when Visi is selected.
 - [Visi controls](prds/visi-controls.md) covers activity and gesture handling in `src/visi-ui.ts`, panel styles in `src/studio.css`, and browser checks in `scripts/visi-controls-test.mjs`. [Material breakdown restoration patch](prds/material-breakdown.restore.patch) keeps the retired editor and guide outside the app.
-- The Look and Settings tabs in `index.html` use `src/share-look.ts` for separate link and embed copy messages and manual selection.
+- The Look and Settings tabs in `index.html` use `src/share-look.ts` for [Copy look link confirmation](prds/copy-look-confirmation.md), embed messages and manual selection.
 - [First picks](prds/pick-first-visit.md) covers the people icon and per-style editor history in `src/studio.ts`.
 - [Move and desktop trays](prds/move-and-trays.md) covers the Settings button in `index.html`, joystick focus in `src/studio.ts` and tray placement in `src/studio.css`.
 - [Pick and homepage sound](prds/pick-and-film.md) covers portrait selection in `src/studio.css` and the audio fallback in `src/intro.ts`. The playback checks live in `scripts/launch-film-test.mjs`.

@@ -22,6 +22,10 @@ async function verify() {
   layer.set(true, BGS.findIndex(b => b.id === "chroma"));
   layer.opts.chroma = {key: 1};
   byId("copy-look").click();
+  await wait(0);
+  check(byId("copy-look").textContent === "Copied", "Missing button confirmation");
+  await wait(2150);
+  check(byId("copy-look").textContent === "Copy look link", "Copy label did not reset");
   const link = new URL(copied);
   check(link.origin === location.origin && link.pathname === "/", "Wrong editor origin");
   check(!link.searchParams.has("unrelated") && link.searchParams.get("mood") === "delighted", "Unexpected URL state");
@@ -116,6 +120,10 @@ async function verify() {
   byId("copy-embed").click();
   const field = byId("share-output");
   check(!field.hidden && field.value === copied && field.selectionEnd === copied.length, "Manual copy fallback");
+  byId("copy-look").click();
+  await wait(0);
+  check(byId("copy-look").textContent === "Copy look link" &&
+    !byId("share-look").querySelector("textarea").hidden, "Blocked copy showed success");
   return styles;
 }
 
