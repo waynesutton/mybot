@@ -142,10 +142,11 @@ const drawn = (await Promise.all(shares.map(async share => {
 assert.equal(drawn.length,looks.length);
 for (const {name,error,shots} of drawn) { assert.equal(error,0,"WebGL error on "+name); assert.ok(shots.every(([,solid])=>solid>9000),name+" is missing"); }
 // Cornrows lie flat on the scalp. Every other textured style stands out past a bald head.
+// Compare shares, not pixel counts: the canvas has a quarter of the pixels on a 1x screen.
 const bald = drawn.find(d=>d.name==="style "+P.HAIR_STYLES[0]).shots;
 for (const id of Object.keys(COIL_STYLES).filter(id=>id!=="cornrows")) {
   const name = "style "+P.HAIR_STYLES[P.HAIR_KEYS.indexOf(id)], {shots} = drawn.find(d=>d.name===name);
-  shots.forEach(([,solid],i)=>assert.ok(solid>bald[i][1]+4000,`${name} drew no hair from the ${i ? "back" : "front"}`));
+  shots.forEach(([,solid],i)=>assert.ok(solid>bald[i][1]*1.013,`${name} drew no hair from the ${i ? "back" : "front"}`));
 }
 assert.equal(new Set(drawn.map(d=>d.shots.join())).size,looks.length,"Two looks draw the same picture");
 // Gray stays at the temples, so the top of a close cut must not turn flat gray. Dye has to show there.

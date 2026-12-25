@@ -5,6 +5,8 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 ## [Unreleased]
 
 ### Fixed
+- Ask a People avatar what it can do and it now names Bite lip and Pout. See [Auto](prds/copy-face-and-moods.md).
+- The breathing and textured hair tests no longer fail on slow frames or standard-resolution screens.
 - In People, [Bite lip](prds/copy-face-and-moods.md#second-camera-retest) now shows the upper teeth catching one side of the lower lip. Copy face can follow a subtler tuck and hold the pose through a blurry frame.
 - [Puff cheeks](prds/puff-cheeks.md) fills a rounder cheek and moves the hair beside it. Works with every cut, breathing, Bite lip and Pout.
 - Your friend now sees the avatar you set up when you start or join a call, including People portraits, custom colors and Visi characters. Your own look comes back when the call ends. People embeds also show the right portrait again. See [Your avatar in a call](prds/call-relay.md#your-avatar-in-a-call-2026-12-24).

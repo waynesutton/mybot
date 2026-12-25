@@ -21,6 +21,8 @@ async function verifyInBrowser(width, height, tag) {
   frame.src = "/?style=person";
   document.body.replaceChildren(frame);
   const expect = (v, msg) => { if (!v) throw Error(`${tag}: ${msg}`); };
+  // A slow frame can leave a tray sliding or a button fading after a fixed wait. Measure once that ends.
+  const settled = el => Promise.race([Promise.allSettled(el.getAnimations().map(a => a.finished)), wait(3000)]);
 
   try {
     for (let i = 0; i < 200 && !frame.contentWindow.__personReal?.ready; i++) await wait(60);
@@ -39,6 +41,7 @@ async function verifyInBrowser(width, height, tag) {
     el("#actbtn").click();
     await wait(260);
     const tray = el("#acttray");
+    await settled(tray);
     const quick = el("#quickacts");
     const breathSec = el("#acttray .breath-section");
     const party = el("#acttray .party-actions");
@@ -71,6 +74,7 @@ async function verifyInBrowser(width, height, tag) {
       expect(b.breath === level, `${level} did not activate`);
       expect(dockBtn.getAttribute("aria-pressed") === "true", `${level} dock pressed`);
       await wait(240);
+      await settled(dockBtn);
       const cs = w.getComputedStyle(dockBtn);
       const bg = cs.backgroundColor.match(/\d+/g)?.map(Number) ?? [255];
       const fg = cs.color.match(/\d+/g)?.map(Number) ?? [0];
@@ -133,6 +137,7 @@ async function verifyInBrowser(width, height, tag) {
     actbtn.setPointerCapture = () => {};
     actbtn.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, isPrimary: true, button: 0, pointerId: 91 }));
     await wait(220);
+    await settled(el("#acttray"));
     const lr = el("#acttray [data-breath='light']").getBoundingClientRect();
     actbtn.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, isPrimary: true, pointerId: 91, clientX: lr.x + lr.width / 2, clientY: lr.y + lr.height / 2 }));
     expect(el("#acttray [data-breath='light']").classList.contains("hot"), "Drag from Act should highlight Light breath");
