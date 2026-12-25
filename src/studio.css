@@ -351,10 +351,10 @@ body.fit-page:not(.typing) {
 #portrait-grid {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px 8px}
 #panel #portrait-grid button {flex-direction:column;font-size:13px;line-height:1.2;gap:6px;min-width:0}
 .portrait-image {display:block;width:100%;aspect-ratio:1;border-radius:10px}
-.john-ages:not([hidden]) {display:grid;grid-template-columns:auto repeat(3,minmax(0,1fr));gap:6px;align-items:center;font-size:14px;font-weight:600}
-#portrait-grid + .john-ages {margin-top:12px}
-#panel .john-ages button {min-height:44px;border-radius:12px;background:var(--fill);color:var(--ink)}
-#panel .john-ages button[aria-pressed=true] {background:var(--selection);box-shadow:var(--press);font-weight:700}
+.portrait-ages:not([hidden]) {display:grid;grid-template-columns:auto repeat(3,minmax(0,1fr));gap:6px;align-items:center;font-size:14px;font-weight:600}
+#portrait-grid + .portrait-ages {margin-top:12px}
+#panel .portrait-ages button {min-height:44px;border-radius:12px;background:var(--fill);color:var(--ink)}
+#panel .portrait-ages button[aria-pressed=true] {background:var(--selection);box-shadow:var(--press);font-weight:700}
 #person [data-key=shirtStyle] .pc-ch {grid-template-columns:repeat(2,minmax(0,1fr))}
 #portrait-grid [aria-pressed=true] {font-weight:700}
 #portrait-grid [aria-pressed=true] .portrait-image {outline:2px solid var(--ink);outline-offset:2px}
@@ -746,7 +746,7 @@ body.emote-on #hud,body.kb-open :is(#dock,#dockshow) {display:none}
 #person .pc-gallery[aria-expanded=true]::after {transform:rotate(225deg)}
 #person .pc-portraits:not([hidden]) {gap:8px;grid-template-columns:repeat(4,minmax(0,1fr));padding:3px}
 #person #portraits button,.portrait-image {
-  background-image:url(/person-real/portraits.webp?v=34);background-size:400% calc(100% * var(--portrait-rows));
+  background-image:url(/person-real/portraits.webp?v=35);background-size:400% calc(100% * var(--portrait-rows));
 }
 #person #portraits button {
   display:flex;align-items:flex-end;justify-content:center;aspect-ratio:1;height:auto;

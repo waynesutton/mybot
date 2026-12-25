@@ -37,6 +37,7 @@ export const P_DEFS = [
   ["eyeRed", 255, 63], ["eyeGreen", 255, 125], ["eyeBlue", 255, 122],
   ["shirtStyle", 3, 0], ["zip", 100, 55],
   ["shirtRed", 255, 38], ["shirtGreen", 255, 50], ["shirtBlue", 255, 79],
+  ["ageLines", 100, 50], ["greyHair", 100, 50],
 ] as const;
 export type PKey = (typeof P_DEFS)[number][0];
 export type PersonParams = Record<PKey, number>;
@@ -103,11 +104,14 @@ export function randomPerson(rnd: () => number = Math.random): PersonParams {
   o.glasses = rnd() < 0.4 ? 1 + Math.floor(rnd() * MAX.glasses) : 0; r("frame"); o.tint = o.glasses === 4 ? 1 + Math.floor(rnd() * 5) : 0;
   o.hat = rnd() < 0.3 ? 1 + Math.floor(rnd() * 4) : 0; r("hatColor");
   r("age", MIN_AGE, 95); r("shirt", 0, SHIRT.length - 1);
-  if (o.age > 75 && rnd() < 0.6) o.hairColor = 9;
+  // Keep the base color so the same cut can grow younger again.
+  if (o.age > 75) r("greyHair", 24, 84);
   o.earrings = rnd() < 0.3 ? 1 + Math.floor(rnd() * 4) : 0;
   // Last, so the rest of a seeded look stays the same.
   if (o.skin < 6 && rnd() < 0.4) o.lipNatural = pick(LIP_TONES[lipToneFor(o.skin)].shades);
   r("shirtStyle");
+  r("ageLines", 23, 80);
+  if (o.age <= 75) r("greyHair", 20, 80);
   return o;
 }
 
@@ -229,11 +233,12 @@ export const EARRINGS = ["None", "Pearl studs", "Gold hoops", "Drops", "Jeweled"
 export const HATS = ["None", "Baseball cap", "Beanie", "Flight cap", "Sun hat"];
 
 // Only age and grooming change. A shirt, glasses or a new eye color survive the comparison.
+export const PORTRAIT_AGES = [26, 42, 62] as const;
 export const JOHN_AGES = {
   26: { age: 26, hair: 40, hairVolume: 12, hairColor: 2, highlight: 10, beard: 0, stubble: 0, beardLength: 18, beardFullness: 40 },
   42: { age: 42, hair: 40, hairVolume: 53, hairColor: 2, highlight: 1, beard: 8, stubble: 26, beardLength: 23, beardFullness: 47 },
   62: { age: 62, hair: 40, hairVolume: 86, hairColor: 2, highlight: SILVER_HIGHLIGHT, beard: 2, stubble: 38, beardLength: 34, beardFullness: 78 },
-} satisfies Record<number, Partial<PersonParams>>;
+} satisfies Record<typeof PORTRAIT_AGES[number], Partial<PersonParams>>;
 
 // Keep preset values independent of saved slots, and create a fresh editable copy on selection.
 export const portraits: Record<string, Partial<PersonParams>> = {
@@ -528,9 +533,13 @@ export const portraits: Record<string, Partial<PersonParams>> = {
   },
 };
 
-// Share links contain sliders, not names. Match John's sculpt independently of his age and styling.
-export function hasJohnFace(p: PersonParams): boolean {
-  return (["jaw", "chin", "ridge", "noseProfile", "jawAngle"] as const).every(k => p[k] === portraits.John[k]);
+// Saved links have no name. These measurements distinguish all the portraits
+// without depending on age, skin tone, clothing, hair or makeup.
+const FACE_KEYS = ["jaw", "chin", "ridge", "noseProfile", "jawAngle", "width", "length", "cheeks"] as const;
+const baseFace = defaultPerson();
+const faces = Object.entries(portraits);
+export function portraitName(p: PersonParams): string | undefined {
+  return faces.find(([, face]) => FACE_KEYS.every(k => p[k] === (face[k] ?? baseFace[k])))?.[0];
 }
 
 // Keep link decoding and other presets independent of the opening portrait.

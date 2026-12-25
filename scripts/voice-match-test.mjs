@@ -13,6 +13,10 @@ const same = (a, b, note) => { assert.deepEqual(a, b, note); checks++; };
 for (const name of Object.keys(P.portraits)) {
   const p = look(name), voice = matchVoice("person", p);
   same(nearestPortrait(p), name);
+  for (const age of [21, ...P.PORTRAIT_AGES, 100]) {
+    const changed = { ...p, age, ageLines: 21, greyHair: 80, shirtStyle: 3, zip: 42 };
+    same(nearestPortrait(P.decodePerson(P.encodePerson(changed))), name, name + " at " + age);
+  }
   // Links carry a rounded copy of the look and no name.
   same(matchVoice("person", P.decodePerson(P.encodePerson(p))), voice, name + " link");
   same(matchVoice("person", { ...p, hair: 0, hairColor: 5, shirt: 3, glasses: 2, lipColor: 4 }), voice, name + " restyled");

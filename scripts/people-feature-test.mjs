@@ -55,6 +55,8 @@ async function test(look, ranges) {
     hairRed:{hair:22,hairColor:32}, hairGreen:{hair:22,hairColor:32}, hairBlue:{hair:22,hairColor:32},
     zip:{shirtStyle:3}, shirtRed:{shirt:10}, shirtGreen:{shirt:10}, shirtBlue:{shirt:10},
     eyeRed:{eyeColor:10}, eyeGreen:{eyeColor:10}, eyeBlue:{eyeColor:10}};
+  // These always work. Use an older portrait so differences read at test resolution.
+  const examples = {ageLines:{age:72}, greyHair:{age:64,hair:40,hairColor:1}};
   const tongue = ["tongueLength","tongueWidth","tongueTip","tongueColor","mouthShine"];
   const smiling = ["smileWidth","smileCurve","teethSize","teethShape","teethEven","teeth","teethLength","teethGap","gums","lowerTeeth"];
   // These read best on lips at rest.
@@ -108,7 +110,7 @@ async function test(look, ranges) {
       scene.setVoiceSource(null);
       scene.setFeeling("delighted");
     }
-    const data = {...base,...context[key]};
+    const data = {...base,...context[key],...examples[key]};
     let before;
     counts[key] = [];
     for (const value of values(lo,hi)) {

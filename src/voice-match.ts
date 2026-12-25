@@ -1,5 +1,5 @@
 import type { StyleId } from "./engine";
-import { P_DEFS, hasJohnFace, clampPerson, defaultPerson, portraits, type PersonParams, type PKey } from "./person-params";
+import { P_DEFS, portraitName, clampPerson, defaultPerson, portraits, type PersonParams, type PKey } from "./person-params";
 import { defaultVoice, type VoiceId } from "../shared/voices";
 
 const men = new Set(["John", "Darius", "Theo", "Kofi", "Miles", "Leon", "Ezra", "Andre", "Malik", "Dev", "Ellis", "Sam"]);
@@ -12,15 +12,16 @@ const others: Record<string, VoiceId> = {
   Noa: "river",
 };
 
-// Bone structure and age, so changing clothes, makeup or hair keeps the voice.
-const SHAPE: PKey[] = ["skin", "age", "head", "width", "length", "jaw", "chin", "cheeks", "ears", "eyeSize", "eyeSpacing",
+// Age can change the voice within a portrait, but never which portrait fits.
+const SHAPE: PKey[] = ["skin", "head", "width", "length", "jaw", "chin", "cheeks", "ears", "eyeSize", "eyeSpacing",
   "noseSize", "noseWidth", "mouthWidth", "lips", "ridge", "bridge", "jawAngle"];
 const max = Object.fromEntries(P_DEFS.map(d => [d[0], d[1]])) as Record<PKey, number>;
 const examples = Object.entries(portraits).map(([name, changes]) => ({ name, look: clampPerson({ ...defaultPerson(), ...changes }) }));
 
 /** The starting portrait a look is closest to. Links and saved looks carry no name. */
 export function nearestPortrait(p: PersonParams): string {
-  if (hasJohnFace(p)) return "John";
+  const exact = portraitName(p);
+  if (exact) return exact;
   let best = "Mei", least = Infinity;
   for (const { name, look } of examples) {
     const distance = SHAPE.reduce((sum, k) => sum + ((p[k] - look[k]) / max[k]) ** 2, 0);

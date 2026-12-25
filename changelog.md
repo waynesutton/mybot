@@ -23,6 +23,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - Talk and Call mode no longer hold Delighted as a waiting face (Talk starts in calm and relaxes delighted replies to warm once speech ends; Call clears Delighted while waiting and stops live camera smiles from saving into your resting look). People Delighted now uses a softer candid smile with clear lower-lid smiling eyes and smoother cheeks. See [People lips, teeth and smiles](prds/people-lips-and-teeth.md#sixth-pass).
 
 ### Added
+- All 33 People portraits have shortcuts for 26, 42 and 62. The Age slider moves from 21 to 100. In Face, adjust Age lines and Grey hair independently. Saved looks and links remember both settings.
 - [Aumi](prds/aumi.md) joins Pick and the homepage cards. The yellow robot blinks through mechanical shutters and lights up its eyes and speaker slots as it talks. Try a mood, then add a wink or a nod in Act.
 - [Ten moods](prds/ten-moods.md) bring the tray to 33: Confused, Sleepy, Excited, Bored, Laughing, Proud, Relieved, Worried, Disgusted and Unimpressed. Tap one or ask for it by name. Moods now appear in alphabetical order, with every button the same size.
 - **Auto** lets avatars pick their own moods and moves in Talk and on calls. It starts on. Turn it off in Act or call settings. Bots can now name their moves when you ask, and every move works by voice, such as “do a head bob”. Call settings show every move your avatar has. See [Auto](prds/auto-moves.md).

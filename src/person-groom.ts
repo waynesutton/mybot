@@ -9,8 +9,9 @@ function smooth(a: number, b: number, v: number) {
 
 // Shape the neutral mouth before subdivision. Both sides of the seal
 // travel together at the corners, while each lip grows away from the seam.
-export function sculptLips(points: Float32Array, p: PersonParams) {
-  const upper = (p.upperLip-50)/50, lower = (p.lowerLip-50)/50;
+export function sculptLips(points: Float32Array, p: PersonParams, maturity = 0) {
+  // Keep the seam and the user's choices. Narrow the pads gradually in later years.
+  const upper = (p.upperLip-50)/50 - .52*maturity, lower = (p.lowerLip-50)/50 - .36*maturity;
   const bow = (p.cupidBow-50)/50, depth = (p.lipDepth-50)/50, corners = (p.mouthCorners-50)/50;
   if (!upper && !lower && !bow && !depth && !corners) return;
   // Same inner rim vertices as the dental surface in the portrait renderer.

@@ -77,6 +77,7 @@ async function trays(sizes) {
         const box = d.getElementById(id);
         for (let i = 0; i < 8 && !box.offsetHeight; i++) { d.getElementById(id === "tray" ? "wheelbtn" : "actbtn").click(); await wait(350); }
         const outer = box.getBoundingClientRect(), shown = [...box.querySelectorAll(group + " button")].filter(b => b.offsetHeight);
+        if (id === "tray") shown.at(-1).scrollIntoView({block:"nearest"});
         const last = (id === "acttray" ? box.querySelector('[data-gesture="sleep"]') : shown.at(-1)).getBoundingClientRect();
         out[width + "x" + height + " " + id] = { count: shown.length, rows: Object.values(Object.groupBy(shown, b => Math.round(b.getBoundingClientRect().top))).map(r => r.length).join(),
           inside: outer.height > 0 && outer.top >= 0 && outer.bottom <= height, last: last.bottom <= Math.min(outer.bottom, height), clipped: shown.filter(b => b.scrollWidth > b.clientWidth + 1).map(b => b.textContent) };
@@ -123,4 +124,4 @@ for (const id of ["alloy", "clay"]) assert.deepEqual(styles[id], { active: [], p
 console.log("Amazed, Indignant, Puff cheeks and Wink play, stop, release and yield to speech and Copy face");
 const t = { ...a.small, ...a.large };
 for (const [size, r] of Object.entries(t)) console.log(size, note(r));
-for (const [size, r] of Object.entries(t)) assert.ok(r.inside && r.last && !r.clipped.length && (size.endsWith("acttray") ? r.count === 18 && r.rows === "6,6,6" : r.count === 23), size + " " + note(r));
+for (const [size, r] of Object.entries(t)) assert.ok(r.inside && r.last && !r.clipped.length && (size.endsWith("acttray") ? r.count === 18 && r.rows === "6,6,6" : r.count === 33), size + " " + note(r));

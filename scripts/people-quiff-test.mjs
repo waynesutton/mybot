@@ -13,11 +13,11 @@ const url = "http://127.0.0.1:" + Number(process.argv[2] || 5391) + "/?style=per
 const quiff = P.HAIR_KEYS.indexOf("quiff");
 const romy = { ...P.defaultPerson(), ...P.portraits.Romy };
 
-// Saved looks read their settings by position, so the new one has to come last.
-assert.equal(P.P_KEYS.at(-1), "earrings");
+// Keep the original position even when later settings are appended.
+assert.equal(P.P_KEYS.indexOf("earrings"), 112);
 assert.equal(P.EARRINGS.length, P.pMax("earrings") + 1);
 const code = Buffer.from(P.encodePerson(romy), "base64url");
-const older = P.decodePerson(code.subarray(0, code.length - 1).toString("base64url"));
+const older = P.decodePerson(code.subarray(0, 1 + P.P_KEYS.indexOf("earrings")).toString("base64url"));
 assert.deepEqual(older, { ...romy, earrings: 0 }, "A link from before earrings should open without them");
 assert.deepEqual(P.decodePerson(P.encodePerson(romy)), romy);
 for (let style = 1; style < P.EARRINGS.length; style++) {

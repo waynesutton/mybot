@@ -476,7 +476,7 @@ in vec2 vBeard; uniform vec3 uBeard; uniform vec3 uBeardHair;
 ${SHIRT_CUT}
 ${SHIRT_DETAIL}
 uniform vec3 uCam; uniform vec3 uSkin; uniform vec3 uBrow; uniform vec3 uShirt; uniform float uAge; uniform float uEyeR; uniform float uCry;
-uniform float uSilver; uniform float uWings;
+uniform float uSilver; uniform float uTissue; uniform float uWings;
 uniform vec3 uHair; uniform float uHairOn; uniform sampler2D uBrowAtlas; uniform sampler2D uDetail; uniform int uDebug; uniform vec4 uLip; uniform vec2 uGroom; uniform vec4 uSkinX; uniform vec4 uBrowS; uniform vec4 uBrowE;   // uBrowE: brow down, inner raise (sad), whole-brow raise L, R (surprise) (1.25.12: the painted brows follow the face)
 out vec4 o;
 ${NOISE}${SCALP}
@@ -594,10 +594,10 @@ void main(){
       float chin=(1.-smoothstep(.012,.044,abs(vRest.x)))*smoothstep(.035,.066,-vRest.y);
       float temple=smoothstep(.039,.064,abs(vRest.x));
       float cluster=.73+.27*sin(410.*vRest.x+2.*sin(vRest.y*196.));
-      float amount=(.1+.74*uAge)*(.42+2.15*chin+.63*temple)*cluster;
+      float amount=uSilver*(.68+1.45*chin+.65*temple)*cluster;
       float seed=fract(vZ2.x*3.91+vZ2.y*7.37+r*.76);
       float silver=1.-smoothstep(amount*.46,amount,seed);
-      pigment=mix(natural,vec3(.34,.33,.31)*(.45+.8*vZ2.y),silver);
+      pigment=mix(natural,vec3(.27,.26,.25)*(.31+.86*vZ2.y),silver);
     }
     vec3 col=(pigment+.003)*(.34+.56*key+.19*rim)*(.55+.8*r);
     col+=vec3(.021,.018,.016)*(.16+.84*vZ2.x)*(sheen+.3*rim)*uStudio.z;
@@ -745,12 +745,12 @@ void main(){
   alb=mix(alb,uBeardHair*.48+.07*base,vBeard.x*(.45+.55*vBeard.x)*min(.96,mix(.30,1.06,uBeard.y)*(.70+.55*hairSpot)));
   // Carry a little silver through to cropped stubble behind the strands.
   if(uSilver>0. && vBeard.x>0.){
-    float roots=mix(.2,hairSpot,detail)*vBeard.x*(.08+.39*uAge);
+    float roots=mix(.2,hairSpot,detail)*vBeard.x*.18*uSilver;
     // A flecked grey chin still reads at phone size, when most individual hairs are subpixel.
     float silverChin=smoothstep(.041,.066,-vRest.y)*(1.-smoothstep(.019,.048,abs(vRest.x)));
     alb+=vec3(.16,.15,.14)*roots;
-    float grey=silverChin*smoothstep(.08,.46,uAge)*min(1.,vBeard.x*1.7)*uBeard.y;
-    alb=mix(alb,vec3(.38,.36,.33)*(.6+.76*hairSpot),grey);
+    float grey=(.11+.31*silverChin)*smoothstep(.08,.94,uSilver)*min(1.,vBeard.x*1.7)*uBeard.y;
+    alb=mix(alb,vec3(.22,.21,.20)*(.25+1.4*hairSpot),grey);
   }
   // Eyeliner thickens towards the outer corner. The lower line stays thin.
   float linerW=(.10+.95*uGroom.y)*(.40+.75*smoothstep(-.8,.6,eyeT))*(1.-.7*smoothstep(.78,1.04,eyeT));
@@ -819,12 +819,12 @@ void main(){
   float cheekFold=exp(-roll*roll)*smoothstep(-47.,-36.,pt.y)*(1.-smoothstep(-19.,-11.,pt.y));
   vec2 tuckAt=(pt-vec2(27.-.02*pow(pt.y+39.,2.),-39.))/vec2(1.5,5.2);
   float tuck=exp(-dot(tuckAt,tuckAt));
-  float foldDepth=grin*(.62+.30*uAge);
+  float foldDepth=grin*(.62+.24*uAge)+.48*uTissue*frontF*(1.-lipsW)*(1.-.75*vBeard.x);
   vec3 foldSlope=vec3(sign(vRest.x),.45,0.)*(-.62*roll*cheekFold-.80*tuckAt.x*tuck)*foldDepth;
   N=normalize(N+foldSlope);
   Nd=normalize(Nd+.8*foldSlope);
   alb*=1.-vec3(.20,.29,.30)*min(1.,cheekFold+.9*tuck)*foldDepth;
-  vec2 corner=pt-vec2(46.,28.);
+  vec2 corner=pt-vec2((uEye.x+uEyeR)*1000.+2.,uEye.y*1000.);
   float rays=pow(0.5+0.5*cos(21.*atan(corner.y,max(corner.x,0.01))+0.14*corner.x),6.);
   rays*=smoothstep(1.,6.,corner.x)*(1.-smoothstep(7.,17.,length(corner)));
   float wrinkle=pow(0.5+0.5*sin(1.4*pt.y+0.028*pt.x*pt.x),5.)*exp(-dot((pt-vec2(8.,16.))/9.,(pt-vec2(8.,16.))/9.));
@@ -838,7 +838,7 @@ void main(){
   float throat=smoothstep(-.02,.026,vRest.z)*smoothstep(-.133,-.114,vRest.y)*(1.-smoothstep(-.081,-.055,vRest.y));
   float cord=(pt.x-13.-0.55*(pt.y+129.))*0.14;
   float neckSlope=cord*exp(-cord*cord)*throat;
-  vec3 neckNormal=vec3(sign(vRest.x),-0.55,0.)*neckSlope*0.38;
+  vec3 neckNormal=vec3(sign(vRest.x),-0.55,0.)*neckSlope*(.38+.43*uTissue);
   N=normalize(N+neckNormal);
   Nd=normalize(Nd+neckNormal);
   // Use the unposed face as the map. Filter submillimetre relief as it leaves view.
@@ -913,33 +913,68 @@ void main(){
   // Follow the raised brow with shallow forehead folds. Fade below pixel resolution.
   float lift=max(uBrowE.y,mix(uBrowE.w,uBrowE.z,smoothstep(-0.02,0.02,vP.x)));
   float band=vP.y-uEye.y+1.7*vP.x*vP.x+0.0006*(d2.z-0.5)-0.004*lift;
+  band+=.00065*uAge*(sin(vRest.x*137.+vRest.y*64.)+.30*sin(vRest.x*390.));
   float folds=frontF*smoothstep(0.025,0.036,band)*(1.0-smoothstep(0.048,0.06,band));
   folds*=1.0-smoothstep(0.001,0.0035,fwidth(band));
-  float crease=pow(0.5+0.5*cos(900.0*band),5.0);
+  float browWave=900.*band+uAge*(.55*sin(490.*band+vRest.x*96.)+.38*sin(vRest.x*227.));
+  float crease=pow(.5+.5*cos(browWave),5.)*mix(1.,.37+.55*d2.z+.32*vn(vRest*76.),min(1.,uAge));
   alb*=1.0-crease*folds*(0.12*uAge+0.14*lift);
   // Fine expressive relief in rest space. Leave the painted age detail intact at zero.
-  float mature=smoothstep(.05,.68,uAge);
-  if(uWrinkles>0. || mature>0.){
+  float mature=uAge;
+  if(uWrinkles>0. || mature>0. || uTissue>0.){
     float side=smoothstep(-.008,.008,vRest.x*uLX);
     float knit=uBrowE.x*mix(uSide2.y,uSide2.x,side);
     float blink=mix(uExpr.z,uExpr.y,side);
     float furrow=pt.x-3.7-.012*(pt.y-39.)*(pt.y-39.)+.55*(d2.z-.5);
     float glabella=exp(-.62*furrow*furrow-.007*(pt.y-42.)*(pt.y-42.));
-    float arcY=pt.y-16.-.02*(pt.x-30.)*(pt.x-30.)+.75*(d2.z-.5);
-    float underEye=exp(-.64*arcY*arcY-.006*(pt.x-32.)*(pt.x-32.));
+    vec2 eyeOffset=pt-uEye.xy*1000.;
+    float arcY=eyeOffset.y+12.-.02*eyeOffset.x*eyeOffset.x+.75*(d2.z-.5);
+    float lowerFold=exp(-.46*arcY*arcY-.0045*eyeOffset.x*eyeOffset.x);
     float strain=crease*folds*lift+glabella*knit+smileLine*vAction.x+wrinkle*vAction.z;
-    strain+=(rays+.6*underEye)*(1.-blink)*min(1.,vAction.y+.75*vAction.x);
+    strain+=(rays+.6*lowerFold)*(1.-blink)*min(1.,vAction.y+.75*vAction.x);
     strain*=uWrinkles*(.54+.95*uAge);
-    // Resting lines soften toward the temples and deepen again during a smile.
-    strain+=mature*(1.14*crease*folds+.64*glabella+1.27*smileLine+.72*underEye+.68*rays);
-    strain*=frontF*(1.-max(lid,lipsW))*(1.-bm)*(.85+.3*d1.z);
+    // The lower lid and mouth corner folds deepen later than the cheek crease.
+    float late=mature*min(1.,mature);
+    float eyeBag=exp(-.055*(arcY+2.4)*(arcY+2.4)-.003*eyeOffset.x*eyeOffset.x);
+    float descent=pt.x-25.5+.29*(pt.y+39.)+1.3*(d2.z-.5);
+    float cornerLine=exp(-.32*descent*descent-.006*(pt.y+50.)*(pt.y+50.));
+    float vertical=(pt.x+(.14*pt.x-1.4)*(pt.y+29.)*.26)*1.36+2.9*d2.z;
+    float fineLip=pow(.5+.5*cos(vertical),4.)*exp(-.047*(pt.y+29.)*(pt.y+29.))*
+      smoothstep(2.,8.,pt.x)*(1.-smoothstep(18.,24.,pt.x))*(1.-smoothstep(.001,.003,footprint));
+    float fade=1.-smoothstep(.0012,.0038,footprint);
+    // Follow the orbit, separating the soft lower lid from the rim of the cheek.
+    float hollow=arcY+5.7+.16*eyeOffset.x-.011*eyeOffset.x*eyeOffset.x;
+    float valley=exp(-.08*hollow*hollow-.0026*eyeOffset.x*eyeOffset.x);
+    float fan=pow(.5+.5*cos(.98*eyeOffset.y+.20*eyeOffset.x+2.8*d2.z),3.)*
+      smoothstep(5.,17.,eyeOffset.x)*(1.-smoothstep(15.,29.,length(eyeOffset)))*smoothstep(1.,9.,-eyeOffset.y);
+    float secondary=exp(-.5*(bend-3.7)*(bend-3.7))*foldMask;
+    strain+=mature*(.58*crease*folds+1.28*glabella+1.44*smileLine+1.55*lowerFold+1.5*rays*fade);
+    float arc=pt.x-37.+.22*(pt.y+33.)+.009*(pt.y+33.)*(pt.y+33.)+1.5*(d2.z-.5);
+    float cheekLines=(exp(-.31*arc*arc)+.55*exp(-.42*(arc-4.)*(arc-4.)))*
+      exp(-.0027*(pt.y+35.)*(pt.y+35.))*smoothstep(.43,.73,d1.z+.23*blood);
+    strain+=late*(1.5*valley+1.1*fan*fade+.84*secondary+.87*cheekLines);
+    // Broader, lower-contrast changes still read at phone resolution.
+    float hollowX=(pt.x-43.-.28*pt.y)*.088;
+    float shade=exp(-hollowX*hollowX-.0021*(pt.y+23.)*(pt.y+23.));
+    alb*=1.-.26*shade*frontF*uTissue*(1.-vBeard.x);
+    alb*=1.+.12*eyeBag*uTissue*frontF*(1.-lid);
+    strain+=late*(1.45*cornerLine+1.6*fineLip+.24*crease*folds);
+    strain*=frontF*(1.-max(lid,lipsW))*(1.-bm)*(.85+.3*d1.z)*(1.-.7*vBeard.x);
+    // Keep detail tied to the neutral surface as the face speaks. Use variations
+    // of the selected pigment so shadows and flecks never bleach a complexion.
+    float zone=frontF*(1.-max(lipsW,lid))*(1.-bm)*(1.-vBeard.x)*smoothstep(-60.,-16.,pt.y);
+    float fleck=pigment(vRest.xy*122.+vec2(5.1,1.3));
+    alb*=1.-zone*late*(.44*fleck+(.5-d2.z)*.49+(.5-blood)*.34);
+    float neckBand=pt.y+.006*pt.x*pt.x+1.7*sin(vRest.x*80.)+1.25*(d2.z-.5);
+    float neckLines=throat*pow(.5+.5*cos(.39*neckBand),6.)*(1.-shirt);
+    strain+=1.4*late*neckLines;
     // A shallow groove follows the deformed surface even when the face turns.
     vec3 dx=dFdx(vP),dy=dFdy(vP);
     vec3 slope=dx*dFdx(strain)/max(1.e-9,dot(dx,dx))+dy*dFdy(strain)/max(1.e-9,dot(dy,dy));
     vec3 reliefN=clamp(.00022*slope+pert*.18*strain*detail,vec3(-.25),vec3(.25));
     N=normalize(N+reliefN);
     Nd=normalize(Nd+.52*reliefN);
-    alb*=1.-.19*strain;
+    alb*=1.-min(.58,.24*strain);
   }
   float rough=.56-.095*nose-.045*cheek-.04*fore+.14*beard+relief-.04*capillary;
   rough-=.024*nose*smoothstep(.68,.98,N.z)+.062*cheek*vAction.x;
@@ -982,7 +1017,7 @@ void main(){
     scalp=(uHair*(.52+fine*.42)+.0025*fine)*mix(.7,1.15,smoothstep(.35,.65,vn(vRest*320.)));
     if(uHairOn>1.5 && uSilver>0.){
       float temple=smoothstep(.045,.07,ax2)*(1.-smoothstep(.055,.115,vRest.y));
-      float salt=(.14+.97*uAge)*(.10+.90*temple)*(.38+1.24*vn(vRest*280.));
+      float salt=uSilver*(.10+.90*temple)*(.38+1.24*vn(vRest*280.));
       scalp+=vec3(.31,.30,.29)*salt*mix(.19,smoothstep(.51,.82,fine),detail);
     }
   }

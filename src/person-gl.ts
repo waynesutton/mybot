@@ -3,6 +3,7 @@
 // magnifying a bitmap; high-frequency detail fades out once it is smaller than about two pixels, and specular highlights widen with
 // the screen-space normal variance (geometric specular AA) so nothing sparkles when small.
 import type { PersonParams } from "./person-params";
+import { ageProfile } from "./person-age";
 import { hairMotion } from "./person-hair-motion";
 import { PARTS_GLSL } from "./parts";
 import { eyeHex, FRAMES, hairHex, HATC, HIGHLIGHT, LIPS, shirtHex, SKIN, TINTS } from "./person-params";
@@ -37,6 +38,7 @@ ${PARTS_GLSL}
 in vec3 vObj; in vec3 vW; in vec3 vN; in vec4 vAux; in vec3 vT; in vec3 vLid;
 layout(location=0) out vec4 outColor; layout(location=1) out vec4 outEye;
 uniform int uMat; uniform vec3 uCam; uniform vec3 uLk; uniform vec3 uLf; uniform vec3 uLr; uniform float uTime;
+uniform vec2 uAgeDetail;
 uniform vec3 uSkin; uniform vec4 uSkinP;      // blush, freckles, age, buzz
 uniform vec4 uMouthA;                         // mouthY, mouthW, lips, open
 uniform vec4 uMouthB;                         // curve, widthScale, smile, frown
@@ -175,7 +177,7 @@ void main(){
   vec3 col; float alpha = 1.0;
   // The realistic renderer uses this pass for hats, glasses and lenses.
   vec3 partColor = partTrim;
-  float age = uSkinP.z; float old = smoothstep(0.55, 1.0, age);
+  float age = uSkinP.z; float old = uAgeDetail.x;
   if (uMat == 0 || uMat == 3) {
     partColor = partHead;
     vec3 p = vObj; float ax = abs(p.x); float ao = vAux.x;
@@ -369,7 +371,7 @@ void main(){
     vec3 base = lin(uHair);
     base *= 0.88 + 0.24 * cid;
     if (uHi.a > 0.5 && fract(cid * 7.13) > 0.58) base = mix(base, lin(uHi.rgb), 0.55 + 0.35 * smoothstep(0.2, 0.9, along));
-    float grey = smoothstep(0.55, 1.0, age);
+    float grey = uAgeDetail.y;
     float gs = h21(vec2(floor(cx * 30.0) + cid * 31.0, floor(cid * 97.0)));
     base = mix(base, vec3(0.62, 0.62, 0.64), sat(grey * 1.25 - gs * 0.6) * grey);
     base *= mix(0.72, 1.08, smoothstep(0.0, 0.6, along));
@@ -589,6 +591,8 @@ export class PersonRenderer {
     gl.uniformMatrix4fv(this.l("uVP"), false, F.vp); this.v3("uCam", F.cam);
     this.v3("uLk", F.lights[0]); this.v3("uLf", F.lights[1]); this.v3("uLr", F.lights[2]); this.f("uTime", F.time);
     const age = p.age / 100;
+    const detail = ageProfile(p);
+    gl.uniform2f(this.l("uAgeDetail"), detail.texture, detail.grey);
     this.v3("uSkin", this.skinColor(p));
     this.v4("uSkinP", p.blush / 100, p.freckles / 100, age, p.hair === 1 ? 1 : 0);
     const H = G.hairStyle(p.hair === 1 ? 2 : p.hair, age);
@@ -596,7 +600,7 @@ export class PersonRenderer {
     const hair = hexRgb(hairHex(p)); this.v3("uHair", hair);
     const hi = HIGHLIGHT[p.highlight]; const hic = hi ? hexRgb(hi) : [0, 0, 0]; this.v4("uHi", hic[0], hic[1], hic[2], hi ? 1 : 0);
     const browC = p.browColor === 0 ? hair.map((c) => c * 0.85) : hexRgb(hairHex(p, p.browColor - 1));
-    const browGrey = Math.max(0, (age - 0.7) / 0.3) * 0.6; this.v3("uBrowC", browC.map((c) => c + (0.6 - c) * browGrey));
+    const browGrey = detail.grey * .6; this.v3("uBrowC", browC.map((c) => c + (0.6 - c) * browGrey));
     const lip = LIPS[p.lipColor]; const lc = lip ? hexRgb(lip) : [0, 0, 0]; this.v4("uLip", lc[0], lc[1], lc[2], lip ? p.lipCoverage / 100 : 0);
     this.f("uLipGloss", p.lipGloss / 100);
     this.v3("uEyeC", hexRgb(eyeHex(p)));

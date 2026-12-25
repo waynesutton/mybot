@@ -26,6 +26,8 @@ const TABS: { id: string; label: string; ctl: Ctl[] }[] = [
     { t: "slider", k: "complexion", label: "Skin detail" }, { t: "slider", k: "blush", label: "Blush" }, { t: "slider", k: "freckles", label: "Freckles" }] },
   { id: "face", label: "Face", ctl: [
     { t: "slider", k: "age", label: "Age", ends: [String(P.MIN_AGE), "100"] },
+    { t: "slider", k: "ageLines", label: "Age lines" },
+    { t: "slider", k: "greyHair", label: "Grey hair" },
     { t: "slider", k: "stylize", label: "Skin finish", ends: ["Textured", "Smooth"] },
     { t: "slider", k: "ridge", label: "Brow depth" },
     { t: "slider", k: "jawAngle", label: "Jaw angle", ends: ["Tapered", "Square"] },
@@ -231,22 +233,22 @@ export function initPerson(scene: BroskiScene): PersonDebug {
   library.style.setProperty("--portrait-rows", String(sheets));
   library.append(...tiles);
   const refreshLibrary = compactPicker(document.getElementById("portrait-toggle")!, tiles, 5, "portraits");
-  // Keep the quick comparison next to the picker and the fine adjustment on Face.
+  // Both pickers and the Face slider use the same three ages.
   function ageChoices() {
     const group = document.createElement("div");
-    group.className = "john-ages";
+    group.className = "portrait-ages";
     group.setAttribute("role", "group");
-    group.setAttribute("aria-label", "John’s age and grooming");
-    group.append("John at");
-    for (const values of Object.values(P.JOHN_AGES)) {
+    group.append(document.createTextNode(""));
+    for (const age of P.PORTRAIT_AGES) {
       const b = document.createElement("button");
       b.type = "button";
-      b.textContent = String(values.age);
-      b.setAttribute("aria-label", "John at " + values.age);
+      b.textContent = String(age);
       b.onclick = () => {
-        apply({ ...cur, ...values }, "age", false);
-        const age = pane.querySelector<HTMLElement>('[data-key="age"]');
-        if (age) syncRow(age, "age");
+        const john = P.portraitName(cur) === "John";
+        apply({ ...cur, ...(john ? P.JOHN_AGES[age] : { age }) }, "age", false);
+        const row = pane.querySelector<HTMLElement>('[data-key="age"]');
+        if (row) syncRow(row, "age");
+        if (john && tab === "hair") renderPane();
         renderSlots();
       };
       group.append(b);
@@ -255,38 +257,44 @@ export function initPerson(scene: BroskiScene): PersonDebug {
   }
   const pickerAges = ageChoices(), faceAges = ageChoices();
   library.after(pickerAges);
-  function syncAges() {
-    const show = P.hasJohnFace(cur);
+  function syncAges(name: string | undefined) {
+    const label = name ? name + " at" : "Age";
     for (const row of [pickerAges, faceAges]) {
-      row.hidden = !show;
-      if (!show) continue;
-      Object.values(P.JOHN_AGES).forEach((values,i) => {
-        const match = Object.entries(values).every(([k,v]) => cur[k as PKey] === v);
-        row.children[i].setAttribute("aria-pressed", String(match));
-      });
+      if (row.firstChild!.textContent !== label) {
+        row.firstChild!.textContent = label;
+        row.setAttribute("aria-label", name ? name + "’s age" : "Choose an age");
+        P.PORTRAIT_AGES.forEach((age, i) => row.children[i].setAttribute("aria-label", label + " " + age));
+      }
+      P.PORTRAIT_AGES.forEach((age, i) => row.children[i].setAttribute("aria-pressed", String(cur.age === age)));
     }
-    return show;
   }
   function toggleGallery(show: boolean) {
     gallery.hidden = !show;
     browse.setAttribute("aria-expanded", String(show));
+    // Move one row between gallery and Face so the editor never shows it twice.
+    if (show) gallery.after(faceAges);
+    else if (pane.dataset.tab === "face") pane.prepend(faceAges);
+    else faceAges.remove();
     if (show) syncPortraits();
   }
   function syncPortraits() {
-    const john = syncAges();
+    const name = P.portraitName(cur);
+    syncAges(name);
+    const matches = (preset: PersonParams) => P.P_KEYS.every(k =>
+      k === "age" || k === "ageLines" || k === "greyHair" || preset[k] === cur[k]);
     let custom = true, changed = false;
     for (const { button, tile, preset } of buttons) {
-      const selected = button.dataset.portrait === "John" && john
-        ? Object.values(P.JOHN_AGES).some(values => same({ ...preset, ...values })) : same(preset);
-      if (selected) custom = false;
+      const selected = name === button.dataset.portrait;
+      if (selected) {
+        custom = !matches(preset) && !(name === "John" && Object.values(P.JOHN_AGES).some(v => matches({ ...preset, ...v })));
+      }
       if (tile.getAttribute("aria-pressed") === String(selected)) continue;
       changed = true;
       button.setAttribute("aria-pressed", String(selected));
       tile.setAttribute("aria-pressed", String(selected));
     }
-    if (!changed) return;
     document.getElementById("custom-portrait")!.hidden = !custom;
-    refreshLibrary();
+    if (changed) refreshLibrary();
   }
   syncPortraits();
   browse.onclick = () => toggleGallery(gallery.hidden);
@@ -493,7 +501,7 @@ export function initPerson(scene: BroskiScene): PersonDebug {
     for (const [id, b] of tabBtns) { const on = id === tab; b.classList.toggle("on", on); b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; }
     const t = TABS.find((x) => x.id === tab)!;
     pane.replaceChildren(); pane.dataset.tab = tab;
-    if (tab === "face") pane.append(faceAges);
+    if (tab === "face" && gallery.hidden) pane.append(faceAges);
     if (tab === "mouth" || tab === "nose") {
       const label = document.createElement("div");
       label.className = "pc-lab"; label.textContent = tab === "nose" ? "Nose view" : "Mouth view";
@@ -517,7 +525,7 @@ export function initPerson(scene: BroskiScene): PersonDebug {
         const inp = document.createElement("input"); inp.type = "range"; inp.min = String(P.pMin(c.k)); inp.max = String(P.pMax(c.k)); inp.value = String(cur[c.k]); inp.setAttribute("aria-label", c.label);
         const show = (): void => {
           const v = cur[c.k];
-          if (c.k === "lipCoverage" || c.k === "lipGloss" || c.k === "zip") {
+          if (c.k === "lipCoverage" || c.k === "lipGloss" || c.k === "zip" || c.k === "ageLines" || c.k === "greyHair") {
             out.textContent = v + "%";
             inp.setAttribute("aria-valuetext", out.textContent);
           } else {

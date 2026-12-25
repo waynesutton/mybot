@@ -4,6 +4,7 @@ import { createAlloyBody } from "./alloy-body";
 // from the /workspace/broski-person-real pass-2 preview. Loaded lazily (dynamic import + assets in /person-real/) only when the
 // Realistic look is picked. Raw WebGL2. Shape sliders map to the coarse morphs (debounced, then Catmull-Clark once on the CPU);
 // face state (jaw, blink, smile, brow) runs as GPU morph attributes every frame; hair and lash cards are rebuilt from the morphed mesh.
+import { ageCheeks, ageProfile } from "./person-age";
 import { hairMotion } from "./person-hair-motion";
 import { hairShade, looseHair, type HairCard as CardFn } from "./person-hair";
 import { browAtlas, eyeAim, followLid } from "./person-eyes";
@@ -47,6 +48,10 @@ function inv4(m: ArrayLike<number>): M4 {
   return o;
 }
 const xf = (m: M4, v: number[], w: number): number[] => [0, 1, 2].map((r) => m[r] * v[0] + m[4 + r] * v[1] + m[8 + r] * v[2] + m[12 + r] * w);
+// Interpolate in perceptual space so the first strands don't wash out dark hair.
+function silverMix(color: number[], amount: number): number[] {
+  return amount ? color.map((v, i) => (Math.sqrt(v) * (1 - amount) + (.87 - .012 * i) * amount) ** 2) : color;
+}
 const sgn = (v: number): number => (v - 50) / 50;
 
 export interface RealState { ready: boolean; error: string | null; builds: number; lastBuildMs: number; loadMs: number; hairTris: number }
@@ -862,7 +867,8 @@ function buildCards(p: PersonParams) {
     }
     P.headWidth = sgn(p.width); P.headLength = sgn(p.length); P.jaw = sgn(p.jaw); P.chin = sgn(p.chin); P.nose = sgn(p.noseSize);
     P.templeScale = 1+0.186*P.headWidth;
-    P.eyeSize = sgn(p.eyeSize); P.lips = sgn(p.lips); P.mouthWidth = sgn(p.mouthWidth); P.age = p.age >= 35 ? (p.age - 35) / 65 : (p.age - 35) / 35;
+    const age = ageProfile(p);
+    P.eyeSize = sgn(p.eyeSize); P.lips = sgn(p.lips); P.mouthWidth = sgn(p.mouthWidth); P.age = age.morph;
     P.cheeks = sgn(p.cheeks); P.ears = sgn(p.ears); P.noseWidth = sgn(p.noseWidth); P.eyeSpacing = sgn(p.eyeSpacing);
     if (P.nose < 0 && P.noseWidth < 0 && !alloy) {
       // Both scanned shapes pull the wings inwards. Together they folded the nostrils shut.
@@ -878,7 +884,11 @@ function buildCards(p: PersonParams) {
       for (let j = 0; j < mm.n; j++) { const v = mm.idx[j] * 3; pos[v] += mm.d[j * 3] * a; pos[v + 1] += mm.d[j * 3 + 1] * a; pos[v + 2] += mm.d[j * 3 + 2] * a; } }
     sculptProfile(pos, p);
     if (alloy) shapeAlloy(pos);
-    else { sculptNose(pos, p); sculptLips(pos, p); }
+    else {
+      sculptNose(pos, p);
+      sculptLips(pos, p, age.tissue);
+      ageCheeks(pos, P.templeScale, age.tissue);
+    }
     // Round the open ends of the source bust before recomputing normals.
     // Side views otherwise expose the inside of each cut sleeve.
     for (let i=0; i<pos.length; i+=3) {
@@ -939,10 +949,15 @@ function buildCards(p: PersonParams) {
     const toObj = (v: number[]): number[] => { const o = xf(inv, v, 0); const l = Math.hypot(o[0], o[1], o[2]) || 1; return o.map((x) => x / l); };
     const Ls = F.lights.map(toObj), up = toObj([0, 1, 0]);
     const sk = hexLin(SKIN[p.skin] ?? SKIN[4]); const ut = (p.under - 55) / 45; const skin = [sk[0] * (1 + 0.05 * ut), sk[1] * (1 + 0.01 * ut), sk[2] * (1 - 0.08 * ut)];
-    const hc = hexLin(hairHex(p));
+    const age = ageProfile(p);
+    const rawHair = hexLin(hairHex(p));
+    const silver = age.grey;
+    // The dense curl and crop layers scatter more light than individual guides.
+    const layered = hairStyle in CLIPPED || hairStyle in COIL_STYLES || hairStyle in CROPS;
+    const hc = silverMix(rawHair, silver * (layered ? .56 : .84));
     // Bright dye is for the hair. Matching brows stay closer to their own color.
     const dyed = p.hairColor >= 19 && p.browColor === 0 ? .72 : p.hairRoots/140;
-    const brow = p.browColor === 0 ? hc.map((v, i) => v*.8+([.0105,.0072,.0056][i]*1.4-v*.8)*dyed) : hexLin(hairHex(p, p.browColor - 1));
+    const brow = silverMix(p.browColor === 0 ? rawHair.map((v, i) => v*.8+([.0105,.0072,.0056][i]*1.4-v*.8)*dyed) : hexLin(hairHex(p, p.browColor - 1)), .24 * silver);
     const lip = LIPS[p.lipColor]; const lc = lip ? hexLin(lip) : [0, 0, 0];
     const blink = Math.max(W.eyeBlinkLeft ?? 0, W.eyeBlinkRight ?? 0);
     const smile = Math.max(W.mouthSmileLeft ?? 0, W.mouthSmileRight ?? 0);
@@ -952,7 +967,10 @@ function buildCards(p: PersonParams) {
     // 1.25.12 anger: brow-down is the anger/scowl driver. Brows drop and squeeze in, the upper lids come down and the lower lids rise (tense eyes), the mouth corners drop and the lips press shut.
     const ang = Math.min(1, Math.max(W.browDownLeft ?? 0, W.browDownRight ?? 0));
     const press = 0.72 * ang * Math.max(0, 1 - smile * 2) * Math.max(0, 1 - (W.jawOpen ?? 0) * 3);
-    const bLa = Math.max(bL, ang * 0.04), bRa = Math.max(bR, ang * 0.04);
+    // A heavier resting lid leaves the full closing and widening range available.
+    const rest = F.alloy ? 0 : .13 * age.tissue;
+    const bLa = Math.max(bL, ang * .04) + rest * (1 - bL) * (1 - (W.eyeWideLeft ?? 0));
+    const bRa = Math.max(bR, ang * .04) + rest * (1 - bR) * (1 - (W.eyeWideRight ?? 0));
     const expr = [Math.min(1, (W.jawOpen ?? 0) * 1.1) + .28 * (W.jawExtend ?? 0), bLa * BLINK_K, bRa * BLINK_K, Math.min(1, Math.max(smile * 0.9, curve * 0.75)), Math.min(1, Math.max(W.browInnerUp ?? 0, W.browRaise ?? 0))];
     // The lip seal leads a kiss. An open vowel keeps a round aperture
     // with less protrusion, even when both camera signals are present.
@@ -1046,14 +1064,16 @@ function buildCards(p: PersonParams) {
     gl.uniform3fv(pSkin.u("uSkin"), skin); gl.uniform3fv(pSkin.u("uBrow"), brow); gl.uniform3fv(pSkin.u("uShirt"), hexLin(shirtHex(p)));
     gl.uniform2f(pSkin.u("uOutfit"), p.shirtStyle, p.zip/100);
     gl.uniform1f(pSkin.u("uTempleScale"), P.templeScale);
-    gl.uniform1f(pSkin.u("uAge"), Math.max(0, P.age ?? 0));
+    gl.uniform1f(pSkin.u("uAge"), F.alloy ? 0 : age.texture);
+    gl.uniform1f(pSkin.u("uTissue"), F.alloy ? 0 : age.tissue);
     // Clipped sides are all new growth, so dark roots color them right through.
     const undercut = hairStyle === "quiff", rooted = undercut ? Math.min(1, p.hairRoots/22) : LINED.includes(hairStyle) ? 0 : p.hairRoots/100;
-    const clippedHair = hc.map((v, i) => v+((undercut ? [.023,.0180,.0142] : [.0105,.0072,.0056])[i]-v)*rooted);
+    const clippedHair = hc.map((v, i) => v+((undercut ? [.023,.0180,.0142] : [.0105,.0072,.0056])[i]-v)*rooted*(1-silver));
     gl.uniform3fv(pSkin.u("uHair"), clippedHair);
-    gl.uniform3fv(pSkin.u("uBeardHair"), p.beardColor ? hexLin(hairHex(p, p.beardColor-1)) : hc);
-    // The Silver highlight also reaches the short fibres of a fade and beard.
-    gl.uniform1f(pSkin.u("uSilver"), p.hair && p.highlight === 9 ? 1 : 0);
+    gl.uniform3fv(pSkin.u("uBeardHair"), silverMix(p.beardColor ? hexLin(hairHex(p, p.beardColor-1)) : rawHair, silver * .36));
+    // Explicit silver highlights still reach the temples and beard at any age.
+    const highlighted = p.hair && p.highlight === SILVER_HIGHLIGHT;
+    gl.uniform1f(pSkin.u("uSilver"), highlighted ? Math.max(silver, .66) : silver);
     const crop = [P.lineUp, .0006*(p.fade-50), LINED.includes(hairStyle) ? p.hairPart : 0, CROPS[hairStyle]?.wave ?? 0] as const;
     gl.uniform4f(pSkin.u("uCrop"), ...crop);
     gl.uniform1f(pSkin.u("uHairOn"), SCALP_PAINT[hairStyle] ?? 1);
@@ -1194,11 +1214,11 @@ function buildCards(p: PersonParams) {
     gl.uniformMatrix4fv(pHair.u("uHeadToBody"), false, mul(inv4(Mb),Mh));
     gl.uniform1f(pHair.u("uLong"), LONGS.includes(hairStyle) ? 1 : 0);
     gl.uniform1f(pHair.u("uFringe"), hairStyle === "silk" ? 2 : hairStyle === "fringe" || hairStyle === "blunt" || hairStyle === "sleek" ? 1 : 0);
-    gl.uniform1f(pHair.u("uGrey"), p.highlight === SILVER_HIGHLIGHT ? Math.min(1, Math.max(0, (p.age-35)/32)) : 0);
+    gl.uniform1f(pHair.u("uGrey"), highlighted ? Math.max(silver, .75) : silver);
     gl.uniform1f(pHair.u("uGloss"), (hairStyle === "silk" ? .9 : 1)*p.hairShine/50);
     // A quiff shows its roots all along the forehead, where black would look painted on.
-    if (undercut) { gl.uniform2f(pHair.u("uRoots"), Math.min(.95, p.hairRoots/40), 11 + .3*p.hairRoots); gl.uniform3f(pHair.u("uRootHair"), .285, .215, .160); }
-    else { gl.uniform2f(pHair.u("uRoots"), p.hairRoots/100, 14 + .5*p.hairRoots); gl.uniform3f(pHair.u("uRootHair"), .105, .085, .075); }
+    if (undercut) { gl.uniform2f(pHair.u("uRoots"), Math.min(.95, p.hairRoots/40)*(1-silver), 11 + .3*p.hairRoots); gl.uniform3f(pHair.u("uRootHair"), .285, .215, .160); }
+    else { gl.uniform2f(pHair.u("uRoots"), p.hairRoots/100*(1-silver), 14 + .5*p.hairRoots); gl.uniform3f(pHair.u("uRootHair"), .105, .085, .075); }
     const amount = reduceMotion.matches ? 0 : SWAY_AMT[hairStyle] ?? 1;
     const { bend, trail, swing, shift } = motion(Mh, F.time, F.orbit);
     gl.uniform3fv(pHair.u("uSway"), bend);
@@ -1221,7 +1241,7 @@ function buildCards(p: PersonParams) {
     gl.uniform2f(pLash.u("uSq"), lidSquint[0], lidSquint[1]);
     gl.uniform2f(pLash.u("uSurp2"), ex2[1], ex2[2]);
     gl.uniform1f(pLash.u("uHeight"), gl.getParameter(gl.VIEWPORT)[3]);
-    gl.uniform3fv(pLash.u("uLash"), hc.map((v, i) => (Math.min(v, .2) * .10 + [.0062, .0044, .0037][i]) * (1 - paint) + .0025 * paint));
+    gl.uniform3fv(pLash.u("uLash"), rawHair.map((v, i) => (Math.min(v, .2) * .10 + [.0062, .0044, .0037][i]) * (1 - paint) + .0025 * paint));
     if (curlCards) {
       const kit = coilTools(), clipped = hairStyle in CLIPPED, roots = 14 + .5*p.hairRoots;
       // The layers below the clipped tips carry the silver at the temples.
@@ -1230,7 +1250,7 @@ function buildCards(p: PersonParams) {
         gl.useProgram(pr.p); common(pr);
         gl.uniform3fv(pr.u("uSway"), bend); gl.uniform3fv(pr.u("uTrail"), trail); gl.uniform3fv(pr.u("uSwing"), swing); gl.uniform3fv(pr.u("uShift"), shift);
         gl.uniform1f(pr.u("uSwayAmt"), amount); gl.uniform3fv(pr.u("uHair"), hc); gl.uniform4f(pr.u("uHi"), hil[0], hil[1], hil[2], hi ? tips : 0);
-        gl.uniform2f(pr.u("uRoots"), clipped ? 0 : p.hairRoots/100, roots); gl.uniform1f(pr.u("uShine"), .25 + 1.5*p.hairShine/100);
+        gl.uniform2f(pr.u("uRoots"), clipped ? 0 : p.hairRoots/100*(1-silver), roots); gl.uniform1f(pr.u("uShine"), .25 + 1.5*p.hairShine/100);
       }
       gl.useProgram(kit.coil.p); gl.uniform1f(kit.coil.u("uPixel"), pixel);
       gl.useProgram(kit.core.p); gl.bindVertexArray(kit.coreVao); gl.drawElements(gl.TRIANGLES, coreCount, gl.UNSIGNED_INT, 0);

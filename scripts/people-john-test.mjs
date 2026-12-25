@@ -12,13 +12,13 @@ assert.equal(P.HAIR_KEYS[john.hair], "curtains");
 assert.equal(P.P_KEYS.indexOf("shirtStyle"), 116);
 for (const name of others) {
   const p = { ...P.defaultPerson(), ...P.portraits[name] };
-  assert.equal(P.hasJohnFace(p), false, name);
+  assert.equal(P.portraitName(p), name, name);
   const old = Buffer.from(P.encodePerson(p),"base64url").subarray(0,117);
   assert.deepEqual(P.decodePerson(old.toString("base64url")), p, name+" keeps its crew neck");
 }
 for (const values of Object.values(P.JOHN_AGES)) {
   const p = { ...john, ...values };
-  assert.ok(P.hasJohnFace(p));
+  assert.equal(P.portraitName(p), "John");
   assert.deepEqual(P.decodePerson(P.encodePerson(p)),p);
 }
 console.log(others.length + " earlier portraits and all three John links passed");
@@ -42,7 +42,7 @@ async function check(width, expected) {
     if (q("[data-model=John]").hidden) q("#portrait-toggle").click();
     q("[data-model=John]").click();
     ok(ui.get().age===42 && ui.get().shirtStyle===2,"Look picker");
-    q("#portrait-library .john-ages button:last-child").click();
+    q("#portrait-library .portrait-ages button:last-child").click();
     ok(ui.get().age===62 && q("[data-model=John]").ariaPressed==="true","Look age");
     ui.open();
     q(".pc-gallery").click();
@@ -76,12 +76,18 @@ async function check(width, expected) {
     if (width<900) ok(scene.fr.s < .46 && scene.fr.y>.49,"zipper above phone sheet");
     ui.tab("face");
     ok(!scene.editingShirt,"normal framing restored");
-    const ages=q("#person .john-ages");
+    for (const [key,value] of [["ageLines",23],["greyHair",77]]) {
+      slide(key,value);
+      const input = q("[data-key="+key+"] input");
+      ok(input.getAttribute("aria-valuetext")===value+"%" && ui.get().age===42,key+" independent setting");
+    }
+    const ages=q("#person .portrait-ages");
     for (const b of ages.children) {
       b.click();
       const p = ui.get(), age = +b.textContent;
       ok(!ages.hidden && +q("[data-key=age] output").textContent===age && +q("[data-key=age] input").value===age,"age label "+age);
       ok(Object.entries(expected[age]).every(([k,v])=>p[k]===v),"age and grooming "+age);
+      ok(p.ageLines===23 && p.greyHair===77,"individual age settings survived");
       ok(p.shirtStyle===3 && p.zip===38 && p.shirt===10 && p.shoulders===76,"outfit survived");
       scene.pump(); await wait(310); scene.pump();
       ok(!scene.gl.getError() && w.__cards.style==="curtains","rendered age "+age);
@@ -94,7 +100,14 @@ async function check(width, expected) {
     q('[data-slot="0"][data-op=save]').click();
     const link=ui.link();
     ui.wear("Robin");
-    ok(q("#person .john-ages").hidden,"age choices scoped to John");
+    const robin = ui.get();
+    for (const button of q("#person .portrait-ages").children) {
+      button.click();
+      const age = Number(button.textContent);
+      ok(button.ariaLabel==="Robin at "+age && button.ariaPressed==="true","Robin shortcut "+age);
+      ok(Object.entries(robin).every(([k,v]) => ui.get()[k] === (k==="age" ? age : v)),"Robin retains styling");
+      ok(q("[data-model=Robin]").ariaPressed==="true" && Number(q("[data-key=age] input").value)===age,"Robin retained");
+    }
     ui.tab("body"); choose("shirtStyle",3);
     ok(ui.get().shirtStyle===3 && ui.get().hair!==40,"zip-up on Robin");
     q('[data-slot="0"][data-op=load]').click();
@@ -117,7 +130,7 @@ try {
     const code = bear("eval",tab,`(${check})(${w},${JSON.stringify(P.JOHN_AGES)})`).replaceAll('"',"");
     const decoded = P.decodePerson(code);
     assert.equal(P.shirtHex(decoded),"#244b41");
-    assert.deepEqual(decoded, {...john,...P.JOHN_AGES[62],shirtStyle:3,zip:38,shoulders:76,shirt:10,shirtRed:36,shirtGreen:75,shirtBlue:65});
+    assert.deepEqual(decoded, {...john,...P.JOHN_AGES[62],ageLines:23,greyHair:77,shirtStyle:3,zip:38,shoulders:76,shirt:10,shirtRed:36,shirtGreen:75,shirtBlue:65});
     console.log(w+"px passed both pickers, age, clothing, saved look and exact share code");
   }
 } finally { bear("close",tab); }

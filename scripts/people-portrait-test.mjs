@@ -129,7 +129,19 @@ async function controls(names) {
   const links = names.map(name => {
     click('[data-portrait="'+name+'"]');
     if (gallery.querySelector('[aria-pressed=true]')?.dataset.portrait !== name) throw Error("Portrait selection");
-    return ui.link();
+    const initial = ui.link(), original = ui.get();
+    const choices = document.querySelector("#portraits + .portrait-ages");
+    if (!choices?.offsetHeight || choices.firstChild.textContent!==name+" at") throw Error(name+" missing age controls");
+    for (const [i, age] of [26,42,62].entries()) {
+      const b = choices.children[i];
+      if (b.ariaLabel!==name+" at "+age || b.offsetHeight<44) throw Error(name+" age label or touch target");
+      b.click();
+      const p = ui.get(), picker = document.querySelector("#portrait-library .portrait-ages");
+      if (p.age!==age || b.ariaPressed!=="true" || picker.children[i].ariaPressed!=="true" ||
+          document.querySelector("#portrait-grid [aria-pressed=true]")?.dataset.model!==name) throw Error(name+" lost at "+age);
+      if (name!=="John" && Object.keys(original).some(k=>k!=="age" && p[k]!==original[k])) throw Error(name+" changed styling");
+    }
+    return initial;
   });
   ui.tab("mouth");
   if (!gallery.hidden) throw Error("Gallery should close on feature selection");
@@ -189,19 +201,28 @@ const browser = (...args) => execFileSync("browserbear", [...args, "--profile", 
 const look = { ...defaultPerson(), ...portraits.Mara, hair:0, skin:3, freckles:76, brow:3, iris:39, complexion:93, liner:48, eyeColor:0 };
 const host = process.argv[2] === "prod" ? "https://secret-bass-765.convex.site" : `http://localhost:${Number(process.argv[2] ?? 5173)}`;
 const tab = browser("open", `${host}/?style=person#p=${encodePerson(look)}`, "--id");
+// Measuring all tones can exceed a single BrowserBear command on a busy GPU.
+function run(expression) {
+  browser("eval", tab, "window.portraitCheck = " + expression + "; true");
+  for (let i = 0; i < 24; i++) {
+    const result = JSON.parse(browser("eval", tab, "Promise.race([portraitCheck,new Promise(r=>setTimeout(()=>r(false),4000))])"));
+    if (result) return result;
+  }
+  throw Error("Portrait checks timed out");
+}
 try {
-  const results = JSON.parse(browser("eval", tab, `(${measure})(${JSON.stringify(look)},${SKIN.length})`));
+  const results = run(`(${measure})(${JSON.stringify(look)},${SKIN.length})`);
   console.log("Dark seam pixels for each left/right pair", results);
   assert.ok(results.length === SKIN.length*2 && results.every(n => n < 3));
   // Two older looks still have saved links but no gallery buttons.
   const names = Object.keys(portraits).filter(name => name !== "Inez" && name !== "Cora");
-  const {links, smileLinks} = JSON.parse(browser("eval", tab, `(${controls})(${JSON.stringify(names)})`));
+  const {links, smileLinks} = run(`(${controls})(${JSON.stringify(names)})`);
   assert.deepEqual(smileLinks.map(url => decodePerson(new URLSearchParams(new URL(url).hash.slice(1)).get("p")).smile), [0,1,2]);
   for (const [i,name] of names.entries()) {
     const params = new URLSearchParams(new URL(links[i]).hash.slice(1));
     assert.deepEqual(decodePerson(params.get("p")), { ...defaultPerson(), ...portraits[name] }, name);
   }
-  console.log(`Jaw and opacity passed at both angles on ${SKIN.length} tones plus four neutral views. All ${names.length} portraits, links and new controls passed.`);
+  console.log(`Jaw and opacity passed at both angles on ${SKIN.length} tones plus four neutral views. All ${names.length} portraits, links and ${names.length*3} age shortcuts passed.`);
 } finally {
   browser("close", tab);
 }
