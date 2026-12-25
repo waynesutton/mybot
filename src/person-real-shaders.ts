@@ -96,6 +96,7 @@ uniform float uAlloy; uniform vec4 uMouth; uniform vec3 uCam;
 uniform vec4 uSpeech;
 uniform vec2 uRound; uniform float uGather;
 uniform vec3 uMouthMove;
+uniform vec4 uLipPull;   // speech: upper lip lift left and right, lower lip drop left and right
 uniform float uApart;
 uniform vec3 uSmileFit;   // width and curve, -1..1; Broad
 uniform vec4 uTeeth; uniform vec4 uBite;   // as in person-teeth-shader.ts
@@ -204,6 +205,13 @@ vec3 p=aP+aJ*uExpr.x+aBL*uExpr.y+aBR*uExpr.z+aS*uExpr.w*s1.x+aU*uBrowUp+aQ*uExpr
  p.y+=hold*mix(.00645*expose-.0017*freePad,contact*(.0003+.00525*rollEdge)-(.00555-.00135*rollEdge)*freePad,lower);
  p.z+=hold*lower*(.002*freePad-.006*contact);
  p.x+=.0018*hold*lower*expose;
+ // Speech lifts the upper lip off the teeth and drops the lower one without
+ // the jaw. Each side pulls hardest just off the middle. The corners stay put.
+ vec2 part=mix(uLipPull.yw,uLipPull.xz,sd)*muscle*(1.-smoothstep(.009,.025,lipDist.x))*(1.-.6*min(1.,funnel));
+ float beside=.84+.16*smoothstep(.001,.008,lipDist.x);
+ p.y+=mix(.0030*part.x*beside,-.0027*part.y,lower);
+ // The rim turns out a little as it leaves the teeth.
+ p.z+=.0009*mix(part.x,part.y,lower)*padRoll;
  // Give a sad pout a full lower pad and move both corners down together.
  float sulk=uMouthMove.z*uExpr3.x*muscle*padRoll;
  p.x*=1.-.125*sulk;

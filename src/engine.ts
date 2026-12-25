@@ -12,6 +12,7 @@ import { reactionAt, type Reaction } from "./reaction";
 import VISOR_FS from "./visor.frag.glsl?raw";
 import VISOR_BODY_FS from "./visor-body.frag.glsl?raw";
 import { exampleSpeech, type VoiceSampler } from "./speech-shapes";
+import { exampleTalk } from "./talk-face";
 import { MOUTH_GLSL, steadyJaw, type MouthFrame } from "./mouth";
 import { PersonRenderer } from "./person-gl";
 import type { RealisticRenderer } from "./person-real";
@@ -1175,6 +1176,8 @@ export class BroskiScene {
     this.onChange?.();
   }
   private talkMotion = new TalkMotion();
+  /** The planned brows and lead side as shown, eased so an interruption never snaps them. */
+  private talkBrow = { up: 0, down: 0, lead: 0 };
   private reaction: { id: Reaction; start: number; at: number } | null = null;
   react(id: Reaction | null): void {
     this.reaction = id ? { id, start: this.time, at: performance.now() } : null;
@@ -2012,6 +2015,30 @@ export class BroskiScene {
         this.fw.tongueUp = lips.tongue;
       }
       this.fw.lipPress = lips.press;
+      if (this.styleId === "person") {
+        // The lips leave the teeth by themselves, a little more on the side that leads. A smile already lifts them.
+        const free = strength * (1 - lips.press) * (1 - .45 * p.smile), tip = .14 * this.talkBrow.lead;
+        for (const [side, way] of [["Left", 1], ["Right", -1]] as const) {
+          this.fw["mouthUpperUp" + side] = c01((lips.upper || 0) * free * (1 + way * tip));
+          this.fw["mouthLowerDown" + side] = c01((lips.lower || 0) * free * (1 - lips.bite) * (1 + way * tip));
+        }
+      }
+    }
+    if (this.styleId === "person" && this.talkBrow.up + this.talkBrow.down > .002) {
+      // One brow pose per phrase, inside the mood's range: a scowl barely lifts, a grin barely lowers.
+      const t = this.talkBrow, size = Math.min(1.25, liveliness(this.mix ?? { [this.feeling]: 1 })) * (.78 + .22 * this.portrait.speech) * (1 - this.trackW);
+      const up = t.up * size * (1 - .85 * c01(brow)), down = t.down * size * (1 - .7 * c01(p.smile)) * (1 - fc.worry);
+      const lift = (k: string, v: number): void => { this.fw[k] += (1 - this.fw[k]) * c01(v); };
+      // A mood that raises or lowers one brow owns that difference.
+      const lead = t.lead * (1 - Math.max(fc.doubt, fc.smirk));
+      // Lift the whole brow. The inner ends alone read as worry.
+      lift("browRaise", .42 * up);
+      lift("browInnerUp", .1 * up);
+      for (const [side, way] of [["Left", 1], ["Right", -1]] as const) {
+        lift("browOuterUp" + side, .5 * up * (1 + .4 * way * lead));
+        lift("browDown" + side, .48 * down * (1 + .3 * way * lead));
+        lift("eyeSquint" + side, .14 * down);
+      }
     }
     if (this.styleId === "person") {
       // Happy eyes narrow from below. The squint shape also drops the upper lid,
@@ -2287,6 +2314,17 @@ export class BroskiScene {
     const talkW = this.still || this.asleep || dancing ? 0 : 1 - this.trackW;
     d.pitch += talk.pitch * talkW; d.yaw += talk.yaw * talkW; d.roll += talk.roll * talkW; d.lift += talk.lift * talkW; d.lean += talk.lean * talkW;
     if (!this.isPortrait) d.glow += .3 * talk.loud;
+    // The words plan a People reply's brows, blinks and glances. A voice without words, as on a call, plans nothing.
+    const speaking = this.styleId === "person" && this.assist === "speaking" && talkW > .5;
+    const face = !speaking ? undefined : this.voiceSrc ? this.voiceSrc.face : phrase !== null ? exampleTalk(time - this.stateStart) : undefined;
+    const kt = 1 - Math.exp(-dt * 26);
+    for (const key of ["up", "down", "lead"] as const) this.talkBrow[key] += ((face?.[key] ?? 0) - this.talkBrow[key]) * kt;
+    if (face && !this.blinkHold && !this.eyesClosed) {
+      d.blinkL = Math.max(d.blinkL, face.blink); d.blinkR = Math.max(d.blinkR, face.blink);
+      // The random blink only fills a long stretch without a planned one.
+      if (face.blink > 0) this.nextBlink = Math.max(this.nextBlink, time + 2.4 + Math.random() * 1.6);
+      else if (face.next < 1.2) this.nextBlink = Math.max(this.nextBlink, time + face.next + .3);
+    }
     if (this.eyesClosed && !this.asleep) { d.blinkL = Math.max(d.blinkL, 1); d.blinkR = Math.max(d.blinkR, 1); this.nextBlink = Math.max(this.nextBlink, time + 1.5); }
     if (d.look) look = [look[0] + (d.look[0] - look[0]) * d.lookW, look[1] + (d.look[1] - look[1]) * d.lookW];
     const thinkingMood = this.styleId === "feelings" && this.feeling === "thinking";
@@ -2324,8 +2362,15 @@ export class BroskiScene {
       const drift = 1 - 0.82 * fc.brow;
       look = [look[0] * drift, look[1] * drift];
     }
-    const focus = contact ? (1 - fc.lookW) * (this.assist === "listening" ? 1 : 0.90 + 0.1 * fc.brow) : 0;
-    this.eyeContact += (focus - this.eyeContact) * (1 - Math.exp(-dt * (contact ? 8 : 22)));
+    // A mood that already holds the eyes somewhere keeps them there.
+    const away = contact && face && !this.uiFace && !this.reducedMotion.matches ? face.away * (1 - fc.lookW) * (1 - .8 * fc.brow) : 0;
+    const focus = contact ? (1 - fc.lookW) * (this.assist === "listening" ? 1 : 0.90 + 0.1 * fc.brow) * (1 - away) : 0;
+    this.eyeContact += (focus - this.eyeContact) * (1 - Math.exp(-dt * (contact && !away ? 8 : 22)));
+    if (away) {
+      look = [look[0] * (1 - away), look[1] * (1 - away)];
+      // The head follows a glance a little way.
+      d.yaw += .06 * face!.x * away; d.pitch += .04 * face!.y * away;
+    }
     const breathTarget = this.breathLevel && !this.asleep && !this.debugPose
       ? sampleBreath(this.breathLevel, Math.max(0, time - this.breathStart), this.reducedMotion.matches)
       : zeroBreath();
@@ -2337,6 +2382,7 @@ export class BroskiScene {
     const headRoll = -look[0] * 4 * deg + d.roll + (still ? 0 : Math.sin(time * 0.5) * 1.2 * deg) + fc.roll;
     const sac = (directed ? 0.3 : 1) * (this.lookHold ? 0.15 : 1) * (1 - 0.7 * fc.lookW) * (1 - 0.8 * this.uiW);
     const eye: [number, number] = [Math.max(-1, Math.min(1, look[0] * 0.9 + this.saccade[0] * sac)), Math.max(-1, Math.min(1, look[1] * 0.9 + this.saccade[1] * sac))];
+    if (away) { eye[0] += (face!.x - eye[0]) * away; eye[1] += (face!.y - eye[1]) * away; }
     // Gaze is relative to the tracked head. Ignore the covered eye in a wink.
     const gaze = this.raw;
     if (this.track && gaze?.eyeLookInLeft !== undefined) {

@@ -1107,6 +1107,8 @@ function buildCards(p: PersonParams) {
     gl.uniform3f(pSkin.u("uMouthMove"), signed("mouthLeft", "mouthRight"),
       signed("jawLeft", "jawRight"), W.mouthPoutLower ?? 0);
     gl.uniform4f(pSkin.u("uSpeech"), p.enamel / 100, p.lipGloss / 100, W.lowerLipBite ?? 0, W.tongueUp ?? 0);
+    const pull = (["mouthUpperUpLeft", "mouthUpperUpRight", "mouthLowerDownLeft", "mouthLowerDownRight"] as const).map(k => F.alloy ? 0 : W[k] ?? 0);
+    gl.uniform4f(pSkin.u("uLipPull"), pull[0], pull[1], pull[2], pull[3]);
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D_ARRAY, normalMap);
     gl.uniform1i(pSkin.u("uNormals"), 3);
     gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, portrait ?? texD);

@@ -1,6 +1,7 @@
 import { serviceError } from "./serviceStatus";
 import { defaultVoice, type AvatarVoice } from "../shared/voices";
 import { estimateCues, timedCues, lipsAt, lipTrack, type Cue, type VoiceSampler } from "./speech-shapes";
+import { planTalk, talkAt } from "./talk-face";
 // 1.19.1 Avatar's ElevenLabs voice, rebuilt for phones. The page posts the reply text to this site's own /api/tts (the key lives in
 // a Convex env var, never in the browser). Playback uses one reusable <audio> element that is unlocked inside a tap, so iOS Safari
 // does not leave it suspended or "interrupted" after the microphone was used (the 1.19.0 AudioContext could stay that way).
@@ -216,6 +217,7 @@ export class Voice {
       let cues = speech?.cues ?? [];
       if (speech && env && !cues.length) cues = estimateCues(speech.text, env.v.length * env.step);
       const track = env && cues.length ? lipTrack(cues, env) : null;
+      let plan = cues.length ? planTalk(cues, env) : null;
       const sample: VoiceSampler = (): number => {
         if (finished) return 0;
         // The audio clock can hold at startup. Advancing on wall time here
@@ -226,8 +228,9 @@ export class Voice {
         else target = el.paused ? 0 : 0.2 + 0.8 * Math.abs(Math.sin(pos * 12.5));
         lvl += (target - lvl) * (target > lvl ? 0.9 : 0.6);
         if (env) { const i = Math.min(env.v.length - 1, Math.round(pos / env.step)) * 4; sample.bands = env.bands.subarray(i, i + 4); }
-        if (speech && !cues.length) cues = estimateCues(speech.text, el.duration);
+        if (speech && !cues.length) { cues = estimateCues(speech.text, el.duration); if (cues.length) plan = planTalk(cues, env); }
         sample.lips = track ? track(pos) : lipsAt(cues, pos, lvl);
+        sample.face = plan ? talkAt(plan, pos) : undefined;
         this.level = lvl; return lvl;
       };
       el.onplaying = () => {

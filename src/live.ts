@@ -7,6 +7,7 @@ import type { AssistState, BroskiScene, FeelingId, GestureId, StyleId } from "./
 import { analyze } from "./mood";
 import { FEELINGS } from "./engine";
 import { estimateCues, lipsAt, type VoiceSampler } from "./speech-shapes";
+import { planTalk, talkAt } from "./talk-face";
 import { Conversation, wav } from "./conversation";
 import { Voice, setAudioSession } from "./voice";
 import { initVoicePicker } from "./voice-picker";
@@ -1353,9 +1354,12 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
       // Browser voices report word boundaries but no waveform. Fit the estimated
       // sounds to each word as boundary events arrive, starting only at playback.
       let anchor = 0, cues = estimateCues(text, est / 1000);
+      // The brows follow whole phrases, so they keep the full text and only move their place in it.
+      const whole = cues, plan = planTalk(whole); let from = 0;
       const sample: VoiceSampler = () => {
         const pos = (performance.now() - anchor) / 1000;
         sample.lips = lipsAt(cues, pos, .78);
+        sample.face = talkAt(plan, from + pos);
         return sample.lips ? Math.min(1, .09 + sample.lips.jaw) : 0;
       };
       const finish = (): void => { if (done) return; done = true; devFinish = null; if (began) scene.setVoiceSource(null); speaking = false; setEarUi(); resolve(); };
@@ -1379,6 +1383,8 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
           const rest = text.slice(ev.charIndex);
           anchor = performance.now();
           cues = estimateCues(rest, .16 + rest.trim().split(/\s+/).length * .33);
+          let read = 0;
+          from = whole.find(c => (read += c.sound.length) > ev.charIndex)?.start ?? from;
           if (bar.dataset.kind === "bot") revealTo(ev.charIndex + (ev.charLength || 1));
         };
         u.onend = () => { drop(); clearTimeout(hard); finish(); };

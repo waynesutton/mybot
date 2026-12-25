@@ -12,6 +12,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - Your friend now sees the avatar you set up when you start or join a call, including People portraits, custom colors and Visi characters. Your own look comes back when the call ends. People embeds also show the right portrait again. See [Your avatar in a call](prds/call-relay.md#your-avatar-in-a-call-2026-12-24).
 
 ### Changed
+- People use more of the face in Talk and Record. The lips lift off the teeth, the brows move with each phrase, blinks land on pauses and soft words open the mouth properly. See [the build notes](prds/face-and-talk-study.md).
 - Edit opens by itself only after the first avatar you pick, from the homepage cards or Pick. It used to open once for every bot. Browsers that have already seen it stay quiet. See [Homepage ring](prds/homepage-ring.md).
 - The People editor button now reads "Customize".
 - Mouth moved from Edit → Settings to Edit → Look, between Mood and Background. It only shows on bots whose mouth you can turn off. See [Editor placement](prds/editor-interact.md).

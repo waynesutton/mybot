@@ -1,9 +1,15 @@
+import type { TalkPose } from "./talk-face";
+
 // ElevenLabs returns letters and times. These English sound groups approximate lip poses.
 export interface Cue { start: number; end: number; sound: string }
-export interface LipPose { jaw: number; round: number; stretch: number; press: number; bite: number; tongue: number }
+export interface LipPose { jaw: number; round: number; stretch: number; press: number; bite: number; tongue: number;
+  /** The upper lip lifts off the teeth and the lower lip drops from them, apart from the jaw. */
+  upper: number; lower: number }
 export type VoiceSampler = (() => number) & { lips?: LipPose;
   /** Loudness from low to high: 150-400, 400-1200, 1200-2400 and 2400-4000 Hz, each 0..1. */
-  bands?: ArrayLike<number> };
+  bands?: ArrayLike<number>;
+  /** Brows, blinks and glances planned from the words, at the same audio time as the lips. */
+  face?: TalkPose };
 
 const pairs = new Set(["oh", "oo", "ee", "sh", "ch", "th", "ph", "ou"]);
 const joinGap = .04;
@@ -46,27 +52,32 @@ export function estimateCues(text: string, duration: number): Cue[] {
   });
 }
 
-const channels = ["jaw","round","stretch","press","bite","tongue"] as const;
+const channels = ["jaw","round","stretch","press","bite","tongue","upper","lower"] as const;
 function shape(s: string): LipPose {
-  const pose = { jaw: 0, round: 0, stretch: 0, press: 0, bite: 0, tongue: 0 };
+  const pose = { jaw: 0, round: 0, stretch: 0, press: 0, bite: 0, tongue: 0, upper: 0, lower: 0 };
   if (/^[mbp]$/.test(s)) return { ...pose, press: 1 };
-  if (/^(f|v|ph)$/.test(s)) return { ...pose, jaw: .23, stretch: .27, bite: .91 };
-  if (s === "th") return { ...pose, jaw: .34, stretch: .23, tongue: 1 };
-  if (/^[tdln]$/.test(s)) return { ...pose, jaw: .27, stretch: .27, tongue: .6 };
-  if (s === "k" || s === "g") return { ...pose, jaw: .37 };
-  if (s === "sh" || s === "ch" || s === "j") return { ...pose, jaw: .24, round: .48 };
-  if (s === "r") return { ...pose, jaw: .34, round: .29 };
+  if (/^(f|v|ph)$/.test(s)) return { ...pose, jaw: .23, stretch: .27, bite: .91, upper: .72 };
+  if (s === "th") return { ...pose, jaw: .34, stretch: .23, tongue: 1, upper: .32, lower: .32 };
+  if (/^[tdln]$/.test(s)) return { ...pose, jaw: .27, stretch: .27, tongue: .6, upper: .24, lower: .22 };
+  if (s === "k" || s === "g") return { ...pose, jaw: .37, upper: .22, lower: .2 };
+  if (s === "sh" || s === "ch" || s === "j") return { ...pose, jaw: .24, round: .48, upper: .62, lower: .55 };
+  if (s === "r") return { ...pose, jaw: .34, round: .29, upper: .25, lower: .2 };
   // The jaw opens for OH. OO narrows the opening and W briefly draws it tighter.
-  if (s === "o" || s === "oh") return { ...pose, jaw: .7, round: .82 };
+  if (s === "o" || s === "oh") return { ...pose, jaw: .7, round: .82, upper: .16, lower: .2 };
   if (s === "oo" || s === "u") return { ...pose, jaw: .46, round: .97 };
   if (s === "ou") return { ...pose, jaw: .56, round: .88 };
   if (s === "w") return { ...pose, jaw: .18, round: 1 };
-  if (s === "i") return { ...pose, jaw: .32, stretch: .39 };
-  if (/^(e|ee|y)$/.test(s)) return { ...pose, jaw: .42, stretch: .8 };
-  if (s === "a") return { ...pose, jaw: .94, stretch: .25 };
-  if (/^[sz]$/.test(s)) return { ...pose, jaw: .21, stretch: .39 };
-  return { ...pose, jaw: /\s|[,.!?]/.test(s) ? 0 : .52 };
+  if (s === "i") return { ...pose, jaw: .32, stretch: .39, upper: .35, lower: .3 };
+  if (/^(e|ee|y)$/.test(s)) return { ...pose, jaw: .42, stretch: .8, upper: .55, lower: .42 };
+  if (s === "a") return { ...pose, jaw: .94, stretch: .25, upper: .42, lower: .34 };
+  if (/^[sz]$/.test(s)) return { ...pose, jaw: .21, stretch: .39, upper: .5, lower: .58 };
+  return /\s|[,.!?]/.test(s) ? pose : { ...pose, jaw: .52, upper: .24, lower: .22 };
 }
+
+const vowel = /^[aeiouy]/;
+// The mouth starts shaping a vowel before the voice reaches it. A seal keeps
+// its own timing, and a quick consonant gives up only part of its turn.
+const lead = .075;
 
 export function lipsAt(cues: Cue[], time: number, level: number): LipPose | undefined {
   const t = time + 0.025;
@@ -79,20 +90,21 @@ export function lipsAt(cues: Cue[], time: number, level: number): LipPose | unde
   const a = shape(c.sound);
   if (next && next.start - c.end < joinGap) {
     const b = shape(next.sound);
-    const glide = c.sound === "w" && /^[aeiouy]/.test(next.sound);
-    const blend = Math.min(glide ? .09 : .045, (c.end - c.start) * (glide ? .8 : .55));
+    const glide = c.sound === "w" && vowel.test(next.sound);
+    const early = !a.press && vowel.test(next.sound) ? .07 : .045;
+    const blend = Math.min(glide ? .09 : early, (c.end - c.start) * (glide ? .8 : .55));
     const f = blend > 0 ? Math.max(0, 1 - (c.end - t) / blend) : 0;
     for (const k of channels) a[k] += (b[k] - a[k]) * f;
   }
   a.bite *= Math.min(1, level * 4);
   a.tongue *= Math.min(1, level * 4);
-  a.jaw *= Math.min(1, level * 1.6) * (0.6 + level * 0.4);
-  a.round *= Math.min(1, level * 4);
-  a.stretch *= Math.min(1, level * 4);
+  // The sound picks the opening. Loudness only adjusts it.
+  a.jaw *= Math.min(1, level * 2.5) * (.74 + level * .26);
+  for (const k of ["round", "stretch", "upper", "lower"] as const) a[k] *= Math.min(1, level * 4);
   return a;
 }
 
-interface SpeechEnvelope { step: number; v: Float32Array; bands: Float32Array }
+export interface SpeechEnvelope { step: number; v: Float32Array; bands: Float32Array }
 
 // Letter boundaries are approximate. Look nearby for the muffled hum of M
 // or the quiet stop before B/P. Prefer the given timing when the signal is flat.
@@ -123,15 +135,17 @@ function spokenSounds(cues: Cue[], env: SpeechEnvelope) {
     }
     const next = cues[i + 1];
     const pair = next && next.start - end < joinGap ? sound + next.sound : "";
-    let vowel: LipPose | undefined;
-    if (pair === "oa") vowel = shape("oh");
-    if (pair === "ea") vowel = shape("ee");
-    if (pair === "ay" || pair === "ai") vowel = { ...shape("e"), jaw: .56, stretch: .55 };
-    if (pair === "ue" && !/^[a-z]/.test(cues[i + 2]?.sound ?? "")) vowel = shape("oo");
-    if (vowel) {
-      sounds.push({ start, end: next.end, pose: vowel });
+    let joined: LipPose | undefined;
+    if (pair === "oa") joined = shape("oh");
+    if (pair === "ea") joined = shape("ee");
+    if (pair === "ay" || pair === "ai") joined = { ...shape("e"), jaw: .56, stretch: .55 };
+    if (pair === "ue" && !/^[a-z]/.test(cues[i + 2]?.sound ?? "")) joined = shape("oo");
+    const before = cues[i - 1];
+    const from = vowel.test(sound) ? start - Math.min(lead, before ? .6 * (start - before.start) : lead) : start;
+    if (joined) {
+      sounds.push({ start: from, end: next.end, pose: joined });
       i++;
-    } else sounds.push({ start, end, pose });
+    } else sounds.push({ start: from, end, pose });
   }
   return sounds;
 }
@@ -179,20 +193,26 @@ export function lipTrack(cues: Cue[], env: SpeechEnvelope) {
     // vowel, with loudness controlling the actual opening even in the gap.
     const support = Math.max(.45, weight);
     const open = .5 + .72 * (lips.jaw - .5 * weight) / support;
-    lips.jaw = open * Math.sqrt(energy) * (1 - lips.press);
+    // The sound picks the opening and loudness only adjusts it, so a soft word
+    // keeps its shape. The last factor closes the mouth on room noise.
+    lips.jaw = open * energy ** .35 * smooth(energy * 10) * (1 - lips.press);
     const activity = Math.min(1, energy * 5) * (1 - lips.press) / support;
     // Leave headroom for Expressive so a rounded vowel never becomes a kiss.
     lips.round *= .8 * activity;
     lips.stretch *= activity;
     lips.bite *= activity;
     lips.tongue *= activity;
+    // Strong words pull the lips further from the teeth.
+    const pull = activity * (.72 + .5 * energy);
+    lips.upper = Math.min(1, lips.upper * pull);
+    lips.lower = Math.min(1, lips.lower * pull);
     return lips;
   };
 }
 
 // Silent previews use a phrase with mixed vowels, lip closures and two pauses.
 // Real playback instead uses the voice's actual alignment and energy.
-const previewCues = estimateCues("Oh, we choose shoes. Five more?  ", 3.85);
+export const previewCues = estimateCues("Oh, we choose shoes. Five more?  ", 3.85);
 export function exampleSpeech(seconds: number): LipPose {
   const t = Math.max(0, seconds) % 4.2;
   const pose = shape(" ");
