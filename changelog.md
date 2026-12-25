@@ -5,6 +5,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 ## [Unreleased]
 
 ### Fixed
+- Avatars no longer flip between sharp and soft on slow phones and computers. The picture gets smaller only when that makes it smoother. See [Sharpness at rest](prds/avatar-performance.md#sharpness-at-rest).
 - Orrivu knows its name, shell color and head line color when you ask in chat.
 - [Copy face](prds/copy-face-tracking.md) shows Cancel during startup and End Copy face while active. People responds to smaller sideways and lower lip movements and checks for an off-center tongue.
 - [Copy look link](prds/copy-look-confirmation.md) shows Copied on the button for two seconds, even when the mobile dock covers the message below it.
@@ -18,6 +19,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - Your friend now sees the avatar you set up when you start or join a call, including People portraits, custom colors and Visi characters. Your own look comes back when the call ends. People embeds also show the right portrait again. See [Your avatar in a call](prds/call-relay.md#your-avatar-in-a-call-2026-12-24).
 
 ### Changed
+- People’s cheeks warm a little when they smile, on every skin tone. See [the build notes](prds/outside-ideas.md#warmer-cheeks-in-a-smile).
 - People turn and tilt their heads more in Talk, Type and Record. They settle into one angle for each phrase and hold it through the pause. See [the build notes](prds/face-and-talk-study.md#the-head-follows-each-phrase).
 - Orrivu takes Clay’s homepage card. Choose Gloss → Finish → Clay for the matte look. Saved Clay links still work.
 - People avatars take up a new mood in order: eyes first, then mouth, then brows and head. Confused, Unsure and Thinking ease in on People and Alloy. See [the build notes](prds/face-and-talk-study.md#moods-arrive-in-order).

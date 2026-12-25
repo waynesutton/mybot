@@ -10,6 +10,8 @@
 - [Film face study](prds/face-and-talk-study.md) compares talking faces in three film clips with Talk, Copy face and the client API, and ranks the proposed changes.
 - `src/talk-face.ts` plans brows, blinks, glances and held pauses for each People reply in Talk and Record. `src/speech-shapes.ts` adds the lip lift. `scripts/talk-face-test.mjs` checks both. See [the build notes](prds/face-and-talk-study.md#first-batch-is-live).
 - `src/listen-face.ts` gives People a faint smile, slow blinks and brow shifts while you talk in voice Talk. `scripts/listen-face-test.mjs` checks it.
+- `src/render-scale.ts` picks how sharp to draw a resting avatar on a slow device. `scripts/render-scale-test.mjs` checks it. See [Sharpness at rest](prds/avatar-performance.md#sharpness-at-rest).
+- [Performance guide](research/performance-direction.md) covers beats, review and lip sync checks for scripted clips. [Outside ideas](prds/outside-ideas.md) lists what we took from other projects and what we left.
 - `src/mood-order.ts` sets when the eyes, mouth, brows and head take up a new mood on People. `scripts/mood-order-test.mjs` checks the order, and all 35 moods when given a port.
 - `src/talk-motion.ts` moves the head while an avatar talks. `src/talk-face.ts` picks the turn and tilt for each phrase in a People reply.
 - `src/reaction.ts` times glances, nods and smiles in Talk, Type and Call. `scripts/reaction-test.mjs` checks phrase matching, voice activity and manual control.

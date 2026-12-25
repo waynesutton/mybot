@@ -13,6 +13,7 @@ const checks = [
     ["people-motion", "listen-face", "mood-order", "reaction", "talk-face", "voice-order", "voice-match", "stt"]],
   [/^src\/(?:talk-look|voicecmd)\./, ["talk-look", "reaction"]],
   [/^src\/duo-math\./, ["duo-math"]],
+  [/^src\/render-scale\./, ["render-scale"]],
 ];
 const all = [...new Set(checks.flatMap(([, names]) => names))];
 function git(...args) {

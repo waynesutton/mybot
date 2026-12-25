@@ -44,6 +44,25 @@ In two final passes of six edits per build, release to frame measured 497 and 51
 
 The Mac was under load. Simulated tracking missed the 60 Hz budget in all 240 intervals per build. The old medians were 146 and 158 ms, and both new medians were 157 ms. The change removes a wait after editing. It does not make the mesh calculation or the steady animation faster.
 
+## Sharpness at rest
+
+Released to mybot.wtf on 2026-12-25 in static release `a8a8acb7`. Task #121.
+
+A slow device drew fewer pixels after one second of frames over 45 ms, then went back to full size as soon as frames got faster. That made them slow again. `src/render-scale.ts` now tries a smaller picture, keeps it only if frames get at least 12% faster and waits before trying a sharper one. The wait doubles from 8 seconds up to 2 minutes each time a sharper picture is too slow.
+
+The real renderer ran on a simulated clock for 20 seconds at 390 × 844 and three pixels per point. Frame cost was set by hand, so these numbers show the rule at work. They are not phone measurements.
+
+| Pretend device | Before | After |
+|---|---|---|
+| 60 ms a frame at full size | 28 changes, 18 fps | 5 changes, 28 fps |
+| 48 ms a frame | 30 changes, 21 fps | 5 changes, 29 fps |
+| 31 ms a frame | Sharp, 30 fps | 4 changes, 54 fps |
+| Battery saver, 30 fps limit | Sharp | Tries smaller for 2 seconds, then stays sharp |
+| Busy processor, 50 ms | Stays soft with no gain | Tries smaller for 2 seconds, then stays sharp |
+| Fast device | Sharp, 60 fps | Sharp, 60 fps |
+
+A display with one pixel per point stays sharp unless frames take over 45 ms. A drag or pinch keeps its own quick rule. A new avatar starts sharp. `scripts/render-scale-test.mjs` covers each case. A physical phone is still untested.
+
 ## Production check
 
 2026-12-25 09:51 UTC. Static release `773e8310` matched all 91 origin files and 22 public URLs, including the launch films. The live guide covers the [slider and Stop behavior](https://mybot.wtf/docs/api.html#talk-look). Six live releases took one rendered frame each, with a median of 202 ms and p95 of 213 ms. Both local builds passed the twelve offline suites. The Alloy and Orb test checked all twelve styles and passed 81 checks at each of two widths.

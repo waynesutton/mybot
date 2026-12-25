@@ -700,6 +700,8 @@ void main(){
   alb*=mix(vec3(1.0),redden,flush*0.62*(1.0-darkS*0.55));
   float frontF=smoothstep(0.0,0.05,vP.z);
   alb*=mix(vec3(1.0),vec3(1.0,0.7,0.72),clamp(smoothstep(0.1,0.7,cheek)*(uSkinX.x-0.35)*1.4,-0.25,0.7)*(1.0-darkS*0.5)*frontF);   // blush slider
+  // Cheeks warm as a smile lifts them. Deeper skin shifts less, toward red-brown.
+  alb*=mix(vec3(1.),mix(vec3(1.02,.80,.82),vec3(1.03,.88,.85),darkS),.62*smoothstep(.12,.75,cheek)*smoothstep(.18,.9,vAction.x)*frontF);
   vec2 pt=vec2(abs(vRest.x),vRest.y)*1000.;
   // A transition from the warm malar pad into a cooler jaw. Anchor
   // perfusion in the resting face to avoid sliding during a smile.
@@ -873,7 +875,9 @@ void main(){
   rays*=smoothstep(1.,6.,corner.x)*(1.-smoothstep(7.,17.,length(corner)));
   float wrinkle=pow(0.5+0.5*sin(1.4*pt.y+0.028*pt.x*pt.x),5.)*exp(-dot((pt-vec2(8.,16.))/9.,(pt-vec2(8.,16.))/9.));
   float activity=smileLine*(0.04+0.11*vAction.x+.08*uAge)+rays*(0.18*vAction.y+0.12*vAction.x)+wrinkle*0.19*vAction.z;
-  alb*=1.-activity*frontF*(0.68+0.55*uAge);
+  // Skin keeps its red in the shade, so a crease never turns grey.
+  const vec3 CREASE=vec3(.76,1.08,1.12);
+  alb*=1.-CREASE*activity*frontF*(0.68+0.55*uAge);
   // Subtle planes of the philtrum and the hollow beneath the lower lip.
   float bow=exp(-pow(abs(pt.y+24.)*0.17,2.))*exp(-pt.x*pt.x*0.055)*frontF;
   float chin=exp(-pow(abs(pt.y+55.)*0.21,2.)-pt.x*pt.x*0.004)*frontF;
@@ -962,7 +966,7 @@ void main(){
   folds*=1.0-smoothstep(0.001,0.0035,fwidth(band));
   float browWave=900.*band+uAge*(.55*sin(490.*band+vRest.x*96.)+.38*sin(vRest.x*227.));
   float crease=pow(.5+.5*cos(browWave),5.)*mix(1.,.37+.55*d2.z+.32*vn(vRest*76.),min(1.,uAge));
-  alb*=1.0-crease*folds*(0.12*uAge+0.14*lift);
+  alb*=1.0-CREASE*crease*folds*(0.12*uAge+0.14*lift);
   // Fine expressive relief in rest space. Leave the painted age detail intact at zero.
   float mature=uAge;
   if(uWrinkles>0. || mature>0. || uTissue>0.){

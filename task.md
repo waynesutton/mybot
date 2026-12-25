@@ -3,8 +3,10 @@
 ## To Do
 
 ## In Progress
+- [ ] Wayne: Try [steady sharpness](prds/avatar-performance.md#sharpness-at-rest) on an iPhone.
 
 ## Completed
+- [x] 2026-12-25 21:55 UTC Released [warmer cheeks in a smile](prds/outside-ideas.md#warmer-cheeks-in-a-smile) and [steady sharpness on slow devices](prds/avatar-performance.md#sharpness-at-rest) on mybot.wtf in static release `a8a8acb7`. Matched 94 files on the origin and checked both on the live site. Added the [performance guide](research/performance-direction.md) and [outside ideas](prds/outside-ideas.md).
 - [x] 2026-12-25 21:35 UTC Released [head movement that follows each phrase](prds/face-and-talk-study.md#the-head-follows-each-phrase) for People on mybot.wtf. Matched 94 files on the origin. Deployed the chat handler from `f14885d` so Orrivu can describe itself, and checked it with a live question.
 - [x] 2026-12-25 21:01 UTC The People eye slider test waits for the desktop panel to finish sliding in. The sliders already fit.
 - [x] 2026-12-25 20:47 UTC Deployed [Orrivu mood colors](prds/orrivu-mood-line.md) in static release `f2217700`. Verified 44 browser checks and both embed modes on mybot.wtf.

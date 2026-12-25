@@ -23,6 +23,10 @@ work.
 
 For each user-visible feature, update the API section in `src/about.html` in the same change. Cover the human control, agent access, IDs, permissions, stop behavior and native client gaps. Keep proposals and local work separate from verified releases. Recheck production before changing the dated baseline or released mood IDs in `scripts/api-docs.ts`. Keep `/docs/api.html` and `/docs/api.md` stable. Run `npm run build` and `node scripts/api-docs-test.mjs` before release.
 
+## Script a performance
+
+Read [the performance guide](research/performance-direction.md) before scripting Demo, Record, a Type replay or a promo video. Look in [outside ideas](prds/outside-ideas.md) before evaluating another tool or demo.
+
 ## Check changes in Avatar
 
 1. Agent: Run `npm run test:changed` on Node 24 for focused offline checks. Pass paths after `--` to check a committed change. Use `npm run --silent test:changed -- --list src/voice.ts` for a JSON list. Unmapped paths run the full offline selection.

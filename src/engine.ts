@@ -22,6 +22,7 @@ import type { FaceWeights } from "./person-gl";
 import type { DuoView } from "./duo-stage";
 import { clampPerson, defaultPerson, startingPerson } from "./person-params";
 import type { PersonParams } from "./person-params";
+import { RenderScale } from "./render-scale";
 import { BREATH_ACTIONS, sampleBreath, zeroBreath, type BreathFrame, type BreathLevel } from "./breath";
 export { BREATH_ACTIONS, type BreathFrame, type BreathLevel };
 // Avatar engine: raw WebGL2, no dependencies. Shapes, colours and gesture clips are ported from
@@ -1923,7 +1924,8 @@ export class BroskiScene {
   }
   private ri = { cssW: 0, cssH: 0, dpr: 1, dprUsed: 1, W: 0, H: 0, rw: 0, rh: 0, scale: 1, samples: 0, budget: 0, frameMs: 0 };
   private lastInput = 0;
-  private dyn = { scale: 1, ema: 16, overSince: 0, underSince: 0, lastDrop: 0 };
+  private dyn = { scale: 1, ema: 16, lastDrop: 0 };
+  private restScale = new RenderScale();
   private fbo: { fb: WebGLFramebuffer; color: WebGLRenderbuffer; depth: WebGLRenderbuffer; w: number; h: number; samples: number } | null = null;
   private rsv: { fb: WebGLFramebuffer; tex: WebGLTexture; w: number; h: number } | null = null;
   private fboFailed = false;
@@ -2715,13 +2717,12 @@ export class BroskiScene {
     if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
     // After a long pause the browser can pass a time from before it. A negative step would fling the camera away.
     const dt = Math.max(0, now - this.last) / 1000; this.last = now;
-    // Dynamic resolution: render smaller only while the frame budget is blown during a drag or pinch, back to full size 150 ms after input stops.
+    // Dynamic resolution: a drag or pinch shrinks the picture at once when frames run late, and lets go 150 ms after input stops.
     const D = this.dyn; D.ema += (Math.min(Math.max(dt, 0) * 1000, 250) - D.ema) * 0.1;
     const moving = this.ptrs.size > 0 || now - this.lastInput < 150;
-    if (moving) { if (D.ema > 24 && now - D.lastDrop > 300) { D.scale = Math.max(0.6, D.scale * 0.85); D.lastDrop = now; } }
-    else { if (D.ema > 45) { if (!D.overSince) D.overSince = now; } else D.overSince = 0; }
-    const restScale = D.overSince && now - D.overSince > 1000 ? 0.72 : 1;
-    if (!moving) D.scale = restScale;
+    if (moving) { this.restScale.pause(now); if (D.ema > 24 && now - D.lastDrop > 300) { D.scale = Math.max(0.6, D.scale * 0.85); D.lastDrop = now; } }
+    // At rest a smaller picture has to earn its place. See render-scale.ts.
+    else if (!this.orbOn && this.debugScale === null) D.scale = this.restScale.step(now, dt * 1000, dpr, this.styleId, W + "x" + H);
     const scale = this.orbOn ? 1 : this.debugScale ?? D.scale;
     const rw = Math.max(2, Math.round(W * scale)), rh = Math.max(2, Math.round(H * scale));
     const useFbo = this.ensureFbo(rw, rh);
