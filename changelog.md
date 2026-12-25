@@ -5,6 +5,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 ## [Unreleased]
 
 ### Fixed
+- In People, [Bite lip](prds/copy-face-and-moods.md#second-camera-retest) now shows the upper teeth catching one side of the lower lip. Copy face can follow a subtler tuck and hold the pose through a blurry frame.
 - [Puff cheeks](prds/puff-cheeks.md) fills a rounder cheek and moves the hair beside it. Works with every cut, breathing, Bite lip and Pout.
 - Your friend now sees the avatar you set up when you start or join a call, including People portraits, custom colors and Visi characters. Your own look comes back when the call ends. People embeds also show the right portrait again. See [Your avatar in a call](prds/call-relay.md#your-avatar-in-a-call-2026-12-24).
 
@@ -24,6 +25,8 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - Talk and Call mode no longer hold Delighted as a waiting face (Talk starts in calm and relaxes delighted replies to warm once speech ends; Call clears Delighted while waiting and stops live camera smiles from saving into your resting look). People Delighted now uses a softer candid smile with clear lower-lid smiling eyes and smoother cheeks. See [People lips, teeth and smiles](prds/people-lips-and-teeth.md#sixth-pass).
 
 ### Added
+- In People, [Bite lip and Pout](prds/copy-face-and-moods.md) play on request under Act. Copy face checks for a brief strip of visible teeth as well as an inward lip roll.
+- Copy face follows gaze and lets a frown and a pout happen together. People also responds to cheek inflation and nose movement, with estimates for tongue extension and a lower lip bite. The nose moves during speech and smiles.
 - Added a [client API guide](prds/client-api-docs.md) with look links, passive embeds, mood and Act IDs, and proposed controls for Mac and mobile. Agents can discover the Markdown copy through `llms.txt`.
 - All 33 People portraits have shortcuts for 26, 42 and 62. The Age slider moves from 21 to 100. In Face, adjust Age lines and Grey hair independently. Saved looks and links remember both settings.
 - [Aumi](prds/aumi.md) joins Pick and the homepage cards. The yellow robot blinks through mechanical shutters and lights up its eyes and speaker slots as it talks. Try a mood, then add a wink or a nod in Act.

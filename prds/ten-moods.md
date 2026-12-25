@@ -10,7 +10,7 @@ The dock, Edit and Duo list all 33 in alphabetical order. Every button in a grid
 
 Visi has no matching expression for some of these, so it shows its nearest one. Sleepy leaves the avatar awake. Use Act → Sleep to put it to sleep.
 
-The wider Copy face tracking built alongside these moods is a separate change and still needs a check with a real camera.
+The expanded [Copy face tracking](copy-face-and-moods.md) shipped separately in release `0a530c9f`.
 
 ## Release
 

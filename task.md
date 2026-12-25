@@ -5,6 +5,8 @@
 ## In Progress
 
 ## Completed
+- [x] 2026-12-25 03:07 UTC Wayne confirmed that Copy face caught the [revised bite](prds/copy-face-and-moods.md#second-camera-retest) on his camera. Verified two virtual camera sizes and 35 pose replays.
+- [x] 2026-12-25 01:02 UTC Released [Copy face, Bite lip and Pout](prds/copy-face-and-moods.md) on mybot.wtf in `0a530c9f`. Verified both actions and 33 moods at five screen sizes. Bites with hidden teeth can still be missed.
 - [x] 2026-12-24 22:10 UTC Added the [client API guide](prds/client-api-docs.md) and checked the built HTML and Markdown against 33 local moods, 29 visible acts and 39 style, activity and background IDs.
 - [x] 2026-12-25 UTC Fixed [Puff cheeks](prds/puff-cheeks.md) so hair moves with the cheek. Checked 16 cuts, five mouth actions, breathing, speech and Copy face. Live in static release `ea41a3c3`.
 - [x] 2026-12-24 Released [ten more moods](prds/ten-moods.md) in static release `027c796d` from `1104641`. The tray lists all 33 alphabetically with equal buttons. Copy face tracking and the People age work stay local.

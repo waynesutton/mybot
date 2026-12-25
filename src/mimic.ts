@@ -139,7 +139,7 @@ function roundLips(face: Record<string, number>, m: Sample, c: Sample, measured:
 
 // The base of the nose is close to the lips in both depth and height.
 // Referencing it removes the apparent slip left over after a head turn.
-type LipMotion = { width: number; centre: number; chin: number; depth: number; height: number; pad: number; rim: number; corners: number };
+type LipMotion = { width: number; centre: number; chin: number; depth: number; height: number; pad: number; rim: number; tilt: number; corners: number };
 function lipMotion(p: AlignedPoint[] | undefined): LipMotion | undefined {
   if (!p || !p[78] || !p[308] || !p[13] || !p[14]) return;
   const width = p[308].x - p[78].x;
@@ -153,11 +153,14 @@ function lipMotion(p: AlignedPoint[] | undefined): LipMotion | undefined {
   const pad = upper ? p[14].y - upper.y : 0;
   const rim = lower ? lower.y - .5 * (p[78].y + p[308].y) : 0;
   const corners = .5 * (p[78].y + p[308].y - p[13].y - p[14].y);
-  const motion = { width, centre, chin, depth, height, pad, rim, corners };
+  // Compare the two inner openings, independent of the head's roll.
+  const tilt = p[81] && p[178] && p[311] && p[402]
+    ? (p[178].y - p[81].y - p[402].y + p[311].y) / width : 0;
+  const motion = { width, centre, chin, depth, height, pad, rim, tilt, corners };
   if (Object.values(motion).every(Number.isFinite)) return motion;
 }
 
-const motionKeys = ["width", "centre", "chin", "depth", "height", "pad", "rim", "corners"] as const;
+const motionKeys = ["width", "centre", "chin", "depth", "height", "pad", "rim", "tilt", "corners"] as const;
 const signed = (x: number, dead: number, range: number): number => Math.sign(x) * cl01((Math.abs(x) - dead) / range);
 
 function moveLips(face: Record<string, number>, tracked: LipMotion | undefined, rest: LipMotion | undefined, yaw: number, pitch: number, direct: boolean): void {
@@ -313,10 +316,11 @@ export class Mimic {
   private midBuf: Midface[] = [];
   private tongueTime = 0;
   private biteTime = 0;
+  private biteStrength = 0;
 
   private resetWindow(): void {
     this.buf = []; this.rawBuf = []; this.lipBuf = []; this.lipRest = undefined;
-    this.midBuf = []; this.midRest = undefined; this.tongueTime = this.biteTime = 0;
+    this.midBuf = []; this.midRest = undefined; this.tongueTime = this.biteTime = this.biteStrength = 0;
     for (const k of midKeys) this.faceFilt.delete(k);
     for (const k of motionKeys) this.faceFilt.delete(k);
     this.calTime = 0; this.calProgress = 0;
@@ -464,18 +468,42 @@ export class Mimic {
       const roll = fRaw.mouthRollLower - (this.neutral.mouthRollLower ?? 0);
       const lowerOnly = roll - Math.max(0, fRaw.mouthRollUpper - (this.neutral.mouthRollUpper ?? 0));
       const gap = m.lip - c.lip;
-      const smallGap = gap > .009 && gap < .18;
-      const edge = smallGap && face.incisors > .26 && (raw?.incisors ?? 0) > .26;
-      const curled = lowerOnly > .055 && (face.mouthShrugLower > .22 || lowerOnly > .115);
-      const quiet = Math.max(face.mouthSmileLeft, face.mouthSmileRight) < .68 &&
-        face.mouthPucker < .46 && face.mouthFunnel < .35 && face.cheekPuff < .25 && face.tongueOut < .18;
-      const candidate = turn < .36 && quiet && ((edge && (gap < .125 || (m.jaw < .09 && face.incisors > .8))) ||
-        (curled && face.jawOpen < .11));
-      this.biteTime = candidate ? this.biteTime + dt : 0;
-      if (this.biteTime >= .16) {
-        const strength = edge ? .72 + .28 * face.incisors : .85;
-        face.lowerLipBite = Math.max(face.lowerLipBite, strength * cl01((this.biteTime - .16) / .10));
+      // Check the rim itself against this person's relaxed lip. When the
+      // teeth disappear the lower pad can still get thinner and move back.
+      const rest = this.lipRest;
+      let tucked = false, uneven = false;
+      if (motion && rest && rest.height > rest.pad && motion.height > motion.pad) {
+        const thin = (rest.height - rest.pad - motion.height + motion.pad) / rest.width;
+        const back = (rest.depth - motion.depth) / rest.width;
+        const raised = (rest.rim - motion.rim) / rest.width;
+        uneven = Math.abs(motion.tilt - rest.tilt) > .014 + .06 * turn && back > .028;
+        tucked = thin > .023 + .06 * turn && back > .014 + .10 * turn &&
+          (raised > .013 || lowerOnly > .024) && Math.abs(motion.width / rest.width - 1) < .16;
       }
+      // With a sealed lip the model often reports a small roll and
+      // a small lift together, both below the normal expression threshold.
+      const lift = fRaw.mouthShrugLower - (this.neutral.mouthShrugLower ?? 0);
+      const sealed = lowerOnly > .017 && lift > .052 && gap < .04 && turn < .18 &&
+        face.mouthPucker < .2 && Math.max(face.mouthSmileLeft, face.mouthSmileRight) < .32 &&
+        Math.max(face.mouthFrownLeft, face.mouthFrownRight) < .25;
+      const edge = face.incisors > .18 && (raw?.incisors ?? 0) >= .25 &&
+        (gap > .008 || lowerOnly > .016 || tucked);
+      const curled = lowerOnly > .043 && (face.mouthShrugLower > .16 || lowerOnly > .10);
+      const quiet = turn < .36 && gap < .18 && m.jaw - c.jaw < .16 &&
+        Math.max(face.mouthSmileLeft, face.mouthSmileRight) < .68 &&
+        face.mouthPucker < .46 && face.mouthFunnel < .35 && face.cheekPuff < .25 && face.tongueOut < .18;
+      const candidate = quiet && ((edge && (gap < .125 || uneven || (m.jaw < .09 && face.incisors > .8))) ||
+        ((curled || tucked || sealed) && face.jawOpen < .11));
+      // A single blurred frame shouldn't restart a held bite. Competing
+      // expressions release immediately. Short flashes never reach onset.
+      if (candidate) {
+        this.biteTime = Math.min(.36, this.biteTime + dt);
+        this.biteStrength = edge ? .86 + .14 * face.incisors : .95;
+      } else {
+        this.biteTime = quiet && face.jawOpen < .32 ? Math.max(0, this.biteTime - 1.2 * dt) : 0;
+      }
+      const held = this.biteStrength * cl01((this.biteTime - .14) / .095);
+      face.lowerLipBite = Math.max(face.lowerLipBite, held);
       face.mouthPoutLower *= 1 - face.lowerLipBite;
       delete face.incisors;
       this.tongueTime = face.tongueOut > .32 && (raw?.tongueOut ?? 0) > .32 ? this.tongueTime + dt : 0;

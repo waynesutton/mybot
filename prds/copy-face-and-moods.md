@@ -66,3 +66,33 @@ Wayne tried the camera on the first build and reported that most movements worke
 Wayne tried the camera and reported that most movements worked, but biting the lower lip did not. The examples show two useful cues. The lower lip rolls under the upper incisors, sometimes to one side. In a sad pout the lower lip stays visible and comes forward, the corners drop and the inner brows rise.
 
 Add two short People actions under Act. A tap or direct request should work without a camera. Keep both out of Auto, preserve all 33 moods and restore the selected mood after release. Keep speech and Copy face in control while active. Test the camera on the supplied examples where the face is visible, compare neutral, open, smiling and puckered mouths, and check the buttons on small screens.
+
+## Release verification
+
+2026-12-25 01:02 UTC
+
+Static release `0a530c9f` on mybot.wtf preserves the age, search, admin and Pick changes from `25373914`. People → Act now includes Bite lip and Pout. Both play once, leave the resting look intact and yield to speech. Auto skips both. The camera guide and credits shipped with the editor.
+
+The on-device reader looks for an inward lip roll or a narrow band of front teeth. With a generic neutral baseline, both modes picked up bites in references 1, 4 and 9. They missed 6, 8 and 11. The tracker found no face in 10. None of the three pout photos triggered a bite. These are still-image checks with repeated frames. They do not establish live camera accuracy. The manual action works even when the teeth are hidden.
+
+Before upload, 756 phone and 222 desktop checks passed, along with 35 simulated camera poses. On production, both actions played, stopped, released and restored the selected mood. The two trays fit at 320, 375, 390, 844 and 1280 pixels. All 31 tested paths matched the build on each host, including the homepage films.
+
+## Second camera retest
+
+2026-12-25 01:25 UTC
+
+Wayne still sees missed bites. The new photo shows a pronounced slope across the lower lip, clear upper front teeth and a fuller lip on the open side. Make the same pose visible in Copy face and Act. Check sustained inward movement against the calibrated lower lip, allow brief gaps in the tooth reading and test the response against speech, smiles, a pout and puffed cheeks. Keep the photos out of the repository.
+
+### Local verification
+
+2026-12-25 01:35 UTC
+
+The upper lip now lifts over the front teeth. One side of the lower lip rolls in and the other stays full. Speech keeps the separate F and V motion. Copy face compares the two sides of the opening, the lower rim and its depth with the neutral face. A held bite can survive a missing frame.
+
+With a generic neutral baseline, the same six earlier bite photos with a detected face went from three matches to five. Photos 6 and 8 now registered. Photo 11 still looked like a pucker to the tracker. Photo 10 had no detected face. None of the three pout examples triggered a bite. The new close-up guided the shape only.
+
+A 640 × 480 virtual camera fed rendered frames through the app's camera stream, MediaPipe, calibration and renderer. At two face sizes the bite appeared and released. The replay used an avatar. Both tracking modes passed motion checks at 15, 30 and 60 fps. The browser checks covered 35 poses, five tray sizes and the transition between Puff cheeks and each mouth action.
+
+2026-12-25 03:07 UTC
+
+Wayne confirmed that Copy face caught the revised bite on his camera and approved the release. Bites with hidden teeth can still be harder to detect.

@@ -339,7 +339,8 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
     const points = res?.faceLandmarks?.[0];
     if (scene.styleId === "person" && points && sample.lip !== undefined &&
         Math.abs(sample.yaw - mimic.cal.yaw) < .44 && !scene.isTalking()) {
-      if (sample.lip < .19 && (wasCal || sample.lip > .008 || lastRaw.mouthRollLower > .01))
+      // The bitten side can keep the centre landmarks together.
+      if (sample.lip < .19)
         lastRaw.incisors = readMouth(video, points, "incisors");
       if (!wasCal && sample.lip > .08)
         lastRaw.tongueOut = Math.max(lastRaw.tongueOut, readMouth(video, points, "tongue"));

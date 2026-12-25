@@ -35,6 +35,11 @@ assert.equal(incisorPatch(strip),1);
 for (let x=9;x<20;x++) strip.set([215,120,122,255],(32*7+x)*4);
 assert.equal(incisorPatch(strip),0);
 
+// Tooth colour mixed with the lower lip in a small camera frame.
+for (let i=0;i<strip.length;i+=4) strip.set([145,99,90,255],i);
+for (let x=8;x<11;x++) strip.set([217,167,155,255],(32*8+x)*4);
+assert.equal(incisorPatch(strip),.25);
+
 function patch(length, width, skin) {
   const a = new Uint8ClampedArray(32 * 16 * 4);
   for (let y = 0; y < 16; y++) for (let x = 0; x < 32; x++) {
@@ -81,7 +86,17 @@ for (const fps of [15,30,60]) for (const directFit of [true,false]) {
   hold({});
   assert.equal(hold({}, edge, {lip:.043}, .12).lowerLipBite, 0, "Brief tooth flash");
   assert.ok(hold({}, edge, {lip:.043}).lowerLipBite > .8, "Held tooth edge");
+  assert.ok(hold({}, {}, {lip:.043}, .9/fps).lowerLipBite > .8, "One blurred frame");
   assert.equal(hold({}).lowerLipBite,0, "Bite released");
+  const subtle = {mouthRollLower:.029, mouthShrugLower:.075};
+  assert.ok(hold({}, subtle, {lip:.004}).lowerLipBite > .85, "Small sealed bite");
+  assert.equal(hold({}, {...subtle, mouthRollUpper:.03}).lowerLipBite,0,"Both lips pressed");
+  assert.equal(hold({}, {...subtle, mouthFrownLeft:.45}).lowerLipBite,0,"Sad pout");
+  assert.equal(hold({}, subtle, {yaw:.32}).lowerLipBite,0,"Turned away");
+  hold({});
+  assert.ok(hold({}, {incisors:.25}, {lip:.038}).lowerLipBite > .8, "Faint tooth edge");
+  assert.equal(hold({}, {incisors:.25}, {lip:.038,jaw:.28}).lowerLipBite,0,"Open vowel");
+  hold({});
   assert.ok(hold({}, {mouthRollLower:.105, mouthShrugLower:.38}, {lip:.02}).lowerLipBite > .7, "Weak lower roll with lifted lip");
   assert.equal(hold({}, edge, {lip:.33}).lowerLipBite, 0);
   assert.equal(hold({}, {...edge,mouthSmileLeft:.7,mouthSmileRight:.7}, {lip:.08}).lowerLipBite, 0);

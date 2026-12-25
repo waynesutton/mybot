@@ -194,13 +194,16 @@ vec3 p=aP+aJ*uExpr.x+aBL*uExpr.y+aBR*uExpr.z+aS*uExpr.w*s1.x+aU*uBrowUp+aQ*uExpr
  float bite=uSpeech.z*lower*lipBand;
  p.y+=.00145*bite;
  p.z-=.0022*bite;
- // Roll one side of the lower pad under the incisors. Lift its outside
- // edge more than its inner seam so the red lip thins at the contact.
- float contact=1.-smoothstep(.004,.024,abs(aP.x+.003));
- float tucked=uMidface.w*muscle*contact*padRoll;
- p.z-=.006*tucked*lower;
- p.y+=tucked*mix(.0059,.00085+.0056*smoothstep(.0006,.0068,lipDist.y),lower);
- p.x+=.0018*tucked*lower;
+ // The front teeth catch one side. Keep the other pad full as it
+ // falls away, so the outline reads at portrait size with a still jaw.
+ float hold=uMidface.w*muscle*padRoll;
+ float contact=1.-smoothstep(.004,.021,abs(aP.x+.008));
+ float freePad=1.-smoothstep(.0018,.018,abs(aP.x-.0095));
+ float rollEdge=smoothstep(.0006,.0075,lipDist.y);
+ float expose=1.-smoothstep(.005,.025,abs(aP.x+.002));
+ p.y+=hold*mix(.00645*expose-.0017*freePad,contact*(.0003+.00525*rollEdge)-(.00555-.00135*rollEdge)*freePad,lower);
+ p.z+=hold*lower*(.002*freePad-.006*contact);
+ p.x+=.0018*hold*lower*expose;
  // Give a sad pout a full lower pad and move both corners down together.
  float sulk=uMouthMove.z*uExpr3.x*muscle*padRoll;
  p.x*=1.-.125*sulk;

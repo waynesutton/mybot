@@ -38,8 +38,11 @@ export function incisorPatch(pixels: Uint8ClampedArray): number {
       const above = Math.min(pixels[i-127], pixels[i-255], pixels[i-383]);
       const below = Math.min(pixels[i+129], pixels[i+257], pixels[i+385]);
       const contrast = g - Math.max(above, below);
-      const red = pixels[i-384] - pixels[i-383];
-      if (g > 45 && g > .74*r && b > .65*r && contrast > Math.max(11, .10*g) && r-g < red-9) {
+      const lipR = pixels[i-384], lipG = pixels[i-383];
+      // A camera can blend a thin tooth edge with the lip underneath.
+      // Compare colour proportions as well as absolute channel values.
+      const pale = r - g < lipR - lipG - 9 || g * lipR > r * (lipG + .085 * lipR);
+      if (g > 42 && g > .71 * r && b > .63 * r && contrast > Math.max(9, .085 * g) && pale) {
         run++;
         best = Math.max(best, run);
       } else run = 0;
@@ -57,7 +60,7 @@ export function mouthReader() {
     const w = video.videoWidth, h = video.videoHeight;
     const dx = (b.x - a.x) * w, dy = (b.y - a.y) * h;
     const span = Math.hypot(dx, dy);
-    if (!(span >= 32) || !Number.isFinite(lip.x + lip.y + span)) return 0;
+    if (!(span >= (cue === "incisors" ? 24 : 32)) || !Number.isFinite(lip.x + lip.y + span)) return 0;
     if (!ctx) {
       const crop = document.createElement("canvas");
       crop.width = 32; crop.height = 16;

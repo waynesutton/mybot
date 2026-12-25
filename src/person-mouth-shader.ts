@@ -71,7 +71,9 @@ vec3 mouthColour(){
   // Expose the enamel as the smiling lip lifts, before the jaw drops.
   float reveal=smoothstep(.035-.026*raised,.115-.055*raised,uJaw);
   // A lip bite can expose the incisor edge with the jaw still closed.
-  float tuck=uMidface.w*T.mask*(1.-smoothstep(6.,12.,abs(local.x)));
+  float tuck=uMidface.w*(1.-smoothstep(5.,14.,abs(local.x+1.)));
+  // The open side reveals the shadow under the upper teeth.
+  colour=mix(colour,deep,uMidface.w*max(.8*(1.-T.mask),.85*smoothstep(5.,12.,side)));
   return mix(contact,mix(inside,colour,tuck),max(reveal,tuck)*(1.-corner));
 }
 `;

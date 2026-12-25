@@ -8,7 +8,7 @@ const { Mimic, ZERO_SAMPLE, alignFace, lipGap } = await import("data:text/javasc
 // Known landmarks in eye-span units, projected onto the phone sensor using
 // the same column-major pose convention as the face detector.
 function frame({ yaw = 0, pitch = 0, roll = 0, shift = 0, jaw = 0, forward = 0, lift = 0,
-  width = .7, gap = 0, w = 720, h = 1280, scale = 160 } = {}) {
+  width = .7, gap = 0, tilt = 0, w = 720, h = 1280, scale = 160 } = {}) {
   const [sx, sy, sz] = [pitch, yaw, roll].map(Math.sin);
   const [cx, cy, cz] = [pitch, yaw, roll].map(Math.cos);
   const m = [cz * cy, sz * cy, -sy, 0, cz * sy * sx - sz * cx, sz * sy * sx + cz * cx, cy * sx, 0,
@@ -25,6 +25,8 @@ function frame({ yaw = 0, pitch = 0, roll = 0, shift = 0, jaw = 0, forward = 0, 
   const x = .023 + shift; // Calibrate a slight resting asymmetry.
   put(78, x - width / 2, .9, -.05); put(308, x + width / 2, .9, -.05);
   put(13, x, .9 - lift / 2, -.12); put(14, x, .9 - lift / 2 + gap, -.12);
+  put(81, x-.13, .9, -.12); put(311, x+.13, .9, -.12);
+  put(178, x-.13, .9+gap+tilt, -.12); put(402, x+.13, .9+gap-tilt, -.12);
   put(0, x, .8, -.12); put(17, x, 1.04 - lift, -.1 - forward);
   put(152, jaw, 1.5, -.03);
   const aligned = alignFace(points, w, h, m);
@@ -77,6 +79,14 @@ for (const fps of [15, 30, 60]) for (const direct of [false, true]) {
   assert.ok(hold({ forward: .022 }).mouthPoutLower > .45, "A small forward movement reads clearly from the front");
   const bite = hold({ forward: -.08, lift: .12 });
   assert.ok(bite.lowerLipBite > .7 && bite.mouthPoutLower < .05, "Thinner, tucked lower rim");
+  hold({});
+  assert.ok(hold({ forward: -.018, lift: .044 }).lowerLipBite > .85, "Receding rim without visible teeth");
+  assert.equal(hold({ lift: .044 }).lowerLipBite, 0, "Rim lift alone");
+  for (const tilt of [-.009,.009]) {
+    const sideBite = { gap: .113, forward: -.045, tilt };
+    assert.ok(hold(sideBite, { incisors: .5 }).lowerLipBite > .8, "Uneven gap");
+    assert.equal(hold({ ...sideBite, tilt: 0 }, { incisors: .5 }).lowerLipBite, 0, "Level gap");
+  }
   const sad = hold({ lift: .105 }, { mouthFrownLeft: .1, mouthFrownRight: .1 });
   assert.ok(sad.mouthFrownLeft > .5 && sad.mouthPoutLower > .4, "Sad protruding lip");
   const pout = hold({ forward: .062 });
