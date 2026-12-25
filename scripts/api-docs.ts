@@ -6,7 +6,7 @@ const released = new Set<string>([
   "angry", "cry", "deflated", "stern", "furious", "scream", "skeptical", "afraid",
   "bashful", "flirty", "smitten", "softSmile", "smirk", "amazed", "indignant",
   "confused", "sleepy", "excited", "bored", "laughing", "proud", "relieved", "worried",
-  "disgusted", "unimpressed",
+  "disgusted", "unimpressed", "realHappy", "happyPlus",
 ]);
 const list = (items: readonly Pick<Mood, "id" | "label">[]) =>
   items.map(m => m.label + " (<code>" + m.id + "</code>)").join(", ");
