@@ -218,7 +218,7 @@ const baymaxRows = ["blurb", "quickacts", "panelacts"].map(id => {
 });
 
 let visiLoading = false;
-let shareVisi: ((params: URLSearchParams) => void) | undefined;
+let shareVisi: ((params: URLSearchParams, mode?: "talk") => void) | undefined;
 // Pick marks the bot on stage, or the front card while the homepage ring is open.
 function syncStyleButtons(): void {
   const style = ringStyle() ?? scene.styleId;
@@ -829,7 +829,7 @@ const live = initLive(scene, id => {
   if (id === "broski") { scene.setFlat(false); saveStyle(); }
   chooseStyle(id);
 }, {
-  visi: () => { const params = new URLSearchParams(); shareVisi?.(params); return params; },
+  visi: () => { const params = new URLSearchParams(); shareVisi?.(params, "talk"); return params; },
   person: p => personEditor.edit(p),
   colors: (colors, mood) => {
     if (mood) scene.setOrb(false);

@@ -1236,7 +1236,7 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
   });
   let chatCoolUntil = 0, replySource = "none", chatNotice = "";
   interface Brain { reply: string; feeling: FeelingId | null; gesture: MoveId | null; pad: Pad | null; sources: ReplySource[] }
-  async function askBrain(messages: typeof hist): Promise<Brain | { searchNotice: string } | null> {
+  async function askBrain(messages: typeof hist, avatar: ReturnType<typeof look.context> | undefined): Promise<Brain | { searchNotice: string } | null> {
     if (performance.now() < chatCoolUntil) return null;
     chatNotice = "";
     // 1.25.11: 12 s (the server gives the gateway 9 s). A slow or failed call only makes THIS turn local; the next turn asks the model again.
@@ -1250,7 +1250,7 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
       const uf = userFace();
       // The server looks up what this style can do, so the model knows its own moves.
       const auto = autoOn(), style = scene.styleId;
-      const body = JSON.stringify({ messages, userFace: uf || undefined, style, auto }); lastChatBody = body;
+      const body = JSON.stringify({ messages, userFace: uf || undefined, style, auto, avatar }); lastChatBody = body;
       const res = await fetch("/api/chat", { method: "POST", headers: { "content-type": "application/json" }, body, signal: ctl.signal });
       if (!res.ok) {
         const { retry, error, message } = await serviceError(res);
@@ -1304,6 +1304,8 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
     if (local.length && ack) { capText = ack; replySource = "local"; }
     const messages = [...hist.slice(-5), { role: "user" as const, text: said.slice(0, 300) }].map((m) => ({ role: m.role, text: m.text.slice(0, 300) }));
     const route = !ack && routeSearch(messages, true);
+    // Capture the selected mood and colors before Talk starts reacting to the question.
+    const avatar = !ack && !route ? look.context(camState !== "off") : undefined;
     const lookup = !!route && "query" in route;
     const searching = lookup && performance.now() >= chatCoolUntil && !parsed.cmds.length && !scene.isAsleep();
     const heardMood = analyze(said);
@@ -1322,7 +1324,7 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
     let reply = ack, brain: Brain | null = null;
     if (!ack) {
       const chatStart = performance.now();
-      const result = await askBrain(messages);
+      const result = await askBrain(messages, avatar);
       logV("Chat " + Math.round(performance.now()-chatStart) + " ms");
       if (!earOn || my !== turn) { if (my === turn) replyBusy = false; return; }
       endSearch();

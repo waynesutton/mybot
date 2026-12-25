@@ -1,4 +1,5 @@
 import type { BroskiScene, ColorKey } from "./engine";
+import type { AvatarFacts } from "../shared/avatar-context";
 import { TABS } from "./person-ui";
 import * as P from "./person-params";
 import type { PKey, PersonParams } from "./person-params";
@@ -102,6 +103,24 @@ function value(p: PersonParams, key: PKey): string {
   const hint = ends && (n < 35 || n > 65) ? " (" + ends[Number(n > 65)].toLowerCase() + ")" : "";
   return n + " out of 100" + hint;
 }
+function personFacts(p: PersonParams): AvatarFacts {
+  const v = (key: PKey) => value(p, key);
+  const highlights = p.highlight ? " with " + v("highlight") + " highlights" : "";
+  return {
+    portrait: P.portraitName(p) ?? "custom People portrait",
+    ageSetting: v("age"),
+    skinTone: v("skin"),
+    hair: p.hair ? v("hairColor") + " " + v("hair") + highlights : "bald",
+    eyes: v("eyeColor"),
+    lips: v("lipColor") + (p.lipColor ? " " + v("lipFinish") : ""),
+    shirt: v("shirt") + " " + v("shirtStyle"),
+    glasses: p.glasses ? v("frame") + " " + v("glasses") + " with " + v("tint") + " lenses" : "none",
+    hat: p.hat ? v("hatColor") + " " + v("hat") + (p.hat === 1 ? " worn " + v("hatTurn") : "") : "none",
+    earrings: v("earrings"),
+    facialHair: p.beard ? v("beardColor") + " " + v("beard") : p.stubble ? "stubble" : "none",
+  };
+}
+
 function personAnswer(p: PersonParams, name: string): string | undefined {
   const v = (k: PKey) => value(p, k);
   const hair = p.hair ? v("hairColor") + " " + v("hair") + " hair" : "no hair";
@@ -191,6 +210,7 @@ function change(p: PersonParams, name: string, arg: string): Partial<PersonParam
 }
 
 function question(s: string): string | undefined {
+  if (/^(?:which|what) (?:bot|avatar|character|portrait) (?:are you|is selected|did i (?:choose|pick|select))$/.test(s)) return "portrait";
   // Spoken questions often put the garment before the verb, with no "your".
   s = s
     .replace(/^(?:which color|what colors|what(?:s| is) the color of) /, "what color ")
@@ -252,6 +272,8 @@ function botKey(scene: BroskiScene, name: string) {
 }
 function botAnswer(scene: BroskiScene, name: string) {
   const style = scene.styleDef.name;
+  if (scene.styleId === "2x" && /^(outfit|shirt|shirt color)$/.test(name))
+    return "My knit suit is " + scene.twoxOptions.knit + ".";
   if (name === "mouth" || name === "lips" || name === "lip color")
     return scene.mouthOn ? "My mouth is visible. Lip settings are available in People." : "My mouth isn't visible in this look.";
   const part = name === "look" ? "face" : name;
@@ -310,6 +332,63 @@ function optionGroup(scene: BroskiScene, name: string) {
 type Entry = { style: string; valid(): boolean; undo(): void; previous?: PersonParams };
 export function talkLook(scene: BroskiScene, editor: LookEditor, voice: () => string) {
   const history: Entry[] = [];
+  const visiCharacter = () => document.querySelector<HTMLSelectElement>("#visi-character")?.value;
+  // Read at send time. Pick, shared links and Customize can all change the look between turns.
+  function context(copyFaceOn = false): AvatarFacts {
+    // Copy face can drive both the selected mood and the Feelings palette.
+    // Only the existing face-sharing control may send a camera-derived hint.
+    const tracking = copyFaceOn || !!scene.feelingMix();
+    const base = {
+      mood: tracking ? undefined : scene.selectedMood ?? "neutral",
+      voice: voice(),
+      background: document.getElementById("bgname")?.textContent ?? undefined,
+    };
+    if (base.background === "Off") base.background = colorName(scene.getColors().bg);
+    const mouth = scene.mouthOn ? "on" : "off";
+    switch (scene.styleId) {
+      case "person": return { ...base, ...personFacts(scene.getPerson()) };
+      case "visi": {
+        const parts = editor.visi();
+        const tint = parts.get("tint");
+        const palette = !tracking && parts.get("palette");
+        if (!parts.has("head")) return base;
+        return {
+          ...base, character: visiCharacter() || "custom", form: parts.get("form") ?? "figure",
+          head: parts.get("head") ?? undefined, body: parts.get("body") ?? undefined,
+          tint: tint ? colorName("#" + tint) : "none",
+          palette: palette ? palette.split(",").map(colorName).join(", ") : "follows mood",
+          hue: parts.get("hue") ?? undefined,
+        };
+      }
+      case "lumi": {
+        const { shape, colour, glow } = scene.lumiOptions;
+        return { ...base, shape, color: colour, glow: glow ? "on" : "off", mouth };
+      }
+      case "sila": {
+        const { palette, chamber, spikes, waves, mirror } = scene.silaOptions;
+        return { ...base, palette, chamber, spikes, waves: waves ? "on" : "off", mirror: mirror ? "on" : "off" };
+      }
+      case "2x": {
+        const { knit, front, ears } = scene.twoxOptions;
+        return { ...base, knit, front, earLights: ears };
+      }
+      case "visor": return { ...base, eyes: colorName(scene.getColors().eye), mouth };
+      case "broski":
+      case "feelings":
+      case "clay": {
+        if (scene.orbOn) return { ...base, variant: "orb", mouth };
+        if (tracking && scene.moodColoursOn) return { ...base, mouth, palette: "follows mood" };
+        const c = scene.getColors();
+        return {
+          ...base, variant: scene.flatOn ? "joystick" : undefined, mouth,
+          head: [...new Set([c.headStart, c.headMid, c.headEnd].map(colorName))].join(", "),
+          neck: colorName(c.neck), glow: colorName(c.glow), haze: colorName(c.haze),
+          eyes: colorName(c.eye), body: colorName(c.body), palette: scene.moodColoursOn ? "follows mood" : "fixed",
+        };
+      }
+      default: return base;
+    }
+  }
   function push(entry: Omit<Entry, "style">) {
     history.push({ ...entry, style: scene.savedStyle });
     if (history.length > 20) history.shift();
@@ -433,9 +512,9 @@ export function talkLook(scene: BroskiScene, editor: LookEditor, voice: () => st
         );
       }
       if (name === "name" || name === "portrait") {
-        const label =
-          scene.styleId === "person" ? (P.portraitName(scene.getPerson()) ?? "a custom People portrait") : scene.styleDef.name;
-        return "I'm using " + label + ".";
+        if (scene.styleId === "person") return "I'm using " + (P.portraitName(scene.getPerson()) ?? "a custom People portrait") + ".";
+        if (scene.styleId === "visi") return "I'm using Visi " + (visiCharacter() || "custom character") + ".";
+        return "I'm using " + (scene.orbOn ? "Orb" : scene.styleDef.name) + ".";
       }
       if (name === "finish" && scene.styleId === "broski") return scene.flatOn ? "I'm using Flat." : "I'm using Gloss.";
       if (name === "voice") return "My voice is " + voice() + ".";
@@ -529,6 +608,7 @@ export function talkLook(scene: BroskiScene, editor: LookEditor, voice: () => st
   }
   return {
     respond,
+    context,
     clear: () => {
       history.length = 0;
     },

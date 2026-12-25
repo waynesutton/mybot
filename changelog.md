@@ -20,6 +20,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - The [homepage](prds/homepage-without-autoplay.md) opens the bot cards on your first visit. You can still watch the launch video in Getting started.
 - Admin and Dashboard show the shared Gemini search budget in dollars. The daily budget is $5.00. The separate 2,000 Firecrawl credits allow up to 1,000 searches.
 - Look now says Pick to match the dock and shows Change beside the current avatar style.
+- [Talk and Type](prds/selected-avatar-awareness.md) use the selected character’s current look when answering AI questions. Change a shirt, mix a custom color or pick another bot and the next answer can use the change.
 - People hold an expression when they pause between sentences in Talk and Record. The lips press lightly or keep a small smile, and the next look arrives just before the next word. See [the build notes](prds/face-and-talk-study.md#pauses-hold-a-look).
 - People use more of the face in Talk and Record. The lips lift off the teeth, the brows move with each phrase, blinks land on pauses and soft words open the mouth properly. See [the build notes](prds/face-and-talk-study.md).
 - Edit opens by itself only after the first avatar you pick, from the homepage cards or Pick. It used to open once for every bot. Browsers that have already seen it stay quiet. See [Homepage ring](prds/homepage-ring.md).

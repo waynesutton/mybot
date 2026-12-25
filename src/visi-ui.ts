@@ -14,7 +14,7 @@ import { ACCENT_NAMES } from "./visi/accents";
 /** Look holds how Visi looks, Mood how it feels and Act how it moves. */
 interface VisiPanels { look: HTMLElement; mood: HTMLElement; act: HTMLElement }
 
-export function initVisi(scene: BroskiScene, panels: VisiPanels, takeFaceControl: () => void): (params: URLSearchParams) => void {
+export function initVisi(scene: BroskiScene, panels: VisiPanels, takeFaceControl: () => void): (params: URLSearchParams, mode?: "talk") => void {
   // A shared look wins over the last character edited in this browser.
   const link = new URLSearchParams(location.search);
   let last = "";
@@ -90,6 +90,7 @@ export function initVisi(scene: BroskiScene, panels: VisiPanels, takeFaceControl
   title();
   section("Character");
   const figure = choice("Character", FIGURE_NAMES, "visitor", figure => { store.character({figure}); syncParts(); });
+  figure.id = "visi-character";
   const custom = new Option("Custom", "");
   custom.disabled = true;
   figure.add(custom);
@@ -366,7 +367,7 @@ export function initVisi(scene: BroskiScene, panels: VisiPanels, takeFaceControl
   }
   for (const panel of hosts) panel.addEventListener("change", saveLast);
   return share;
-  function share(params: URLSearchParams): void {
+  function share(params: URLSearchParams, mode?: "talk"): void {
     const { head, body, form, spikiness } = store.state;
     params.set("head", head);
     params.set("body", body);
@@ -378,6 +379,12 @@ export function initVisi(scene: BroskiScene, panels: VisiPanels, takeFaceControl
     // Share named expressions only. Never include camera or voice measurements.
     const rest = nearestFeeling(store.state.restingMood);
     const active = store.state.feeling ? nearestFeeling(store.state.feeling) : "rest";
+    if (mode === "talk") {
+      // Only the active custom colors belong in Talk. Keep share links unchanged.
+      const custom = palettes[active === "rest" ? rest : active];
+      if (custom) params.set("palette", custom.join(","));
+      return;
+    }
     if (rest !== "neutral") params.set("vrest", rest);
     if (scene.selectedMood === lastFeeling && active !== visiMood(lastFeeling)) params.set("vfeel", active);
     for (const name of FEELING_NAMES) {
