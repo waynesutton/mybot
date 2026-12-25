@@ -75,6 +75,8 @@ function shape(s: string): LipPose {
 }
 
 const vowel = /^[aeiouy]/;
+/** A silent letter leaves the mouth nearly closed and takes its width from the word. */
+const silentPose = (): LipPose => ({ ...shape("t"), stretch: .1, tongue: .2 });
 // The silent B in “doubt” can have exactly the same duration as the B in “buy”.
 // Match whole spellings so “obtain”, “subtitle” and “kept” keep their stops.
 const silentBeforeT = new Set([
@@ -102,10 +104,81 @@ function silentStop(cues: Cue[], i: number): boolean {
   return silentBeforeT.has(word);
 }
 
-// Without a waveform, hold the preceding vowel through the silent letter.
+// The last E in “choose” or “there” is silent. It has a time but no sound, and its wide
+// pose would pull the lips back at the end of every such word. “The” and “maybe” say theirs.
+function silentE(cues: Cue[], i: number): boolean {
+  if (cues[i].sound !== "e" || wordPart.test(cues[i+1]?.sound ?? "") || cues[i+1]?.sound === "'" || cues[i+1]?.sound === "’") return false;
+  if (!cues[i-1] || !/^[a-z]+$/.test(cues[i-1].sound) || vowel.test(cues[i-1].sound)) return false;
+  let word = "", spoken = false;
+  for (let j = i-1; j >= 0 && wordPart.test(cues[j].sound); j--) {
+    word = cues[j].sound + word;
+    if (vowel.test(cues[j].sound)) spoken = true;
+  }
+  return spoken && !/^(mayb|recip|karat|caf)$/.test(word);
+}
+
+// How far the lips keep a neighboring vowel's width through a consonant. S, F and R have
+// a shape of their own and give up less. A seal and W keep theirs.
+function yields(sound: string): number {
+  if (/^([mbpw]|sh|ch|j)$/.test(sound) || vowel.test(sound)) return 0;
+  if (/^(f|v|ph)$/.test(sound)) return .35;
+  return /^[szr]$|^th$/.test(sound) ? .55 : .85;
+}
+// A lone U or O is often the short sound in “but” or “not”, so it spreads less than OO.
+function spreads(sound: string): number {
+  if (sound === "w") return 1;
+  if (!vowel.test(sound)) return 0;
+  return sound === "u" ? .45 : sound === "o" || sound === "e" ? .7 : 1;
+}
+
+interface Sound { start: number; end: number; pose: LipPose; sound: string }
+/** Longer than this between two sounds is a stop, so no shape crosses it. */
+const stop = .16;
+
+/**
+ * Lips round before OO starts and stay round after it ends, so the consonants between two vowels
+ * take their width from both. Only width and rounding carry. The jaw, teeth and tongue stay the letter's own.
+ */
+function carry(sounds: Sound[]): void {
+  const near = (i: number, way: 1 | -1): Sound | null => {
+    for (let j = i; ; j += way) {
+      const a = sounds[j], b = sounds[j + way];
+      if (!b || (way > 0 ? b.start - a.end : a.start - b.end) > stop) return null;
+      if (spreads(b.sound)) return b;
+    }
+  };
+  const next = sounds.map((s, i) => {
+    const give = yields(s.sound);
+    if (!give) return null;
+    const a = near(i, -1), b = near(i, 1);
+    if (!a && !b) return null;
+    const mid = (s.start + s.end) / 2;
+    // The lips turn toward the coming vowel early.
+    const f = !a ? 1 : !b ? 0 : smooth((mid - a.end + .04) / Math.max(.04, b.start - a.end + .02));
+    const mix = (key: "round" | "stretch"): number => {
+      const own = s.pose[key], from = a ? own + (a.pose[key] - own) * spreads(a.sound) : own, to = b ? own + (b.pose[key] - own) * spreads(b.sound) : own;
+      return own + (from + (to - from) * f - own) * give;
+    };
+    return { round: mix("round"), stretch: mix("stretch") };
+  });
+  next.forEach((n, i) => { if (n) Object.assign(sounds[i].pose, n); });
+}
+
+// Without a waveform, hold the preceding vowel through a silent letter.
 // Use that same pose during the blend into it.
+const shaped = new WeakMap<Cue[], LipPose[]>();
 function cueShape(cues: Cue[], i: number): LipPose {
-  return shape(cues[silentStop(cues, i) ? i-1 : i].sound);
+  let poses = shaped.get(cues);
+  if (!poses) {
+    const all = cues.map((c, j): Sound => ({ start: c.start, end: c.end, sound: c.sound, pose: shape(silentStop(cues, j) ? cues[j-1].sound : c.sound) }));
+    const spoken = all.filter((s, j) => {
+      if (silentE(cues, j)) { s.sound = "h"; s.pose = silentPose(); }
+      return !/^[\s\p{P}]+$/u.test(s.sound) && !silentStop(cues, j);
+    });
+    carry(spoken);
+    shaped.set(cues, poses = all.map(s => s.pose));
+  }
+  return { ...poses[i] };
 }
 
 // The mouth starts shaping a vowel before the voice reaches it. A seal keeps
@@ -157,13 +230,17 @@ function sealTime(cue: Cue, env: SpeechEnvelope): number {
 
 // Group common vowel spellings for the face only. Captions keep every offset.
 function spokenSounds(cues: Cue[], env: SpeechEnvelope) {
-  const sounds: { start: number; end: number; pose: LipPose; seal?: number }[] = [];
+  const sounds: (Sound & { seal?: number })[] = [];
   for (let i = 0; i < cues.length; i++) {
     const { start, end, sound } = cues[i];
     if (/^[\s\p{P}]+$/u.test(sound) || silentStop(cues, i)) continue;
+    if (silentE(cues, i)) {
+      sounds.push({ start, end, pose: silentPose(), sound: "h" });
+      continue;
+    }
     const pose = shape(sound);
     if (pose.press) {
-      sounds.push({ start, end, pose, seal: sealTime(cues[i], env) });
+      sounds.push({ start, end, pose, sound, seal: sealTime(cues[i], env) });
       continue;
     }
     const next = cues[i + 1];
@@ -176,10 +253,11 @@ function spokenSounds(cues: Cue[], env: SpeechEnvelope) {
     const before = cues[i - 1];
     const from = vowel.test(sound) ? start - Math.min(lead, before ? .6 * (start - before.start) : lead) : start;
     if (joined) {
-      sounds.push({ start: from, end: next.end, pose: joined });
+      sounds.push({ start: from, end: next.end, pose: joined, sound: pair === "oa" ? "oh" : pair === "ue" ? "oo" : "ee" });
       i++;
-    } else sounds.push({ start: from, end, pose });
+    } else sounds.push({ start: from, end, pose, sound });
   }
+  carry(sounds);
   return sounds;
 }
 

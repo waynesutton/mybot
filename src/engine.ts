@@ -12,6 +12,7 @@ import { reactionAt, type Reaction } from "./reaction";
 import VISOR_FS from "./visor.frag.glsl?raw";
 import VISOR_BODY_FS from "./visor-body.frag.glsl?raw";
 import { exampleSpeech, type VoiceSampler } from "./speech-shapes";
+import { ListenFace } from "./listen-face";
 import { exampleTalk } from "./talk-face";
 import { MOUTH_GLSL, steadyJaw, type MouthFrame } from "./mouth";
 import { PersonRenderer } from "./person-gl";
@@ -1182,6 +1183,7 @@ export class BroskiScene {
     this.onChange?.();
   }
   private talkMotion = new TalkMotion();
+  private listenFace = new ListenFace();
   /** The planned brows, lead side and held look as shown, eased so an interruption never snaps them. */
   private talkBrow = { up: 0, down: 0, lead: 0, press: 0, smile: 0 };
   private reaction: { id: Reaction; start: number; at: number } | null = null;
@@ -1519,6 +1521,7 @@ export class BroskiScene {
   private heardAt = -Infinity;
   // React once when speech is confirmed, before a transcript or reply arrives.
   acknowledgeSpeech(): void {
+    if (this.assist === "listening") this.listenFace.hear();
     if (!this.isPortrait || this.assist !== "listening" || this.time - this.heardAt < 2.4 ||
         this.track || this.asleep || this.debugStill || this.still || this.clips.length || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     this.heardAt = this.time;
@@ -2333,9 +2336,20 @@ export class BroskiScene {
     const talk = this.talkMotion.step(dt, voice, liveliness(this.mix ?? { [this.feeling]: 1 }) * (this.isPortrait ? .55 : 1), face?.side);
     d.pitch += talk.pitch * talkW; d.yaw += talk.yaw * talkW; d.roll += talk.roll * talkW; d.lift += talk.lift * talkW; d.lean += talk.lean * talkW;
     if (!this.isPortrait) d.glow += .3 * talk.loud;
+    // While you talk, the listener's face follows your microphone. Anything chosen by hand owns the face.
+    const attends = this.styleId === "person" && this.assist === "listening" && talkW > .5 && !this.reaction && !this.angryActive &&
+      !this.blinkHold && !this.eyesClosed && !this.clips.some(c => !c.automatic);
+    const heard = this.listenFace.step(dt, attends, this.micLevel);
+    if (heard.blink > 0) {
+      d.blinkL = Math.max(d.blinkL, heard.blink); d.blinkR = Math.max(d.blinkR, heard.blink);
+      this.nextBlink = Math.max(this.nextBlink, time + 2.4);
+    }
+    // A scowl may blink and move its brows as it listens, but it does not smile.
+    const warm = Math.max(0, 1 - 2 * Math.max(this.faceCur.brow, this.faceCur.droop, this.faceCur.worry) * this.faceCur.w);
+    const shown = face ?? (attends ? { ...heard, smile: heard.smile * warm, press: 0 } : undefined);
     // The voice can stop with a sentence still on the face. Let that look fade.
-    const kt = 1 - Math.exp(-dt * (face ? 26 : 8));
-    for (const key of ["up", "down", "lead", "press", "smile"] as const) this.talkBrow[key] += ((face?.[key] ?? 0) - this.talkBrow[key]) * kt;
+    const kt = 1 - Math.exp(-dt * (shown ? 26 : 8));
+    for (const key of ["up", "down", "lead", "press", "smile"] as const) this.talkBrow[key] += ((shown?.[key] ?? 0) - this.talkBrow[key]) * kt;
     if (face && !this.blinkHold && !this.eyesClosed) {
       d.blinkL = Math.max(d.blinkL, face.blink); d.blinkR = Math.max(d.blinkR, face.blink);
       // The random blink only fills a long stretch without a planned one.

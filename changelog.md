@@ -15,6 +15,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - Your friend now sees the avatar you set up when you start or join a call, including People portraits, custom colors and Visi characters. Your own look comes back when the call ends. People embeds also show the right portrait again. See [Your avatar in a call](prds/call-relay.md#your-avatar-in-a-call-2026-12-24).
 
 ### Changed
+- People keep a rounded or wide mouth through the consonants beside a vowel in Talk, Type and Record. While you talk, they smile faintly and blink slowly in your pauses. See [the build notes](prds/face-and-talk-study.md#lips-carry-a-shape-across-sounds).
 - The [homepage](prds/homepage-without-autoplay.md) opens the bot cards on your first visit. You can still watch the launch video in Getting started.
 - Admin and Dashboard show the shared Gemini search budget in dollars. The daily budget is $5.00. The separate 2,000 Firecrawl credits allow up to 1,000 searches.
 - Look now says Pick to match the dock and shows Change beside the current avatar style.

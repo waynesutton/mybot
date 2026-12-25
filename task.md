@@ -5,6 +5,8 @@
 ## In Progress
 
 ## Completed
+- [x] 2026-12-25 09:21 UTC Released [carried lip shapes](prds/face-and-talk-study.md#lips-carry-a-shape-across-sounds) and [a listening face](prds/face-and-talk-study.md#listening-while-you-talk) for People on mybot.wtf. Matched 91 files on the origin and ran the listening and talking face tests against the live site. The microphone was simulated.
+- [x] 2026-12-25 08:59 UTC Committed the edits that were live on mybot.wtf but only saved locally as `8445fc8`. The committed source builds the same files as the live site.
 - [x] 2026-12-25 08:46 UTC Released [held looks in pauses](prds/face-and-talk-study.md#pauses-hold-a-look) for People in Talk and Record on mybot.wtf. Matched 91 files on the origin and ran `scripts/talk-face-test.mjs` against the live site. `scripts/people-faces-test.mjs` still expects 33 moods and there are 35, so that check fails with or without this change.
 - [x] 2026-12-25 08:40 UTC Released [mobile typing and shirt answers in Talk](prds/mobile-talk-typing.md) as `fea2a55c` on mybot.wtf. BrowserBear checked four simulated phone sizes, desktop and red and navy shirts. Both fixes passed again after the animation release.
 - [x] 2026-12-25 08:17 UTC Removed [launch video autoplay](prds/homepage-without-autoplay.md) on mybot.wtf in static release `5b8a5165`. Verified zero film requests on first visit, direct return visits and optional guide replay.

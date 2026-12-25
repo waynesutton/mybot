@@ -118,11 +118,11 @@ That release still closed the lips on the silent B in “debt” and “subtle.�
 ### Second batch: more life
 
 5. Agent: Act the pauses. Press the lips, hold the look, then change it just before the next phrase. Released. See [how pauses work](#pauses-hold-a-look).
-6. Agent: Hold rounded or wide lips across neighboring sounds, so the mouth stops resetting on every letter.
+6. Agent: Hold rounded or wide lips across neighboring sounds, so the mouth stops resetting on every letter. Released. See [carried lip shapes](#lips-carry-a-shape-across-sounds).
 7. Agent: Add slight unevenness to speech. Give each portrait a favorite side so it reads as a habit.
 8. Agent: Stagger mood changes. Eyes first, mouth about 50 ms later, then head and brows.
 9. Agent: Try larger head movement in Talk, near double today's turn and tilt. Hold a tilt for the whole phrase.
-10. Agent: Give the listener more to do: a slow blink, a brow shift and a faint uneven smile.
+10. Agent: Give the listener more to do: a slow blink, a brow shift and a faint uneven smile. Released. See [the listening face](#listening-while-you-talk).
 
 #### Pauses hold a look
 
@@ -136,6 +136,27 @@ Released to mybot.wtf on 2026-12-25 for Talk and Record on People, after Wayne w
 A held press stays below 0.2. At about 0.35 and up, the edge of the upper lip folded near its corners in close-ups. `src/talk-face.ts` plans the hold, `src/talk-motion.ts` keeps the tilt and `src/engine.ts` puts both on the face.
 
 On the saved 14.6-second reply, jaw movement matches the version without holds on every frame. Sealed frames stayed at 18. Calls still have no words to plan from, so they hold nothing. Not tested: a live conversation, a phone, Safari.
+
+#### Lips carry a shape across sounds
+
+Released to mybot.wtf on 2026-12-25 for Talk, Type and Record, after Wayne watched the before and after.
+
+- Consonants such as T, L and K take their rounding or width from the vowels on both sides. S, F and TH give up less. M, B, P and W keep their own shape.
+- The final silent E in words like "gone" and "choose" no longer pulls the lips wide. "The" and "maybe" still say theirs. The rule covers English spelling only.
+- Nothing carries across a stop longer than 0.16 seconds.
+
+On two saved replies of ordinary speech, the mouth changed between wide and narrow 46 times instead of 54. On the older test reply it went from 49 to 45. Lip closures landed on the same frames. `src/speech-shapes.ts` holds the rule and `scripts/people-motion-test.mjs` checks it.
+
+#### Listening while you talk
+
+Released to mybot.wtf on 2026-12-25 for People in voice Talk, after Wayne watched the before and after.
+
+- A faint smile builds on one side once speech is confirmed. The next turn uses the other side.
+- A pause brings a slow blink, shut for about a third of a second. The brows ease down with it, then lift. Blinks stay at least 3.6 seconds apart.
+- The microphone level already used by the Talk button drives it. Nothing new is recorded or sent.
+- Stern and sad moods do not smile. Still, sleep, dances and Copy face switch it off.
+
+It needs the hands-free microphone. Typing, calls and the browser speech fallback have no level to follow. `src/listen-face.ts` holds the timing and `scripts/listen-face-test.mjs` checks it, with a saved voice standing in for a person. Not tested: a real microphone, a phone, Safari.
 
 ### Third batch: Copy face, calls and API
 

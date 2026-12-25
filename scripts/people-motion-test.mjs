@@ -167,6 +167,26 @@ for (const text of ["buy", "maybe", "debit", "repeat", "obtain", "subtitle", "su
 }
 console.log("Silent letters, spoken stops and unchanged caption cues passed");
 
+// Lips keep a vowel's shape through the consonants beside it, up to the next real stop.
+const spoken = (text, seconds = .065 * text.length) => {
+  const cues = estimateCues(text, seconds), kept = structuredClone(cues), n = Math.ceil(seconds / .02) + 10;
+  const track = lipTrack(cues, { step: .02, v: new Float32Array(n).fill(.8), bands: new Float32Array(n * 4).fill(.5) });
+  // Sample both the audio track and the fallback in the middle of the nth cue with this sound.
+  const at = (sound, nth = 0) => { const c = cues.filter(c => c.sound === sound)[nth], t = (c.start + c.end) / 2 - .025; return [track(t), lipsAt(cues, t, .8)]; };
+  assert.ok(track(.1).jaw >= 0 && lipsAt(cues, .1, .8)); assert.deepEqual(cues, kept, "captions keep their cues");
+  return at;
+};
+for (const p of spoken("cool moon")("l")) assert.ok(p.round > .5, "L stays round between two OO sounds " + p.round);
+for (const p of spoken("two shoes")("t")) assert.ok(p.round > .4, "T rounds before OO " + p.round);
+for (const p of spoken("see green trees")("t")) assert.ok(p.stretch > .5 && p.round < .05, "T stays wide between two EE sounds " + p.stretch);
+for (const p of spoken("choose")("e")) assert.ok(p.stretch < .4 && p.round > .2, "the silent E in choose does not pull wide " + p.stretch);
+for (const word of ["the", "me", "maybe", "recipe"]) for (const p of spoken(word)("e", word === "recipe" ? 1 : 0)) assert.ok(p.stretch > .4, "the last E in " + word + " is spoken " + p.stretch);
+for (const p of spoken("room move", 1.4)("m")) assert.ok(p.press > .98 && p.jaw < .01, "a seal keeps its shape " + p.press);
+for (const p of spoken("too few", 1.2)("f")) assert.ok(p.bite > .5, "F keeps its bite");
+const apart = [{ sound: "oo", start: 0, end: .2 }, { sound: "t", start: .6, end: .8 }];
+assert.ok(lipsAt(apart, .67, 1).round < .01, "nothing carries across a stop");
+console.log("Carried lip shapes, silent E and closures passed");
+
 const estimated = lipTrack(estimateCues("oh my",.96),env);
 assert.ok(estimated(.08).round>.5 && estimated(.08).jaw>.4);
 console.log("Voiced word breaks, rounded vowels, brief seals and silent audio passed");
