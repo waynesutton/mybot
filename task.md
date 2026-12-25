@@ -5,6 +5,8 @@
 ## In Progress
 
 ## Completed
+- [x] 2026-12-25 21:35 UTC Released [head movement that follows each phrase](prds/face-and-talk-study.md#the-head-follows-each-phrase) for People on mybot.wtf. Matched 94 files on the origin. Deployed the chat handler from `f14885d` so Orrivu can describe itself, and checked it with a live question.
+- [x] 2026-12-25 21:01 UTC The People eye slider test waits for the desktop panel to finish sliding in. The sliders already fit.
 - [x] 2026-12-25 20:47 UTC Deployed [Orrivu mood colors](prds/orrivu-mood-line.md) in static release `f2217700`. Verified 44 browser checks and both embed modes on mybot.wtf.
 - [x] 2026-12-25 20:22 UTC Added [Orrivu mood colors](prds/orrivu-mood-line.md) locally. Verified five browser sizes, shared looks and Talk privacy.
 - [x] 2026-12-25 18:45 UTC Deployed [Orrivu and Clay](prds/orrivu-robot.md) to mybot.wtf in static release `154b3faa`. All 26 production browser checks passed.

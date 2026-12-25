@@ -68,7 +68,7 @@ What limits these numbers:
 | Left and right | Uneven | Speech drives both sides the same | `src/engine.ts` |
 | Blinks | On a gaze or head change | Random, every 2.2 to 5.5 s, 0.2 s long | `src/engine.ts` |
 | Gaze | Moves with the thought | Steady eye contact with small random shifts every 0.6 to 2.4 s | `src/engine.ts` |
-| Head | About 20° each way | Follows phrases and loud words, at 55% size for portraits: about 1.3° of turn, 1.4° of tilt and up to 6° of nod | `src/talk-motion.ts` |
+| Head | About 20° each way | Follows phrases and loud words, at 55% size for portraits: about 1.3° of turn, 1.4° of tilt and up to 6° of nod. This leaves out the idle wander, which adds up to 7° of turn with no link to the words | `src/talk-motion.ts` |
 | Mood change | Eyes first, then mouth, then brows | Every part blends at the same speed | `src/engine.ts` |
 
 We already have good pieces to build on. `src/reaction.ts` moves the eyes 105 ms before the head, which matches what the film does. The lip seals are solid. The upper lip already lifts for Bite lip, so the mesh can do part of this.
@@ -121,7 +121,7 @@ That release still closed the lips on the silent B in “debt” and “subtle.�
 6. Agent: Hold rounded or wide lips across neighboring sounds, so the mouth stops resetting on every letter. Released. See [carried lip shapes](#lips-carry-a-shape-across-sounds).
 7. Agent: Add slight unevenness to speech. Give each portrait a favorite side so it reads as a habit.
 8. Agent: Stagger mood changes. Eyes first, mouth about 50 ms later, then head and brows. Released. See [mood order](#moods-arrive-in-order).
-9. Agent: Try larger head movement in Talk, near double today's turn and tilt. Hold a tilt for the whole phrase.
+9. Agent: Try larger head movement in Talk, near double today's turn and tilt. Hold a tilt for the whole phrase. Released. See [head movement](#the-head-follows-each-phrase).
 10. Agent: Give the listener more to do: a slow blink, a brow shift and a faint uneven smile. Released. See [the listening face](#listening-while-you-talk).
 
 #### Pauses hold a look
@@ -175,6 +175,23 @@ Before this, the brows, lids and a frown all reached halfway in 0.07 seconds. A 
 - A glance is quicker, and the head turns after it.
 - Copy face, camera blends and a tapped Scowl still move the whole face at once. The other bots keep their timing, except that Alloy eases into the three moods that used to jump.
 - `src/mood-order.ts` holds the timing. `scripts/mood-order-test.mjs` checks all 35 moods when given a port.
+
+#### The head follows each phrase
+
+Released to mybot.wtf on 2026-12-25 for Talk, Type and Record on People, after Wayne watched the before and after.
+
+The first count missed the idle wander. It turned the head further than the phrases did, often the other way, so the turn had little to do with the words.
+
+- Each phrase has one turn and one tilt, and the head holds them through the pause. Questions tip the head. Firm lines face the viewer. Cheerful lines turn it.
+- The sideways wander drops by 80% while a planned reply plays, then comes back.
+- A scowl keeps most of its steady stare. Reduced motion keeps the small sway. Calls and the other bots are unchanged.
+
+| Saved replies | Before | After |
+|---|---|---|
+| Tilt, side to side | 5° to 6° | 9° to 11° |
+| Turn, side to side | 11° to 13° | 14° to 17° |
+
+The ranges come from two saved replies in Calm, on the same clock before and after. `src/talk-face.ts` picks the angles, `src/talk-motion.ts` moves the head and `scripts/talk-face-test.mjs` checks both.
 
 ### Third batch: Copy face, calls and API
 

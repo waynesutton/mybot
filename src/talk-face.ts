@@ -8,6 +8,8 @@ export interface TalkPose {
   lead: number;
   /** The head keeps its tilt to this side until the next thought. 0 once the reply is over. */
   side: number;
+  /** How far the head turns and tilts to that side, as a multiple of its everyday sway. */
+  turn: number; tilt: number;
   /** The look held in a pause: closed lips pressed together, or a small smile. */
   press: number; smile: number;
   /** A glance away. `away` is how far the eyes have let go of the viewer. */
@@ -16,7 +18,7 @@ export interface TalkPose {
   /** Seconds until the next planned blink. */
   next: number;
 }
-interface Phrase { start: number; end: number; up: number; down: number; lead: number; ends: boolean; press: number; smile: number;
+interface Phrase { start: number; end: number; up: number; down: number; lead: number; turn: number; tilt: number; ends: boolean; press: number; smile: number;
   /** When the face starts turning into this phrase's pose. */
   change: number }
 interface Glance { start: number; end: number; x: number; y: number }
@@ -28,6 +30,8 @@ const LONG = 5;
 const PAUSE = .28;
 const TURN = .22;
 const BLINK = .22;
+/** Turn and tilt for ordinary lines, in rotation, so a long reply does not sway like a metronome. */
+const HEAD = [[5.4, 2.5], [2.8, 3.8], [4.5, 1.6]];
 const firm = /\b(no|not|never|stop|wrong|must|careful|serious|sorry|mad|\w+n't)\b/;
 
 function ease(x: number): number {
@@ -65,21 +69,27 @@ export function planTalk(cues: Cue[], env?: SpeechEnvelope | null): TalkPlan {
   // The service gives the last letter of a phrase the pause after it.
   if (env) for (const p of parts) while (p.end - p.start > .2 && loud(p.end - env.step, p.end) < .06) p.end -= env.step;
 
-  let lead = -1, turned = -Infinity;
+  let lead = -1, turned = -Infinity, turn = 0, tilt = 0;
   const phrases = parts.map((p, i): Phrase => {
     const gap = i ? p.start - parts[i - 1].end : Infinity;
     // A quick run of short phrases keeps its side, or the head would wag.
-    if (gap >= PAUSE && p.start - turned > 1.2) { lead = -lead; turned = p.start; }
+    const swap = gap >= PAUSE && p.start - turned > 1.2;
+    if (swap) { lead = -lead; turned = p.start; }
     const strong = loud(p.start, p.end);
     let up = .22 + .3 * strong, down = 0;
     if (p.stop === "?") up = .95;
     else if (p.stop === "!") up = .5 + .25 * strong;
     else if (i % 3 === 2) up = .1;
     if (p.stop !== "?" && firm.test(p.text)) { down = .45 + .4 * strong; up = 0; }
+    // One phrase holds one angle. A few quick words borrow the angle they arrive in.
+    if (swap || p.end - p.start > .8) {
+      // A question tips the head, a cheerful line turns it and a firm one squares up to the viewer.
+      [turn, tilt] = p.stop === "?" ? [2.4, 3.8] : down ? [1.8, 1.4] : p.stop === "!" ? [5.4, 2.4] : HEAD[i % HEAD.length];
+    }
     // A question waits, a cheerful line leaves a smile and anything else presses the lips.
     // Much past this, a held press folds the edge of the upper lip near its corners.
     const smile = p.stop === "!" && !down ? .3 : 0, press = p.stop === "?" ? .08 : smile ? .06 : down ? .19 : .15;
-    return { start: p.start, end: p.end, up, down, lead, press, smile, change: p.start - (i && gap >= PAUSE ? TURN : .12), ends: /[.!?…]/.test(p.stop) || i === parts.length - 1 };
+    return { start: p.start, end: p.end, up, down, lead, turn, tilt, press, smile, change: p.start - (i && gap >= PAUSE ? TURN : .12), ends: /[.!?…]/.test(p.stop) || i === parts.length - 1 };
   });
 
   const glances: Glance[] = [], blinks: number[] = [];
@@ -102,13 +112,13 @@ export function planTalk(cues: Cue[], env?: SpeechEnvelope | null): TalkPlan {
 }
 
 export function talkAt(plan: TalkPlan, time: number): TalkPose {
-  const pose: TalkPose = { up: 0, down: 0, lead: 0, side: 0, press: 0, smile: 0, x: 0, y: 0, away: 0, blink: 0, next: Infinity };
+  const pose: TalkPose = { up: 0, down: 0, lead: 0, side: 0, turn: 0, tilt: 0, press: 0, smile: 0, x: 0, y: 0, away: 0, blink: 0, next: Infinity };
   for (const [i, p] of plan.phrases.entries()) {
     if (time <= p.change) break;
     // Each phrase takes over from the last one, so the look never drops in between.
     const w = ease((time - p.change) / TURN), next = plan.phrases[i + 1];
     for (const key of ["up", "down", "lead"] as const) pose[key] += (p[key] - pose[key]) * w;
-    pose.side = p.lead;
+    pose.side = p.lead; pose.turn = p.turn; pose.tilt = p.tilt;
     // The lips settle after the last sound and part again as the face changes.
     const gap = next ? next.start - p.end : Infinity;
     if (gap >= PAUSE) {

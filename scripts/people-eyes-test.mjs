@@ -49,7 +49,9 @@ async function controls(width) {
     for (let i = 0; i < 150 && !w.__personReal?.builds; i++) await wait(60);
     const ui = w.broskiPerson, builds = () => w.__cards;
     ui.open(); ui.tab("eyes");
+    // The desktop panel slides in from the right. A slow frame can still be moving it when a fixed wait ends.
     await wait(400);
+    await Promise.all(w.document.getElementById("panel").getAnimations().map(a => a.finished));
     const cards = builds(), rows = {};
     for (const key of ["pupil", "eyeWhite", "eyeShine", "lashLength", "lashVolume", "lashCurl", "mascara"]) {
       const row = w.document.querySelector('[data-key="' + key + '"]'), input = row.querySelector("input");

@@ -1218,6 +1218,8 @@ export class BroskiScene {
     this.onChange?.();
   }
   private talkMotion = new TalkMotion();
+  /** How far a planned reply has taken the head over from the idle wander. */
+  private talkLead = 0;
   private listenFace = new ListenFace();
   /** The planned brows, lead side and held look as shown, eased so an interruption never snaps them. */
   private talkBrow = { up: 0, down: 0, lead: 0, press: 0, smile: 0 };
@@ -2336,6 +2338,8 @@ export class BroskiScene {
     if (this.attention === "pointer" && time - this.targetSetAt > 2.5) { this.target = null; this.attention = "idle"; }
     const still = this.debugStill || this.still; if (still) this.saccade = [0, 0];
     const wander: [number, number] = still ? [0, 0] : [(Math.sin(time * 0.31) * 0.6 + Math.sin(time * 0.73 + 1.3) * 0.4) * 0.22, (Math.sin(time * 0.23 + 0.7) * 0.5 + Math.sin(time * 0.61) * 0.3) * 0.22];
+    // The wander can turn a head further than a phrase does, and often the other way.
+    wander[0] *= 1 - .8 * this.talkLead;
     const directed = this.target ?? this.phoneLook;
     let look: [number, number] = directed ?? wander;
     if (!directed && !still && this.duoOn) { const v = this.duo!.look; look = [v[0] + wander[0] * .35, v[1] + wander[1] * .35]; }
@@ -2382,7 +2386,11 @@ export class BroskiScene {
     // The words plan a People reply's brows, blinks, glances and pauses. A voice without words, as on a call, plans nothing.
     const speaking = this.styleId === "person" && this.assist === "speaking" && talkW > .5;
     const face = !speaking ? undefined : this.voiceSrc ? this.voiceSrc.face : phrase !== null ? exampleTalk(time - this.stateStart) : undefined;
-    const talk = this.talkMotion.step(dt, voice, liveliness(this.mix ?? { [this.feeling]: 1 }) * (this.isPortrait ? .55 : 1), face?.side);
+    // A scowl holds its stare, and reduced motion keeps the small sway.
+    const wide = this.reducedMotion.matches ? 0 : 1 - .8 * this.faceCur.brow * this.faceCur.w;
+    const head = face && { side: face.side, turn: 1 + (face.turn - 1) * wide, tilt: 1 + (face.tilt - 1) * wide };
+    this.talkLead += ((face?.side ? wide : 0) - this.talkLead) * (1 - Math.exp(-dt * 3));
+    const talk = this.talkMotion.step(dt, voice, liveliness(this.mix ?? { [this.feeling]: 1 }) * (this.isPortrait ? .55 : 1), head);
     d.pitch += talk.pitch * talkW; d.yaw += talk.yaw * talkW; d.roll += talk.roll * talkW; d.lift += talk.lift * talkW; d.lean += talk.lean * talkW;
     if (!this.isPortrait) d.glow += .3 * talk.loud;
     // While you talk, the listener's face follows your microphone. Anything chosen by hand owns the face.

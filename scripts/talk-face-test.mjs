@@ -35,6 +35,17 @@ for (const p of plan.phrases) {
   const poses = [.3, .5, .7].map(f => at(p.start + f * (p.end - p.start)));
   assert.ok(poses.every(v => Math.abs(v.up - poses[0].up) < .02 && Math.abs(v.down - poses[0].down) < .02), "one pose for the whole phrase");
 }
+// The head keeps one angle for a phrase and takes another with the next thought.
+for (const [i, p] of plan.phrases.entries()) {
+  const angles = [.1, .5, .95].map(f => { const v = at(p.start + f * (p.end - p.start)); return [v.side * v.turn, v.side * v.tilt]; });
+  assert.deepEqual(angles[0], angles[2], "one angle for the whole phrase"); assert.deepEqual(angles[1], angles[2]);
+  assert.ok(p.turn >= 1 && p.tilt >= 1 && p.turn < 6 && p.tilt < 4.5, "wider than the everyday sway, within reach of the neck");
+  if (i) assert.notEqual(plan.phrases[i - 1].lead * plan.phrases[i - 1].turn, p.lead * p.turn, "the next thought moves the head");
+}
+assert.ok(ask.tilt > 2 * firm.tilt && ask.tilt > ask.turn && firm.turn < plain.turn, "a question tips the head and a firm line faces the viewer");
+// Quick words do not wag the head.
+const quick = planTalk(estimateCues("Yes, well, okay, sure, fine", 2)).phrases;
+assert.ok(quick.every(p => p.lead === quick[0].lead && p.turn === quick[0].turn));
 // A pause holds the look on closed lips, then changes it just before the next words.
 for (const [i, p] of plan.phrases.slice(0, -1).entries()) {
   const next = plan.phrases[i + 1], early = at(p.end + .15), ready = at(next.start);
@@ -96,7 +107,7 @@ if (process.argv[2]) {
   try {
     const result = JSON.parse(bear("eval", tab, "(" + (async () => {
       for (let i = 0; i < 150 && !window.__personReal?.ready; i++) await new Promise(r => setTimeout(r, 60));
-      const scene = window.broski, rest = { up: 0, down: 0, lead: 0, side: 0, press: 0, smile: 0, x: 0, y: 0, away: 0, blink: 0, next: 9 };
+      const scene = window.broski, rest = { up: 0, down: 0, lead: 0, side: 0, turn: 1, tilt: 1, press: 0, smile: 0, x: 0, y: 0, away: 0, blink: 0, next: 9 };
       const lips = { jaw: .4, round: 0, stretch: .4, press: 0, bite: 0, tongue: 0, upper: .6, lower: .5 };
       scene.debugFreeze = true; scene.setAssist("speaking"); scene.setFeeling("calm");
       const src = () => .6; src.lips = lips; scene.setVoiceSource(src);
@@ -106,7 +117,13 @@ if (process.argv[2]) {
         for (let t = 0; t < seconds; t += 1 / 30) scene.stepEngine(1 / 30);
         await new Promise(r => { scene.onClipFrame = () => { scene.onClipFrame = null; r(); }; });
         const w = scene.faceWeights();
-        return { raise: w.browRaise, outerL: w.browOuterUpLeft, outerR: w.browOuterUpRight, down: w.browDownLeft, blink: w.eyeBlinkLeft, look: w.eyeLookX, contact: scene.eyeContact, upL: w.mouthUpperUpLeft, upR: w.mouthUpperUpRight, drop: w.mouthLowerDownLeft, press: w.mouthPressLeft ?? 0, pressR: w.mouthPressRight ?? 0, shift: w.mouthLeft ?? 0, smile: w.mouthSmileLeft, jaw: w.jawOpen, roll: scene.pose.roll };
+        return { raise: w.browRaise, outerL: w.browOuterUpLeft, outerR: w.browOuterUpRight, down: w.browDownLeft, blink: w.eyeBlinkLeft, look: w.eyeLookX, contact: scene.eyeContact, upL: w.mouthUpperUpLeft, upR: w.mouthUpperUpRight, drop: w.mouthLowerDownLeft, press: w.mouthPressLeft ?? 0, pressR: w.mouthPressRight ?? 0, shift: w.mouthLeft ?? 0, smile: w.mouthSmileLeft, jaw: w.jawOpen, roll: scene.pose.roll, yaw: scene.pose.yaw };
+      };
+      // Fix the clock for each side, so the idle drift is the same in both and drops out.
+      const swing = async (turn, tilt) => {
+        const start = scene.time, ends = [];
+        for (const side of [1, -1]) { scene.time = start; ends.push(await pose({ side, turn, tilt }, 2)); }
+        return { yaw: (ends[0].yaw - ends[1].yaw) * 90 / Math.PI, roll: (ends[0].roll - ends[1].roll) * 90 / Math.PI };
       };
       const out = { calm: await pose({}), ask: await pose({ up: .95, lead: 1 }), firm: await pose({ down: .85 }), away: await pose({ away: 1, x: .5 }, .3), blink: await pose({ blink: 1 }, .1) };
       src.lips = { ...lips, press: 1 }; out.seal = await pose({});
@@ -114,6 +131,8 @@ if (process.argv[2]) {
       src.lips = { jaw: 0, round: 0, stretch: 0, press: 0, bite: 0, tongue: 0, upper: 0, lower: 0 };
       out.pause = await pose({ press: .19, lead: 1, side: 1 }, 1.5); out.tilt = await pose({ side: -1 }, 1.5); out.grin = await pose({ smile: .3, lead: 1 });
       src.lips = lips; out.open = await pose({ press: .5 });
+      out.sway = await swing(1, 1); out.wide = await swing(5, 3.5);
+      scene.setFeeling("furious"); await pose({}, 1.5); out.glare = await swing(5, 3.5);
       scene.setFeeling("stern"); out.stern = await pose({}, 1.2); out.sternAsk = await pose({ up: .95 }); out.sternGrin = await pose({ smile: .3 });
       scene.setFeeling("calm"); scene.setStill(true); out.still = await pose({ up: .95, away: 1, x: .5 }, 1.2); scene.setStill(false);
       scene.setTracking({ yaw: 0, pitch: 0, roll: 0, blinkL: 0, blinkR: 0, jaw: 0 }); out.copy = await pose({ up: .95 }, 1.5); scene.setTracking(null);
@@ -130,6 +149,9 @@ if (process.argv[2]) {
     assert.ok(pause.press > .14 && pause.press <= .19 && pause.press === pause.pressR && pause.shift > .08 && pause.jaw < .01, "a pause presses the lips gently and draws them to one side");
     assert.ok(open.press < .02, "an open mouth never presses");
     assert.ok(Math.abs(pause.roll - tilt.roll) > .02, "the head tilt changes side with the thought");
+    const { sway, wide, glare } = result;
+    assert.ok(wide.yaw > 3.5 * sway.yaw && wide.yaw < 9 && wide.roll > 2.5 * sway.roll && wide.roll < 7, "a planned angle turns and tilts the head: " + JSON.stringify({ sway, wide }));
+    assert.ok(glare.yaw < .6 * wide.yaw, "an angry face holds its stare " + JSON.stringify(glare));
     assert.ok(grin.smile > calm.smile + .15 && sternGrin.smile < stern.smile + .08, "a cheerful line leaves a smile, but not on a stern face");
     assert.ok(sternAsk.raise - stern.raise < .25, "a stern mood holds the brows down");
     assert.ok(Math.abs(still.raise - calm.raise) < .02 && still.contact > .8, "Still keeps the upper face still");
