@@ -18,8 +18,14 @@ export function sharedStyle(name: string | null): StyleId | undefined {
 const surface = ["gloss", "shading", "glowAmt"] as const;
 type ShareVisi = (params: URLSearchParams) => void;
 
-/** Colors and surface only. */
+/** Restore visual settings from saved finishes and shared looks. */
 export function applyFinish(scene: AvatarScene, params: URLSearchParams): void {
+  if (scene.styleId === "orrivu") {
+    if (params.has("line")) scene.orrivuMoodLine = params.get("line") !== "fixed";
+    if (params.has("eyes")) scene.orrivuEyes = params.get("eyes") === "on";
+  }
+  const mouth = params.get("mouth");
+  if (!scene.fixedMouth && (mouth === "on" || mouth === "off")) scene.setMouth(mouth === "on");
   const swatch = SWATCHES.find(s => s.name === params.get("swatch"));
   if (swatch && !scene.orbOn) scene.applySwatch(swatch);
   if (params.get("dots") === "on") scene.setPoints(true);
@@ -47,14 +53,16 @@ export function applyLook(scene: AvatarScene, params: URLSearchParams): void {
   if (scene.styleId === "sila") scene.setSila(readSila(Object.fromEntries(params)));
   if (scene.styleId === "2x") scene.setTwox(readTwox(Object.fromEntries(params)));
   if (params.get("view") === "full") scene.showBody(true);
-  const mouth = params.get("mouth");
-  if (!scene.fixedMouth && (mouth === "on" || mouth === "off")) scene.setMouth(mouth === "on");
-
   applyFinish(scene, params);
 }
 
 /** What the colors and surface change from the style's own. */
 export function finishParams(scene: AvatarScene, params: URLSearchParams): void {
+  if (scene.styleId === "orrivu") {
+    params.set("line", scene.orrivuMoodLine ? "mood" : "fixed");
+    params.set("eyes", scene.orrivuEyes ? "on" : "off");
+    params.set("mouth", scene.mouthOn ? "on" : "off");
+  }
   const def = scene.styleDef;
   const colors = scene.getColors();
   const defaults = { ...def.colors, headStart: def.colors.s0, headMid: def.colors.s2, headEnd: def.colors.s4 };

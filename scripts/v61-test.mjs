@@ -244,12 +244,12 @@ async function suite(phone){
       return button.textContent===name && button.getAttribute('aria-label')===name;
     })`);
     await shot(phone?"m-look":"d-look");
-    await bear("click",id,"--css","#looktray button[data-style=clay]");
-    await check("direct style choice","!vis('looktray') && broski.styleId==='clay' && localStorage.getItem('broski-style')==='clay' && styles.closest('#pane-look')");
+    await bear("click",id,"--css","#looktray button[data-style=orrivu]");
+    await check("direct style choice","!vis('looktray') && broski.styleId==='orrivu' && localStorage.getItem('broski-style')==='orrivu' && styles.closest('#pane-look')");
     await click("lookbtn");await click("lookedit");
     await check("open editor directly","vis('style-toggle') && !vis('styles') && vis('pane-look') && styles.closest('#pane-look')");
     await click("style-toggle");
-    await check("style disclosure","vis('styles') && el('style-name').textContent==='Clay' && el('style-toggle').ariaExpanded==='true'");
+    await check("style disclosure","vis('styles') && el('style-name').textContent==='Orrivu' && el('style-toggle').ariaExpanded==='true'");
     await bear("click",id,"--css","#styles [data-style=feelings]");
     await check("choosing a style folds the grid","!vis('styles') && el('style-name').textContent==='Feelings' && document.activeElement===el('style-toggle')");
     await act("key('Escape')");
@@ -320,7 +320,7 @@ async function suite(phone){
     await act("click('bgopt')"); await check("background options","document.body.classList.contains('bgo-open')");
     await act("click('bgswitch')");
     await check("turning Background off closes its options","!document.body.classList.contains('bgo-open') && !vis('bgpick')");
-    for (const style of ["broski","visi","lumi","person","clay","sila","alloy","visor","baymax","2x","aumi","feelings"]){
+    for (const style of ["broski","visi","lumi","person","orrivu","sila","alloy","visor","baymax","2x","aumi","feelings"]){
       await act(`click("style-toggle");document.querySelector('[data-style="${style}"]').click();click("style-toggle")`,350);
       await check(style,`broski.styleId==='${style}'`);
       if(style==="visi"){

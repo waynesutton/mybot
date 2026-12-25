@@ -5,6 +5,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 ## [Unreleased]
 
 ### Fixed
+- [Copy face](prds/copy-face-tracking.md) shows Cancel during startup and End Copy face while active. People responds to smaller sideways and lower lip movements and checks for an off-center tongue.
 - [Copy look link](prds/copy-look-confirmation.md) shows Copied on the button for two seconds, even when the mobile dock covers the message below it.
 - [Typing in Talk](prds/mobile-talk-typing.md) keeps the avatar visible when the phone keyboard moves the page. People answers “What color shirt do you have on?” from the current look.
 - People no longer close their lips for the [silent B or P](prds/silent-letters.md) in “debt,” “doubt,” “subtle” and “receipt” during Talk, Type and Record.
@@ -16,6 +17,7 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - Your friend now sees the avatar you set up when you start or join a call, including People portraits, custom colors and Visi characters. Your own look comes back when the call ends. People embeds also show the right portrait again. See [Your avatar in a call](prds/call-relay.md#your-avatar-in-a-call-2026-12-24).
 
 ### Changed
+- Orrivu takes Clay’s homepage card. Choose Gloss → Finish → Clay for the matte look. Saved Clay links still work.
 - People avatars take up a new mood in order: eyes first, then mouth, then brows and head. Confused, Unsure and Thinking ease in on People and Alloy. See [the build notes](prds/face-and-talk-study.md#moods-arrive-in-order).
 - [People shape sliders](prds/avatar-performance.md) show the final edit on the next rendered frame. Portrait assets start loading before shader compilation. Repeat TypeScript checks reuse a local cache.
 - People keep a rounded or wide mouth through the consonants beside a vowel in Talk, Type and Record. While you talk, they smile faintly and blink slowly in your pauses. See [the build notes](prds/face-and-talk-study.md#lips-carry-a-shape-across-sounds).
@@ -40,6 +42,8 @@ All notable changes to this project are documented here. Format: [Keep a Changel
 - Talk and Call mode no longer hold Delighted as a waiting face (Talk starts in calm and relaxes delighted replies to warm once speech ends; Call clears Delighted while waiting and stops live camera smiles from saving into your resting look). People Delighted now uses a softer candid smile with clear lower-lid smiling eyes and smoother cheeks. See [People lips, teeth and smiles](prds/people-lips-and-teeth.md#sixth-pass).
 
 ### Added
+- [Orrivu](prds/orrivu-mood-line.md) changes its head line for 12 moods. Turn off Mood colors to keep your chosen color.
+- [Orrivu](prds/orrivu-robot.md) has a white shell and a black visor. Change the body and head line colors separately. Turn on eyes, a mouth or both.
 - [WebView chat controls](prds/native-conversation.md) let a host send text, read replies, interrupt speech, mute an active microphone and end chat inside the editor.
 - People and Bots have two more options in Moods, [Real happy and Happy +](prds/real-happy.md).
 - With Auto on, avatars in Talk, Type and one-to-one calls can glance, nod or smile in response to a short phrase or a change in volume.

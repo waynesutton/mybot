@@ -20,7 +20,7 @@ const cards = {
   robin: { style: "person", crop: [1.45, 36, 0], person: person("Robin") },
   andre: { style: "person", crop: [1.45, 36, 0], person: person("Andre", { shirt: 2 }) },
   broski: { crop: [1.24, 40, 0] }, visi: { crop: [1.5, 84, 0], wait: 1500 }, lumi: { crop: [1.3, 62, 0] },
-  clay: { crop: [1.24, 40, 0] }, feelings: { crop: [1.24, 40, 0] },
+  orrivu: { crop: [1.085, 35, 0] }, feelings: { crop: [1.24, 40, 0] },
   // Sila paints her own room, so she keeps one opaque view. Catch her mid-sentence, when she is tallest.
   sila: { crop: [1, 0, 0], wait: 3600, room: true },
   visor: { crop: [1.24, 32, 0] }, baymax: { crop: [1.2, 98, 20], wait: 1500 },
@@ -79,12 +79,12 @@ async function render(list, places) {
       }
     }
     if (room) scene.setAssist(null);
-    if (id === "aumi") {
+    if (id === "aumi" || id === "orrivu") {
       const thumb = sheet(180, 180), ctx = thumb.getContext("2d");
       ctx.fillStyle = "#d6e5ed";
       ctx.fillRect(0, 0, 180, 180);
       ctx.drawImage(front, 73, 0, 502, 502, 0, 0, 180, 180);
-      await save("aumi-pick.webp", thumb);
+      await save(id + "-pick.webp", thumb);
     }
     await save(id + ".webp", front);
     if (!room) await save(id + "-turn.webp", turn);
@@ -102,7 +102,7 @@ const server = await preview({
       req.on("data", part => parts.push(part)).on("end", () => {
         const data = Buffer.concat(parts);
         if (data.toString("ascii", 8, 12) !== "WEBP") { res.statusCode = 400; return res.end(); }
-        writeFileSync(name === "aumi-pick.webp" ? out + "../styles/aumi.webp" : out + name, data); console.log(name, data.length); res.end();
+        writeFileSync(name.endsWith("-pick.webp") ? out + "../styles/" + name.replace("-pick", "") : out + name, data); console.log(name, data.length); res.end();
       });
     });
   } }],

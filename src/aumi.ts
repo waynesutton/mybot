@@ -1,5 +1,7 @@
 import type { FaceWeights } from "./person-gl";
 import { PARTS_GLSL } from "./parts";
+import { orrivuMesh } from "./orrivu";
+import orrivuFragment from "./orrivu.frag.glsl?raw";
 import vertex from "./aumi.vert.glsl?raw";
 import fragment from "./aumi.frag.glsl?raw";
 
@@ -22,7 +24,7 @@ function front(x: number, y: number): number {
 }
 
 const enum Part { Shell, Optics, Chest, Boot, Rubber, Metal, Ivory, Cap, Cable, Wire, Plug }
-function geometry() {
+function geometry(orrivu: boolean) {
   const data: number[] = [], index: number[] = [];
   // A single indexed mesh. The joint weight attaches each vertex to the head, the base or both.
   function grid(part: Part, rows: number, sides: number, at: (row: number, angle: number) => V, joint = false) {
@@ -39,6 +41,10 @@ function geometry() {
       const k = start+i*sides+j, n = start+i*sides+(j+1)%sides;
       index.push(k, k+sides, n, n, k+sides, n+sides);
     }
+  }
+  if (orrivu) {
+    orrivuMesh(grid);
+    return { vertices: new Float32Array(data), indices: new Uint32Array(index) };
   }
   const rows = 104;
   grid(Part.Shell, rows, 144, (i, a) => {
@@ -120,13 +126,14 @@ interface Program {
   v4(name: string, x: number, y: number, z: number, w: number): void;
 }
 interface Frame {
+  orrivu?: { paint: number[]; line: number[]; eyes: boolean; mouth: boolean };
   vp: Float32Array; model: Float32Array; body: Float32Array; eye: number[];
   weights: FaceWeights; narrow: [number, number]; breath: number; speech: number; tint: number[]; dim: number; parts: number; mask: boolean;
 }
 
-export function createAumi(gl: WebGL2RenderingContext, compile: (vs: string, fs: string) => Program) {
-  const shader = compile(vertex, fragment.replace("#include <parts>", PARTS_GLSL));
-  const { vertices, indices } = geometry();
+export function createRobot(gl: WebGL2RenderingContext, compile: (vs: string, fs: string) => Program, orrivu: boolean) {
+  const shader = compile(vertex, (orrivu ? orrivuFragment : fragment).replace("#include <parts>", PARTS_GLSL));
+  const { vertices, indices } = geometry(orrivu);
   const vao = gl.createVertexArray();
   gl.bindVertexArray(vao);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -141,6 +148,11 @@ export function createAumi(gl: WebGL2RenderingContext, compile: (vs: string, fs:
   return (f: Frame): void => {
     const w = f.weights;
     shader.use();
+    if (f.orrivu) {
+      shader.v3("uPaint", f.orrivu.paint);
+      shader.v3("uLine", f.orrivu.line);
+      shader.v2("uFeatures", +f.orrivu.eyes, +f.orrivu.mouth);
+    }
     shader.m4("uVP", f.vp); shader.m4("uHead", f.model); shader.m4("uBody", f.body);
     shader.v3("uCam", f.eye); shader.v3("uSocket", [eyeX,eyeY,radius]);
     shader.v4("uMotion", w.eyeLookX, w.eyeLookY, f.breath, f.speech);

@@ -68,6 +68,8 @@ for (const fps of [15, 30, 60]) for (const direct of [false, true]) {
   assert.ok(weak.mouthPucker > .8 && weak.jawOpen === 0);
   for (const sign of [-1, 1]) {
     const side = sign === 1 ? "Right" : "Left";
+    assert.ok(hold({shift:.04 * sign, yaw:.09})["mouth" + side] > .29);
+    assert.ok(hold({jaw:.045 * sign})["jaw" + side] > .48);
     const slide = hold({ ...kiss, shift: .076 * sign });
     assert.ok(slide.mouthPucker > .8 && slide["mouth" + side] > .75 && slide["jaw" + side] === 0);
     const chin = hold({ jaw: .09 * sign });
@@ -77,6 +79,7 @@ for (const fps of [15, 30, 60]) for (const direct of [false, true]) {
   assert.ok(oo.mouthFunnel > .8 && oo.mouthPucker < .15 && oo.jawOpen > .18);
   assert.equal(hold({ forward: .004 }).mouthPoutLower, 0);
   assert.ok(hold({ forward: .022 }).mouthPoutLower > .45, "A small forward movement reads clearly from the front");
+  assert.ok(hold({forward:.019}).mouthPoutLower > .33);
   const bite = hold({ forward: -.08, lift: .12 });
   assert.ok(bite.lowerLipBite > .7 && bite.mouthPoutLower < .05, "Thinner, tucked lower rim");
   hold({});

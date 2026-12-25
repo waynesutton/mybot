@@ -36,7 +36,7 @@ async function verify(width, height) {
   try {
     // The README links use public names while the saved values keep their original IDs.
     const links = { gloss: "broski", visi: "visi", clay: "clay", people: "person",
-      feelings: "feelings", flat: "broski", lumi: "lumi", alloy: "alloy", sila: "sila", visor: "visor", baymax: "baymax", "2x": "2x", aumi: "aumi" };
+      feelings: "feelings", flat: "broski", lumi: "lumi", alloy: "alloy", sila: "sila", visor: "visor", baymax: "baymax", "2x": "2x", aumi: "aumi", orrivu: "orrivu" };
     for (const [name, id] of Object.entries(links)) {
       const scene = await open("?style=" + name);
       check(scene.styleId === id && !scene.orbOn && scene.flatOn === (name === "flat"), name + " style link");
@@ -59,7 +59,7 @@ async function verify(width, height) {
       get("#orb-colour").ariaPressed === "true" && get("#mood-colour").ariaPressed === "false";
     check(orb(), "legacy Orb link");
     // Flat shares Gloss's style and Orb is a palette, so neither adds a button.
-    const styles = new Set(Object.values(links));
+    const styles = new Set(Object.values(links).filter(id => id !== "clay"));
     const buttons = [...get("#styles").children];
     check(buttons.length === styles.size && buttons.every(button => styles.delete(button.dataset.style)),
       "one picker button per style including Alloy");

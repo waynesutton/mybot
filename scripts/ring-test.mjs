@@ -73,7 +73,7 @@ async function suite(w, h) {
     pointer("pointerup", from + by);
   }
   const box = el => el.getBoundingClientRect();
-  const order = ["Iris", "Gloss", "Aumi", "Visi", "Imani", "Lumi", "Clay", "Andre", "Feelings", "Sila", "Robin", "Visor", "Baymax", "2x"];
+  const order = ["Iris", "Gloss", "Aumi", "Visi", "Imani", "Lumi", "Orrivu", "Andre", "Feelings", "Sila", "Robin", "Visor", "Baymax", "2x"];
   const N = order.length, pictureCount = N * 2 - 1; // Only Sila has no turn sheet.
   const goTo = async target => {
     key("Home"); await rested();
@@ -151,9 +151,56 @@ async function suite(w, h) {
   await wait(300); ok("closed on the next visit", !$("#intro")?.open && !doc.body.classList.contains("ring-on"));
   await again("Visor"); $("#ring-name").click(); await until(() => $("#ring").hidden, 9000);
   ok("a pick after a reload stays quiet", quiet() && win.broski.styleId === "visor", [doc.activeElement.id]);
-  await again("Clay"); $("#lookbtn").click(); await wait(100); $("#lookedit").click(); await until(() => $("#ring").hidden, 9000);
-  ok("Edit in Pick still opens over the cards", !$("#panel").inert && win.broski.styleId === "clay");
+  await again("Orrivu"); $("#lookbtn").click(); await wait(100); $("#lookedit").click(); await until(() => $("#ring").hidden, 9000);
+  ok("Edit in Pick still opens over the cards", !$("#panel").inert && win.broski.styleId === "orrivu");
 
+  const robot = win.broski;
+  ok("Orrivu starts with a white body and blank visor", !robot.orrivuEyes && !robot.mouthOn && robot.getColors().body === "#ffffff" && $("#orrivu-body").offsetWidth > 0);
+  $("#orrivu-eyes").click();
+  ok("Eyes alone", robot.orrivuEyes && !robot.mouthOn);
+  $("#mouthtoggle").click(); $("#orrivu-eyes").click();
+  ok("Mouth alone", !robot.orrivuEyes && robot.mouthOn);
+  $("#orrivu-eyes").click();
+  for (const [key, value] of [["body", "#cdab80"], ["glow", "#3bcfff"]]) {
+    const input = $("#orrivu-" + key);
+    input.value = value;
+    input.dispatchEvent(new win.Event("input"));
+  }
+  const moodPick = id => $('#feelbtns [data-feeling="' + id + '"]').click();
+  const line = () => $("#orrivu-glow").value;
+  moodPick("curious");
+  ok("Curious uses cyan without changing the saved line", line() === "#27eaff" && robot.getColors().glow === "#3bcfff");
+  moodPick("angry");
+  ok("Angry uses red", line() === "#ff3038");
+  let link;
+  Object.defineProperty(win.navigator, "clipboard", { configurable: true, value: { writeText: async text => { link = new URL(text); } } });
+  $("#copy-look").click(); await wait(150);
+  ok("Share mood and base color", link?.searchParams.get("line") === "mood" && link.searchParams.get("c_glow") === "3bcfff" && link.searchParams.get("mood") === "angry");
+  moodPick("angry");
+  ok("Deselect restores the base color", line() === "#3bcfff" && robot.selectedMood === null);
+  moodPick("relieved");
+  ok("Relieved uses mint", line() === "#44edac");
+  moodPick("calm");
+  ok("Calm restores the base color", line() === "#3bcfff");
+  moodPick("excited");
+  $("#orrivu-line").click();
+  ok("Fixed keeps the expression", line() === "#3bcfff" && robot.selectedMood === "excited");
+  $("#orrivu-line").click();
+  ok("Resume colors", line() === "#ff641f");
+  $("#orrivu-glow").value = "#3bcfff";
+  $("#orrivu-glow").dispatchEvent(new win.Event("input"));
+  ok("Editing an accent pins the custom color", !robot.orrivuMoodLine && line() === "#3bcfff");
+  await visit("/", { keep: true });
+  const saved = win.broski;
+  ok("Fixed line survives reload", !saved.orrivuMoodLine);
+  ok("Both features and colors survive reload", saved.orrivuEyes && saved.mouthOn && saved.getColors().body === "#cdab80" && saved.getColors().glow === "#3bcfff");
+  $('[data-style="broski"]').click();
+  ok("Clay is a Gloss finish only", !$('[data-style="clay"]') && !$("#gloss-finish").hidden);
+  for (const [finish, id] of [["flat","joystick"],["clay","clay"],["glossy","broski"]]) {
+    const b = $('[data-finish="' + finish + '"]');
+    b.click();
+    ok("Gloss finish " + finish, saved.savedStyle === id && b.ariaPressed === "true" && $('[data-style="broski"]').ariaChecked === "true");
+  }
   await visit(); await goTo("Iris"); key("Enter"); await until(() => $("#ring").hidden, 9000);
   ok("choosing the default Iris counts as the first pick", !$("#panel").inert && win.broskiPerson.isOpen());
   await visit(); await wait(300); $("#ring-close").click(); await until(() => $("#ring").hidden);
@@ -201,13 +248,13 @@ async function suite(w, h) {
   ok("Pick stays on screen above the dock", trayBox.left >= 0 && trayBox.right <= w && trayBox.top >= 0 && trayBox.bottom <= box($("#dock")).top && last.right <= trayBox.right, [trayBox.left, trayBox.right, trayBox.top]);
   $("#lookbtn").click();
   await cards2(); const first = [name()]; await rested(); first.push(name());
-  ok("Cards opens on the bot you have on, with no tour", first.join() === "Clay,Clay" && $("#looktray").hidden && !$("#intro")?.open && win.broski.covered, first);
+  ok("Cards opens on the bot you have on, with no tour", first.join() === "Gloss,Gloss" && $("#looktray").hidden && !$("#intro")?.open && win.broski.covered, first);
   ok("reopened cards are drawn", await until(() => files() === pictureCount && drawn(), 9000), [files(), drawn()]);
   key("ArrowRight"); await rested(); key("Escape");
   ok("closing keeps your bot and returns to Pick", await until(() => $("#ring").hidden) && win.broski.styleId === "clay" && doc.activeElement.id === "lookbtn" && $("#pick-hint").hidden && !win.broski.covered, [win.broski.styleId, doc.activeElement?.id]);
   await until(() => $(".ring-card canvas").width === 0);
-  await cards2(); await rested(); ok("opens a second time, drawn", name() === "Clay" && await until(drawn, 9000), name());
-  key("ArrowRight"); key("ArrowRight"); await rested(); key("Enter");
+  await cards2(); await rested(); ok("opens a second time, drawn", name() === "Gloss" && await until(drawn, 9000), name());
+  await goTo("Feelings"); key("Enter");
   ok("Cards picks the front bot", await until(() => win.broski.styleId === "feelings" && $("#ring").hidden), win.broski.styleId);
   $("#panelclose").click(); await until(() => $(".ring-card canvas").width === 0);
   for (let i = 0; i < 4; i++) { await cards2(); await wait(40); key("Escape"); await wait(i % 2 ? 320 : 20); }

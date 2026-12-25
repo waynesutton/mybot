@@ -131,7 +131,7 @@ async function verify(width, height) {
     b.setMouth(true);
     b.showBody(true);
     b.perform("hug");
-    click("#styles [data-style=clay]");
+    click("#styles [data-style=broski]"); click("[data-finish=clay]");
     check(b.mouthOn && !b.showingBody && !b.activeGestures().includes("hug") && get(row).hidden, "leaving restores mouth and clears arms and framing");
     b.perform("wave");
     check(!b.activeGestures().includes("wave"), "other looks ignore arm actions");

@@ -487,8 +487,8 @@ function initStatus(scene: BroskiScene) {
     const chat = document.body.classList.contains("chat-on");
     const copy = camera.getAttribute("aria-pressed") === "true";
     const state = chat ? live.dataset.vstate || "listening" : copy ? "copy" : scene.assist ?? "idle";
-    const label = ({"mic-off":"Mic off","hearing-you":"Hearing you","tap-to-resume":"Tap to resume","no-microphone":"No microphone","mic-blocked":"Mic blocked","connection-lost":"Connection lost","voice-limit":"Voice limit",copy:"Copy face on","your-turn":"Your turn",error:"Error"} as Record<string,string>)[state] ?? state[0].toUpperCase()+state.slice(1);
-    if (status.dataset.state === state) return;
+    const label = ({"mic-off":"Mic off","hearing-you":"Hearing you","tap-to-resume":"Tap to resume","no-microphone":"No microphone","mic-blocked":"Mic blocked","connection-lost":"Connection lost","voice-limit":"Voice limit",copy:camera.classList.contains("busy") ? "Starting camera" : "Copy face on","your-turn":"Your turn",error:"Error"} as Record<string,string>)[state] ?? state[0].toUpperCase()+state.slice(1);
+    if (status.dataset.state === state && byId("statusword").textContent === label) return;
     status.dataset.state = state;
     byId("statusword").textContent = label;
     byId("statusnote").textContent = state === "copy" ? "Avatar mirrors your face" : "";

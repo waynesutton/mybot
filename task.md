@@ -5,6 +5,12 @@
 ## In Progress
 
 ## Completed
+- [x] 2026-12-25 20:47 UTC Deployed [Orrivu mood colors](prds/orrivu-mood-line.md) in static release `f2217700`. Verified 44 browser checks and both embed modes on mybot.wtf.
+- [x] 2026-12-25 20:22 UTC Added [Orrivu mood colors](prds/orrivu-mood-line.md) locally. Verified five browser sizes, shared looks and Talk privacy.
+- [x] 2026-12-25 18:45 UTC Deployed [Orrivu and Clay](prds/orrivu-robot.md) to mybot.wtf in static release `154b3faa`. All 26 production browser checks passed.
+- [x] 2026-12-25 18:27 UTC Added [Orrivu and the Clay finish](prds/orrivu-robot.md) locally, including the homepage card and independent eye and mouth controls.
+- [x] 2026-12-25 18:27 UTC Deployed [Copy face](prds/copy-face-tracking.md) to mybot.wtf in static release `98dda126`. Both browser replays passed. Physical iPhone verification pending.
+- [x] 2026-12-25 18:15 UTC Added [Copy face stop controls and movement checks](prds/copy-face-tracking.md) locally. Physical phone verification pending.
 - [x] 2026-12-25 20:47 UTC Released [Copy look link confirmation](prds/copy-look-confirmation.md) on mybot.wtf in static release `201baa69`.
 - [x] 2026-12-25 19:08 UTC Released [mood changes that start with the eyes](prds/face-and-talk-study.md#moods-arrive-in-order) for People on mybot.wtf in static release `b06b9205`. Matched 94 files on the origin and checked all 35 moods on the live site.
 - [x] 2026-12-25 09:50 UTC Shipped [faster portrait edits](prds/avatar-performance.md) in static release `773e8310`. Verified all 91 origin files, 22 public URLs and six slider edits on the next frame in a phone-sized browser. Added cached type checks and focused tests for developers and agents.

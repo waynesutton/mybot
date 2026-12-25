@@ -11,6 +11,7 @@ const looks = {
   orb: ["Orb", "Feelings bot in charcoal with pink highlights and a dither pattern", ["mouth"]],
   alloy: ["Alloy", "Silver face and shoulders, blue optical eyes and a jointed neck", []],
   baymax: ["Baymax", "Soft white robot with two connected eyes and a chest light, no mouth", []],
+  orrivu: ["Orrivu", "Robot with a black visor and a light around the head", ["body", "glow", "eyes", "mouth"]],
   aumi: ["Aumi", "Yellow robot with camera eyes and six speaker slots that light up, no mouth", []],
   visor: ["Visor", "Curved black glass face with twin lenses and a light display", ["eyes", "mouth"]],
   lumi: ["Lumi", "Floating jelly head", ["shape", "color", "glow", "mouth"]],

@@ -27,7 +27,7 @@ export const CARDS: Card[] = [
   { id: "visi", style: "visi", name: "Visi", color: "#05060f" },
   portraitCard("Imani", "#f7d790"),
   { id: "lumi", style: "lumi", name: "Lumi", color: "#b5ebff", inside: true },
-  { id: "clay", style: "clay", name: "Clay", color: "#f0e0cb" },
+  { id: "orrivu", style: "orrivu", name: "Orrivu", color: "#cbd8e1" },
   portraitCard("Andre", "#eebb4d", { shirt: 2 }),
   { id: "feelings", style: "feelings", name: "Feelings", color: "#e4f2a4" },
   { id: "sila", style: "sila", name: "Sila", color: "#060a13", still: true, inside: true },

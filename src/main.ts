@@ -84,6 +84,11 @@ const SILA_KEY = "broski-sila";
 try { scene.setSila(readSila(JSON.parse(localStorage.getItem(SILA_KEY) ?? "{}") ?? {})); } catch { /* storage blocked or damaged */ }
 const TWOX_KEY = "broski-2x";
 try { scene.setTwox(readTwox(JSON.parse(localStorage.getItem(TWOX_KEY) ?? "{}") ?? {})); } catch { /* storage blocked or damaged */ }
+// Restore the shared preference before selecting Orrivu, which starts with a blank visor.
+const MOUTH_KEY = "broski-mouth";
+let mouthDefault = true;
+try { mouthDefault = localStorage.getItem(MOUTH_KEY) !== "off"; } catch { /* storage blocked */ }
+scene.setMouth(mouthDefault);
 const initial = initialStyle();
 if (scene.savedStyle !== initial) scene.setStyle(initial);
 const moodColour = $("mood-colour"), orbColour = $("orb-colour");
@@ -112,21 +117,52 @@ for (const s of SWATCHES) {
   $("swatches").appendChild(b);
 }
 const styleBtns = new Map<StyleId, HTMLButtonElement>();
-const railOrder: StyleId[] = ["broski", "visi", "lumi", "person", "clay", "feelings", "sila", "visor", "baymax", "2x", "aumi"];
+const railOrder: StyleId[] = ["broski", "visi", "lumi", "person", "orrivu", "feelings", "sila", "visor", "baymax", "2x", "aumi"];
 // Still a full style for links, saved looks, voice, Duo and calls. The quick tray leaves it to the editor.
 const editorOnly: StyleId[] = ["alloy"];
 const allStyles = [...railOrder, ...editorOnly];
 const RAIL = allStyles.map(id => STYLES.find(style => style.id === id)!);
+// Clay keeps its saved ID and shares the Gloss button in both pickers.
+const pickedStyle = () => scene.styleId === "clay" ? "broski" : scene.styleId;
 function chooseStyle(id: StyleId | "next"): void {
-  const style = id === "next" ? railOrder[(railOrder.indexOf(scene.styleId) + 1) % railOrder.length] : id;
+  const style = id === "next" ? railOrder[(railOrder.indexOf(pickedStyle()) + 1) % railOrder.length] : id;
   // A selected radio must not reset colours or open a different tool.
-  if (style === scene.styleId || style === scene.savedStyle) return;
+  if (style === pickedStyle() || style === scene.savedStyle) return;
   scene.clearPreview(true);
   scene.setStyle(style);
   saveStyle();
 }
 const finishes = document.querySelectorAll<HTMLButtonElement>("#gloss-finish [data-finish]");
-for (const b of finishes) b.onclick = () => { scene.setFlat(b.dataset.finish === "flat"); saveStyle(); };
+for (const b of finishes) b.onclick = () => {
+  const finish = b.dataset.finish;
+  if (finish === "clay") chooseStyle("clay");
+  else {
+    if (scene.styleId === "clay") scene.setStyle("broski");
+    scene.setFlat(finish === "flat");
+    saveStyle();
+  }
+};
+const moodLine = $("orrivu-line");
+moodLine.onclick = () => {
+  scene.orrivuMoodLine = !scene.orrivuMoodLine;
+  syncControls();
+  saveFinish();
+};
+const eyes = $("orrivu-eyes");
+eyes.onclick = () => {
+  scene.orrivuEyes = !scene.orrivuEyes;
+  syncControls();
+  saveFinish();
+};
+for (const key of ["body", "glow"] as const) {
+  const input = $<HTMLInputElement>("orrivu-" + key);
+  input.oninput = () => {
+    if (key === "glow" && scene.orrivuAccent) scene.orrivuMoodLine = false;
+    scene.setColor(key, input.value);
+    syncControls();
+    saveFinish();
+  };
+}
 const lumiChoices = document.querySelectorAll<HTMLButtonElement>("#lumi-options [data-shape], #lumi-options [data-colour]");
 const lumiGlow = $("lumi-glow");
 function chooseLumi(options: Partial<LumiOptions>): void {
@@ -221,7 +257,7 @@ let visiLoading = false;
 let shareVisi: ((params: URLSearchParams, mode?: "talk") => void) | undefined;
 // Pick marks the bot on stage, or the front card while the homepage ring is open.
 function syncStyleButtons(): void {
-  const style = ringStyle() ?? scene.styleId;
+  const style = ringStyle() ?? pickedStyle();
   for (const [id, b] of styleBtns) {
     const on = id === style;
     b.classList.toggle("on", on);
@@ -245,9 +281,19 @@ function syncControls(): void {
   const lumi = scene.styleId === "lumi";
   const sila = scene.styleId === "sila";
   const twox = scene.styleId === "2x";
-  $("surface-controls").hidden = !panel.hidden || scene.isPortrait || visor || baymax || lumi || sila || twox || scene.styleId === "aumi";
-  $("gloss-finish").hidden = scene.styleId !== "broski";
-  for (const b of finishes) b.setAttribute("aria-pressed", String((b.dataset.finish === "flat") === scene.flatOn));
+  $("surface-controls").hidden = !panel.hidden || scene.isPortrait || visor || baymax || lumi || sila || twox || scene.styleId === "aumi" || scene.styleId === "orrivu";
+  $("orrivu-options").hidden = scene.styleId !== "orrivu";
+  if (scene.styleId === "orrivu") {
+    $<HTMLInputElement>("orrivu-body").value = scene.getColors().body;
+    $<HTMLInputElement>("orrivu-glow").value = scene.orrivuLine;
+    moodLine.textContent = scene.orrivuMoodLine ? "Mood colors on" : "Mood colors off";
+    moodLine.setAttribute("aria-pressed", String(scene.orrivuMoodLine));
+    eyes.textContent = scene.orrivuEyes ? "Eyes on" : "Eyes off";
+    eyes.setAttribute("aria-pressed", String(scene.orrivuEyes));
+  }
+  $("gloss-finish").hidden = pickedStyle() !== "broski";
+  const finish = scene.styleId === "clay" ? "clay" : scene.flatOn ? "flat" : "glossy";
+  for (const b of finishes) b.setAttribute("aria-pressed", String(b.dataset.finish === finish));
   $("lumi-options").hidden = !lumi;
   for (const b of document.querySelectorAll<HTMLButtonElement>(".lumi-act")) b.hidden = !lumi;
   for (const b of document.querySelectorAll<HTMLButtonElement>(".people-act")) b.hidden = scene.styleId !== "person";
@@ -327,7 +373,7 @@ function syncControls(): void {
     $("act-mood").textContent = "Mood · " + (lastMood ? moods.get(lastMood)!.label : "None");
     syncMoodGrid();
   }
-  const name = styleBtns.get(scene.styleId)!.textContent!;
+  const name = styleBtns.get(pickedStyle())!.textContent!;
   if ($("style-name").textContent !== name) {
     $("style-name").textContent = name;
     $("peek").querySelector("b")!.textContent = name;
@@ -734,7 +780,7 @@ initEmote(scene);
 
 // Radios keep the current style in reach from either the tray or the inspector.
 $("styles").addEventListener("keydown", (e) => {
-  const ids = $("styles").closest("#looktray") ? railOrder : allStyles; const i = ids.indexOf(scene.styleId);
+  const ids = $("styles").closest("#looktray") ? railOrder : allStyles; const i = ids.indexOf(pickedStyle());
   let n = -1;
   if (e.key === "ArrowDown" || e.key === "ArrowRight") n = (i + 1) % ids.length;
   else if (e.key === "ArrowUp" || e.key === "ArrowLeft") n = i < 0 ? ids.length - 1 : (i - 1 + ids.length) % ids.length;
@@ -802,7 +848,6 @@ function syncStates(): void {
 const prevChange3 = scene.onChange;
 scene.onChange = () => { prevChange3?.(); syncStates(); syncMouth(); };
 // Mouth toggle (persisted). Default on.
-const MOUTH_KEY = "broski-mouth";
 const mouthBtn = $("mouthtoggle");
 function syncMouth(): void {
   const fixed = scene.fixedMouth;
@@ -817,16 +862,19 @@ function syncMouth(): void {
     scene.styleId === "alloy" ? "Alloy always shows the mouth." : "People always shows the mouth.";
   mouthBtn.title = fixed ? $("mouthnote").textContent! : "Show or hide the mouth";
   mouthBtn.setAttribute("aria-pressed", String(scene.mouthOn)); mouthBtn.classList.toggle("on", scene.mouthOn); }
-{ let on = true; try { const v = localStorage.getItem(MOUTH_KEY); if (v === "off") on = false; } catch { /* storage blocked */ } scene.setMouth(on); }
 restoreFinish();
 applyLook(scene, lookParams);
 syncControls();
-mouthBtn.addEventListener("click", () => { scene.setMouth(!scene.mouthOn); try { localStorage.setItem(MOUTH_KEY, scene.mouthOn ? "on" : "off"); } catch { /* storage blocked */ } });
+mouthBtn.addEventListener("click", () => {
+  scene.setMouth(!scene.mouthOn);
+  if (scene.styleId === "orrivu") return saveFinish();
+  try { localStorage.setItem(MOUTH_KEY, scene.mouthOn ? "on" : "off"); } catch { /* storage blocked */ }
+});
 syncStates(); syncMouth();
 // 1.13.0 camera mimic + listen-and-reply
 const live = initLive(scene, id => {
   // Asking for Gloss by name means the glossy finish.
-  if (id === "broski") { scene.setFlat(false); saveStyle(); }
+  if (id === "broski") { if (scene.styleId === "clay") scene.setStyle("broski"); scene.setFlat(false); saveStyle(); }
   chooseStyle(id);
 }, {
   visi: () => { const params = new URLSearchParams(); shareVisi?.(params, "talk"); return params; },
@@ -886,7 +934,7 @@ initRing({
     // The first People card stands for your own look once you have edited one.
     if (portrait && !(portrait === STARTING_PORTRAIT && ownLook())) personEditor.wear(portrait, changes);
   },
-  worn: ({ style, portrait, changes }) => style === scene.styleId && (!portrait || portrait === STARTING_PORTRAIT && ownLook() || personEditor.wears(portrait, changes)),
+  worn: ({ style, portrait, changes }) => style === pickedStyle() && (!portrait || portrait === STARTING_PORTRAIT && ownLook() || personEditor.wears(portrait, changes)),
   picked: (keyboard, edit) => studio.pickLook({ detail: keyboard ? 0 : 1 }, edit),
   ready: async style => {
     const frame = () => new Promise(resolve => requestAnimationFrame(resolve));

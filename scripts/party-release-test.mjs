@@ -23,7 +23,7 @@ async function check(width, height) {
     const el = s => frame.contentDocument.querySelector(s);
     const all = s => [...frame.contentDocument.querySelectorAll(s)];
     const moves = [["headBob", "pitch", .1], ["sway", "roll", .1], ["bounce", "lift", .022]];
-    const picker = ["broski", "visi", "lumi", "person", "clay", "feelings", "sila", "visor", "baymax", "2x", "aumi"];
+    const picker = ["broski", "visi", "lumi", "person", "orrivu", "feelings", "sila", "visor", "baymax", "2x", "aumi"];
     const styles = [...picker, "alloy"];
     const action = (menu, move) => el("#" + menu + " ~ .party-actions [data-gesture=" + move + "]");
     function fits(button) {

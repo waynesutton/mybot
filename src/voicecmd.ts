@@ -70,11 +70,11 @@ const STYLE_NAMES: [string, StyleId][] = [
   ["feeling", "feelings"], ["flat", "joystick"], ["joystick", "joystick"], ["glossy", "broski"], ["lumi", "lumi"], ["lumie", "lumi"], ["loomy", "lumi"], ["sila", "sila"], ["silla", "sila"], ["seela", "sila"], ["scylla", "sila"], ["orb", "orb"], ["orb color", "orb"], ["orb colour", "orb"],
   ["alloy", "alloy"], ["robot", "alloy"], ["silver robot", "alloy"], ["visor", "visor"], ["black visor", "visor"],
   ["baymax", "baymax"], ["bay max", "baymax"], ["big hero six", "baymax"], ["big hero 6", "baymax"],
-  ["aumi", "aumi"], ["yellow robot", "aumi"],
+  ["orrivu", "orrivu"], ["black visor robot", "orrivu"], ["aumi", "aumi"], ["yellow robot", "aumi"],
   ["2x", "2x"], ["2 x", "2x"], ["two x", "2x"], ["knit robot", "2x"],
   ["people", "person"], ["person", "person"],
 ];
-const STYLE_LABEL: Record<StyleId, string> = { broski: "Gloss", visi: "Visi", clay: "Clay", feelings: "Feelings", joystick: "Flat", alloy: "Alloy", orb: "Orb", visor: "Visor", person: "People", baymax: "Baymax", lumi: "Lumi", sila: "Sila", "2x": "2x", aumi: "Aumi" };
+const STYLE_LABEL: Record<StyleId, string> = { broski: "Gloss", visi: "Visi", clay: "Clay", feelings: "Feelings", joystick: "Flat", alloy: "Alloy", orb: "Orb", visor: "Visor", person: "People", baymax: "Baymax", lumi: "Lumi", sila: "Sila", "2x": "2x", orrivu: "Orrivu", aumi: "Aumi" };
 const STYLE_ALT = STYLE_NAMES.map(([n]) => esc(n)).sort((a, b) => b.length - a.length).join("|");
 const STYLE_RE = new RegExp("^(?:(?:switch|change|go|swap|turn|set|flip|jump|move|show|use|give|try|be|become|look like|put on|pick|select|choose|make it|make yourself|make you)(?: it| yourself| him| me| back| over| the style)?(?: back)?(?: over)?(?: to| into| as)?\\s+)?(?:the |a |an |your )?(" + STYLE_ALT + ")(?: style| look| finish| avatar| version| mode| theme)$|^(?:(?:switch|change|go|swap|turn|set|flip|jump|move)(?: it| yourself| him| me| back| over)?(?: back)?(?: over)?(?: to| into| as)\\s+)(?:the |a |an |your )?(" + STYLE_ALT + ")$|^(?:show|use|try|be|become|pick|select|choose|give)(?: me)?(?: the| a| an| your)?\\s+(" + STYLE_ALT + ")$");
 const STYLE_NEXT = /^(?:(?:change|switch|swap|next|new|another|different|other|cycle|shuffle|flip)(?: to)?(?: the| your| a)?(?: different| new| next| another| other)? ?style|(?:change|switch|swap|try|show|give me|go to)(?: me)?(?: to)?(?: a| the| your)? ?(?:different|new|next|another|other) (?:style|look|avatar|version))$/;

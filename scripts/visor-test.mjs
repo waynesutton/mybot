@@ -175,7 +175,7 @@ async function suite(name, width, height) {
     await click("#pane-look [data-style=visor]");
     await check("panel selection", "broski.styleId==='visor' && !document.getElementById('visor-options').hidden");
     await click("#style-toggle");
-    await click("#pane-look [data-style=clay]");
+    await click("#pane-look [data-style=broski]"); await click("[data-finish=clay]");
     await load("?style=visor", "visor");
     await sleep(700);
     const result = JSON.parse(await app("("+sampleVisor+")()"));

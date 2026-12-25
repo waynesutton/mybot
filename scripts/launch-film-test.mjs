@@ -130,13 +130,13 @@ async function checkPreview() {
   await click("pick-start");
   await check(`${hint}.hidden && !document.getElementById("looktray").hidden`);
   await check('document.querySelectorAll("#looktray [data-style]:not([data-style=alloy])").length===11');
-  await click("looktray [data-style=clay]");
-  await check('window.broski.styleId==="clay" && !document.getElementById("panel").inert');
+  await click("looktray [data-style=orrivu]");
+  await check('window.broski.styleId==="orrivu" && !document.getElementById("panel").inert');
   setup = "";
   await bear("goto", tab, base + "/");
   await check(`window.broskiLive && ${hint}.hidden && !dialog`);
   await click("lookbtn");
-  await click("looktray [data-style=clay]");
+  await click("looktray [data-style=orrivu]");
   await check('document.getElementById("panel").inert && document.getElementById("looktray").hidden');
   console.log("Passed", checked, "browser assertions for the image-only build and Pick.");
 }

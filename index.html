@@ -29,7 +29,7 @@
     <div id="db-placing" hidden><button id="db-less" type="button" aria-label="Smaller" title="Smaller"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/></svg></button><output id="db-size">100%</output><button id="db-more" type="button" aria-label="Bigger" title="Bigger"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button><button id="db-on" type="button" aria-pressed="false">On fold</button><button id="db-above" type="button" aria-pressed="false">Above</button><button id="db-done" type="button">Done</button></div>
     <p id="db-hint" role="status"></p>
   </div>
-  <header id="topbar"><div id="status" data-state="idle" role="status" aria-live="polite" aria-atomic="true"><span id="statusicon"></span><span><span id="statusword">Idle</span><span id="statusnote"></span></span></div></header>
+  <header id="topbar"><div id="status" data-state="idle" role="status" aria-live="polite" aria-atomic="true"><span id="statusicon"></span><span><span id="statusword">Idle</span><span id="statusnote"></span></span></div><button type="button" id="endcopy" hidden>End Copy face</button></header>
   <nav id="dock" aria-label="Playground">
     <button id="lookbtn" type="button" aria-label="Pick an avatar" aria-controls="looktray" aria-pressed="false" aria-expanded="false">Pick</button>
     <div id="pick-hint" hidden>
@@ -161,6 +161,17 @@
       <div id="portrait-grid" role="group" aria-label="Portraits"></div>
     </section>
   </div>
+  <section id="orrivu-options" class="look-choice" hidden>
+    <h2>Orrivu</h2>
+    <div role="group" aria-label="Orrivu colors">
+      <label>Body <input type="color" id="orrivu-body" value="#ffffff"></label>
+      <label>Head line <input type="color" id="orrivu-glow" value="#ffffff"></label>
+    </div>
+    <div role="group" aria-label="Orrivu features" style="margin-top:6px">
+      <button type="button" id="orrivu-line" aria-pressed="true">Mood colors on</button>
+      <button type="button" id="orrivu-eyes" aria-pressed="false">Eyes off</button>
+    </div>
+  </section>
   <section id="twox-options" class="look-choice" hidden>
     <h2 id="twox-knit">Knit</h2>
     <div id="twox-knits" role="group" aria-labelledby="twox-knit">
@@ -311,6 +322,7 @@
         <div role="group" aria-labelledby="finish-heading">
           <button type="button" data-finish="glossy" aria-pressed="true">Glossy</button>
           <button type="button" data-finish="flat" aria-pressed="false">Flat</button>
+          <button type="button" data-finish="clay" aria-pressed="false">Clay</button>
         </div>
       </div>
       <h2>Colour</h2>

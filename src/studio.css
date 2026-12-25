@@ -47,6 +47,17 @@ body:not(.bg-on) #topbar.mid-canvas {--accent:var(--ink); --idle:rgb(20 20 20 / 
   color:var(--paper); --accent:var(--paper); --idle:rgb(255 255 255 / .36);
   --status-shadow:0 1px 5px #0009; --status-alert:#ffd59b; --status-note:var(--paper);
 }
+#hud #topbar #endcopy:not([hidden]) {
+  pointer-events:auto; align-self:center; flex:none; margin-left:10px; min-height:44px;
+  padding:0 14px; border:1px solid var(--hairline); border-radius:24px;
+  background:var(--ink); color:var(--paper); font:600 14px/1.2 Figtree,sans-serif;
+  transform:translateX(var(--shift)); cursor:pointer;
+}
+#hud #topbar #endcopy[hidden] {display:none}
+@media (max-width:480px) {
+  #status[data-state=copy] #statusnote {display:none}
+  #hud #topbar:has(#endcopy:not([hidden])) #status {font-size:15px}
+}
 #status {
   all:unset; display:flex; align-items:center; gap:10px; font-size:20px; font-weight:700;
   color:var(--accent); transform:translateX(var(--shift)); transition:var(--slide);
@@ -1427,3 +1438,6 @@ body.ring-on :is(#topbar,#duobar,#duoguides) {visibility:hidden}
 @media (prefers-reduced-motion:reduce) {
   #ring.leaving,#ring.leaving #ring-world {transition:none; transform:none}
 }
+
+#orrivu-options label {display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap;font-size:13px;background:var(--fill);border-radius:10px;min-height:44px;cursor:pointer}
+#orrivu-options input {width:28px;height:30px;border:0;padding:0;background:none;cursor:pointer}

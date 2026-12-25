@@ -53,7 +53,7 @@ const jobs = [
     await go("?call=local-none"); assert.equal(await color(), "#123456");
     await go("?style=clay"); assert.equal(await color(), plain, "a shared look keeps its own colors");
     await go("?call=local-none");
-    await page.evaluate(() => { document.querySelector("#styles [data-style=visor]").click(); document.querySelector("#styles [data-style=clay]").click(); });
+    await page.evaluate(() => { document.querySelector("#styles [data-style=visor]").click(); document.querySelector("#styles [data-style=broski]").click(); document.querySelector("[data-finish=clay]").click(); });
     assert.equal(await color(), plain, "picking a style starts it fresh");
     await go("?call=local-none"); assert.equal(await color(), plain);
     // Feelings takes its colors from the mood, which a reload must not freeze.

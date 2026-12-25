@@ -54,7 +54,7 @@ globalThis.document = {
 };
 let person;
 const scene = {
-  styleId: "person", selectedMood: "warm", mouthOn: true,
+  orrivuLine: "#ff0000", styleId: "person", selectedMood: "warm", mouthOn: true,
   feelingMix: () => null,
   getPerson: () => ({ ...person }),
   getColors: () => ({ headStart: "#ffffff", headMid: "#ff0000", headEnd: "#ff0000", body: "#000080", eye: "#008000",
@@ -104,6 +104,7 @@ assert.match(custom.shirt, /#123456/);
 const bots = [
   ["broski", "Gloss", "head", "white, red"], ["broski", "Flat", "eyes", "green"],
   ["feelings", "Feelings", "palette", "follows mood"], ["feelings", "Orb", "appearance", /pink/],
+  ["orrivu", "Orrivu", "glow", "red"],
   ["clay", "Clay", "body", "navy"], ["visi", "Visi", "character", "visitor"],
   ["lumi", "Lumi", "color", "coral"], ["sila", "Sila", "palette", "amber"],
   ["visor", "Visor", "eyes", "green"], ["alloy", "Alloy", "appearance", /Silver/],
@@ -119,6 +120,7 @@ for (const [id, model, field, expected] of bots) {
   assert.equal(avatar.mood, "warm");
   assert.equal(avatar.voice, "Laura");
   assert.equal(avatar.background, "Studio Cove");
+  if (id === "orrivu") assert.equal(talk.context(true).glow, undefined);
   if (id === "clay") {
     assert.match(avatar.neck, /#123456/);
     assert.equal(avatar.glow, "cyan");

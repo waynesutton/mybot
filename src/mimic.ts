@@ -186,7 +186,7 @@ function moveLips(face: Record<string, number>, tracked: LipMotion | undefined, 
       face.mouthFrownLeft = Math.max(face.mouthFrownLeft, droop);
       face.mouthFrownRight = Math.max(face.mouthFrownRight, droop);
       const frown = Math.max(face.mouthFrownLeft, face.mouthFrownRight);
-      const side = signed(dx, .018 + .27 * yaw + .06 * pitch, .095);
+      const side = signed(dx, .016 + .18 * yaw + .06 * pitch, .074);
       const narrow = cl01((close - .046 - .22 * turn) / .18) * (1 - wide);
       const centred = cl01((close + .02) / .095);
       const turnBias = cl01((yaw - .06) / .2);
@@ -200,7 +200,7 @@ function moveLips(face: Record<string, number>, tracked: LipMotion | undefined, 
       // the avatar's right side, just like a mirrored mouthLeft score.
       // Lip motion pulls the estimated chin slightly in the same direction.
       const coupled = dx * chin > 0 ? .4 * Math.abs(dx) * cl01((Math.abs(dx) - .025) / .04) : 0;
-      const slide = signed(chin, .022 + coupled + .46 * yaw + .10 * pitch, .09);
+      const slide = signed(chin, .022 + coupled + .36 * yaw + .10 * pitch, .078);
       // Head turns also cause phantom lateral blendshapes. Require
       // agreement with the aligned geometry when looking away.
       const merge = (raw: number, measured: number): number => {
@@ -221,7 +221,7 @@ function moveLips(face: Record<string, number>, tracked: LipMotion | undefined, 
         const lift = Math.min(rim, .7 * rise + .3 * rim);
         const forward = (tracked.depth - rest.depth) / w;
         const lifted = cl01((lift - .006 - .1 * turn) / .016) * cl01((forward + .018) / .012);
-        const pushed = cl01((forward - .018 - .12 * turn) / .065);
+        const pushed = cl01((forward - .015 - .085 * turn) / .055);
         // A thinning lower rim that recedes can confirm a weak roll.
         const thinner = ((rest.height - rest.pad) - (tracked.height - tracked.pad)) / w;
         const inset = cl01((-forward - .025 - .14 * turn) / .058);
@@ -283,7 +283,6 @@ function copyDetails(face: Record<string, number>, delta: Midface | undefined, t
   // lips, an open vowel or a puff must not also tuck the lower lip.
   const roll = cl01((face.mouthRollLower - face.mouthRollUpper - .21) / .63);
   face.lowerLipBite = roll * closed * (1 - Math.max(face.cheekPuff, face.mouthPucker, smile));
-  face.tongueOut *= front * cl01((face.jawOpen - .09) / .14) * (1 - face.mouthFunnel);
 }
 
 const KEYS = Object.keys(ZERO_SAMPLE) as (keyof Sample)[];
@@ -315,12 +314,13 @@ export class Mimic {
   private midRest?: Midface;
   private midBuf: Midface[] = [];
   private tongueTime = 0;
+  private tongueStrength = 0;
   private biteTime = 0;
   private biteStrength = 0;
 
   private resetWindow(): void {
     this.buf = []; this.rawBuf = []; this.lipBuf = []; this.lipRest = undefined;
-    this.midBuf = []; this.midRest = undefined; this.tongueTime = this.biteTime = this.biteStrength = 0;
+    this.midBuf = []; this.midRest = undefined; this.tongueTime = this.tongueStrength = this.biteTime = this.biteStrength = 0;
     for (const k of midKeys) this.faceFilt.delete(k);
     for (const k of motionKeys) this.faceFilt.delete(k);
     this.calTime = 0; this.calProgress = 0;
@@ -506,8 +506,18 @@ export class Mimic {
       face.lowerLipBite = Math.max(face.lowerLipBite, held);
       face.mouthPoutLower *= 1 - face.lowerLipBite;
       delete face.incisors;
-      this.tongueTime = face.tongueOut > .32 && (raw?.tongueOut ?? 0) > .32 ? this.tongueTime + dt : 0;
+      // The tip can cover the opening and make the jaw look shut.
+      // Use the actual gap and sustained color before trusting a small gap.
+      const open = input.lip !== undefined && input.lip > .035 && turn < .44 && face.mouthFunnel < .72;
+      const signal = open && (raw?.tongueOut ?? 0) > .32 && face.tongueOut > .32;
+      this.tongueTime = signal ? Math.min(.25, this.tongueTime + dt)
+        : open ? Math.max(0, this.tongueTime - dt) : 0;
+      if (signal) this.tongueStrength = cl01(face.tongueOut * 1.4);
       if (this.tongueTime < .13) face.tongueOut = 0;
+      else {
+        face.tongueOut = this.tongueStrength;
+        face.lowerLipBite *= 1 - face.tongueOut;
+      }
     }
     return { track, mix, dominant: this.cur, calibrating: this.calibrating, strength, mouth, wide, face };
   }

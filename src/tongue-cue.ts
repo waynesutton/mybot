@@ -10,15 +10,25 @@ export function tonguePatch(pixels: Uint8ClampedArray): number {
     if (r < 32 || r + g + b < 70 || pixels[i + 3] < 255) return;
     return (r + b - 2 * g) / (r + g + b);
   }
-  let rows = 0;
+  // Follow a connected band as it moves sideways. Allow one weak row
+  // from glare, but never count scattered pixels as tongue width.
+  let rows = 0, misses = 0, left = 11, right = 20;
   for (let y = 2; y < 14; y++) {
     const l = colour(4, y), r = colour(27, y);
     if (l === undefined || r === undefined) break;
     const limit = Math.max(.06, .055 + (l + r) / 2);
-    let hits = 0;
-    for (let x = 11; x <= 20; x++) if ((colour(x, y) ?? 0) > limit) hits++;
-    if (hits < 6) break;
-    rows++;
+    let start = 6, found = false;
+    for (let x = 6; x <= 26; x++) {
+      if (x < 26 && (colour(x, y) ?? 0) > limit) continue;
+      if (x - start >= 6 && Math.min(right + 1, x) - Math.max(left, start) >= 2) {
+        left = start; right = x - 1;
+        found = true;
+        break;
+      }
+      start = x + 1;
+    }
+    if (found) rows++;
+    else if (++misses > 1) break;
   }
   return Math.max(0, Math.min(1, (rows - 6) / 2.5));
 }
@@ -60,7 +70,7 @@ export function mouthReader() {
     const w = video.videoWidth, h = video.videoHeight;
     const dx = (b.x - a.x) * w, dy = (b.y - a.y) * h;
     const span = Math.hypot(dx, dy);
-    if (!(span >= (cue === "incisors" ? 24 : 32)) || !Number.isFinite(lip.x + lip.y + span)) return 0;
+    if (!(span >= (cue === "incisors" ? 24 : 26)) || !Number.isFinite(lip.x + lip.y + span)) return 0;
     if (!ctx) {
       const crop = document.createElement("canvas");
       crop.width = 32; crop.height = 16;

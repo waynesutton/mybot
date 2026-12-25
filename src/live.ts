@@ -219,7 +219,14 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
     if (priorMood !== undefined && !replyBusy && scene.feelingMix()) scene.setFeeling(priorMood);
     priorMood = undefined;
   }
+  const endCopy = $("endcopy");
+  endCopy.addEventListener("click", () => {
+    stopCamera();
+    cameraCaption("Copy face off.", "info", 1600);
+  });
   function setCamUi(): void {
+    endCopy.hidden = camState === "off";
+    endCopy.textContent = camState === "starting" ? "Cancel" : "End Copy face";
     camBtn.setAttribute("aria-pressed", String(camState !== "off"));
     camBtn.classList.toggle("live", camState === "on"); camBtn.classList.toggle("busy", camState === "starting");
     prev.hidden = camState !== "on" && !hub.active;
@@ -348,7 +355,7 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
       // The bitten side can keep the centre landmarks together.
       if (sample.lip < .19)
         lastRaw.incisors = readMouth(video, points, "incisors");
-      if (!wasCal && sample.lip > .08)
+      if (!wasCal && sample.lip > .035)
         lastRaw.tongueOut = Math.max(lastRaw.tongueOut, readMouth(video, points, "tongue"));
     }
     const out = mimic.step(sample, now, lastRaw);

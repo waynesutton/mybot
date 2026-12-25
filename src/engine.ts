@@ -4,7 +4,7 @@ import { neckBase, neckPose, skullBase } from "./neck";
 import { createBaymax } from "./baymax";
 import { LUMI_RADIUS, LUMI_Y, LumiMotion, createLumi, type LumiOptions } from "./lumi";
 import { SILA_DUO_ROOM, SILA_FIELD, SILA_ROOM, SilaMotion, createSila, type SilaOptions } from "./sila";
-import { createAumi } from "./aumi";
+import { createRobot } from "./aumi";
 import { TwoxMotion, createTwox, type TwoxOptions } from "./twox";
 import { Spring } from "./spring";
 import { MOODS, MOVES, type BreathMove, type MoodId, type MoveId } from "../shared/moves";
@@ -47,7 +47,7 @@ export type GestureId = Exclude<MoveId, BreathMove>;
 export const PEOPLE_ACTIONS = MOVES.filter(m => "only" in m && m.only === "person").map(m => m.id as GestureId);
 const armGesture = (g: GestureId): g is ArmGesture => BAYMAX_ACTIONS.some(action => action.id === g);
 
-export type StyleId = "broski" | "visi" | "alloy" | "orb" | "clay" | "feelings" | "joystick" | "person" | "visor" | "baymax" | "lumi" | "sila" | "2x" | "aumi";
+export type StyleId = "broski" | "visi" | "alloy" | "orb" | "clay" | "feelings" | "joystick" | "person" | "visor" | "baymax" | "lumi" | "sila" | "2x" | "aumi" | "orrivu";
 /** 1.12.0: assistant / web / chat states (sticky, looping, combine with feelings). */
 export type AssistState = "loading" | "searching" | "thinking" | "enter" | "listening" | "speaking" | "typing" | "reading" | "done" | "error" | "offline" | "waiting";
 export const ASSIST_STATES: { id: AssistState; label: string; caption: string }[] = [
@@ -65,6 +65,15 @@ export const ASSIST_STATES: { id: AssistState; label: string; caption: string }[
   { id: "offline", label: "Offline", caption: "Offline" },
 ];
 export type FeelingId = MoodId;
+
+// Only the rendered line follows mood. Saved looks retain the user's base color.
+const ORRIVU_LINES: Partial<Record<MoodId, RGB>> = {
+  warm: hexToRgb("#ff993d"), curious: hexToRgb("#27eaff"),
+  thinking: hexToRgb("#428aff"), cry: hexToRgb("#428aff"),
+  delighted: hexToRgb("#ffda38"), realHappy: hexToRgb("#ffda38"), happyPlus: hexToRgb("#ffda38"),
+  excited: hexToRgb("#ff641f"), angry: hexToRgb("#ff3038"), furious: hexToRgb("#ff3038"),
+  smitten: hexToRgb("#ff6398"), relieved: hexToRgb("#44edac"),
+};
 type NumKey = "dark" | "shading" | "gloss" | "matte" | "glowAmt" | "elw" | "elh" | "erw" | "erh" | "slant" | "halfMoon" | "lidTop" | "brow" | "spikes" | "dots" | "swirl" | "eyeY" | "gap" | "core" | "dither" | "points";
 type CKey = "s0" | "s1" | "s2" | "s3" | "s4" | "neck" | "throat" | "body" | "haze" | "eye" | "glow" | "bg";
 
@@ -173,6 +182,11 @@ STYLES.push({ id: "sila", name: "Sila", bodyMode: "3d",
 STYLES.push({ id: "2x", name: "2x", bodyMode: "3d",
   blurb: "A home robot in a knit suit. Two camera eyes, no mouth, and ear rings that light up as it talks.",
   colors: { ...STYLES[0].colors, eye: "#ffffff", bg: "#e9e8e4" },
+  nums: { glowAmt: 0 } });
+
+STYLES.push({ id: "orrivu", name: "Orrivu", bodyMode: "3d",
+  blurb: "A black glass visor with a light along the jaw. Turn on eyes or a mouth in Look.",
+  colors: { ...STYLES[0].colors, body: "#ffffff", glow: "#ffffff", bg: "#cbd8e1" },
   nums: { glowAmt: 0 } });
 
 STYLES.push({ id: "aumi", name: "Aumi", bodyMode: "3d",
@@ -1091,7 +1105,16 @@ export class BroskiScene {
   private lumiMotion = new LumiMotion();
   private sila?: ReturnType<typeof createSila>;
   private silaMotion = new SilaMotion();
-  private aumi?: ReturnType<typeof createAumi>;
+  private orrivu?: ReturnType<typeof createRobot>;
+  orrivuEyes = false;
+  orrivuMoodLine = true;
+  get orrivuAccent(): RGB | undefined {
+    return this.styleId === "orrivu" && this.orrivuMoodLine && this.selectedMood
+      ? ORRIVU_LINES[this.selectedMood] : undefined;
+  }
+  get orrivuLine(): string { return rgbToHex(this.orrivuAccent ?? this.tgt.c.glow); }
+  private orrivuMouth = false;
+  private aumi?: ReturnType<typeof createRobot>;
   private twox?: ReturnType<typeof createTwox>;
   private twoxMotion = new TwoxMotion();
   private arms = armSprings();
@@ -1146,7 +1169,7 @@ export class BroskiScene {
   private eyeSmile = 0;
   // 1.12.0 mouth + assistant states
   private mouthPreference = false;
-  get mouthOn(): boolean { return !this.faceless && (this.isPortrait || this.mouthPreference); }
+  get mouthOn(): boolean { return this.styleId === "orrivu" ? this.orrivuMouth : !this.faceless && (this.isPortrait || this.mouthPreference); }
   get fixedMouth(): boolean { return this.isPortrait || this.faceless; }
   /** Styles that show speech as light instead of a mouth. */
   private get faceless(): boolean { return this.styleId === "baymax" || this.styleId === "sila" || this.styleId === "2x" || this.styleId === "aumi"; }
@@ -1466,7 +1489,11 @@ export class BroskiScene {
     if (!document.body.classList.contains("emote-on")) { this.faceId = f ? FEELING_FACE[f] : "neutral"; this.angryHoldUntil = -1; }
     this.onChange?.();
   }
-  setMouth(on: boolean): void { this.mouthPreference = on; this.onChange?.(); }
+  setMouth(on: boolean): void {
+    if (this.styleId === "orrivu") this.orrivuMouth = on;
+    else this.mouthPreference = on;
+    this.onChange?.();
+  }
   /** 1.13.0 camera mimic: head angles in radians (Broski's frame, already mirrored), eye blinks and jaw 0..1. null releases. */
   setTracking(t: { yaw: number; pitch: number; roll: number; blinkL: number; blinkR: number; jaw: number } | null): void {
     if (t && !this.track) this.stopSpeechPreview();
@@ -1672,6 +1699,7 @@ export class BroskiScene {
     const dpr = this.canvas.width / Math.max(1, this.canvas.clientWidth);
     const u = this.anchor.unit / dpr;
     if (this.styleId === "baymax") return { x: this.anchor.x / dpr, y: this.anchor.y / dpr, rx: .68*u/K, ry: .46*u/K };
+    if (this.styleId === "orrivu") return { x: this.anchor.x / dpr, y: this.anchor.y / dpr, rx: .49*u/K, ry: .66*u/K };
     if (this.styleId === "aumi") return { x: this.anchor.x / dpr, y: this.anchor.y / dpr, rx: .68*u/K, ry: .59*u/K };
     if (this.styleId === "lumi") return { x: this.anchor.x / dpr, y: this.anchor.y / dpr, rx: LUMI_RADIUS*u/K, ry: LUMI_RADIUS*u/K };
     if (this.styleId === "sila") return { x: this.anchor.x / dpr, y: this.anchor.y / dpr, rx: SILA_FIELD * .8 * u / K, ry: u / K };
@@ -2589,7 +2617,11 @@ export class BroskiScene {
     const wantMelt = this.styleId === "feelings" && (this.meltHold || this.taskUntil > time || (this.meltOnThinking && this.feeling === "thinking"));
     p.melt = Math.max(0, s.melt.step(wantMelt ? 1 : 0, dt, 9, 0.5));
     const k = 1 - Math.exp(-dt * 7);
-    for (const key of CKEYS) for (let i = 0; i < 3; i++) this.cur.c[key][i] += (this.tgt.c[key][i] - this.cur.c[key][i]) * k;
+    const accent = this.orrivuAccent;
+    for (const key of CKEYS) {
+      const target = key === "glow" && accent ? accent : this.tgt.c[key];
+      for (let i = 0; i < 3; i++) this.cur.c[key][i] += (target[i] - this.cur.c[key][i]) * k;
+    }
     for (const key of NKEYS) this.cur.n[key] += (this.tgt.n[key] - this.cur.n[key]) * k;
   }
 
@@ -2873,10 +2905,12 @@ export class BroskiScene {
       const draw = this.sila ??= createSila(gl, (vs, fs) => new Prog(gl, vs, fs));
       draw({ vp, eye: eyePos, look: this.silaMotion.frame(), room: duo?.layout === "laptop" ? SILA_DUO_ROOM : SILA_ROOM,
         open: this.bgOn, parts: this.material.parts, mask: this.debugMask });
-    } else if (this.styleId === "aumi") {
-      const draw = this.aumi ??= createAumi(gl, (vs, fs) => new Prog(gl, vs, fs));
+    } else if (this.styleId === "aumi" || this.styleId === "orrivu") {
+      const orrivu = this.styleId === "orrivu";
+      const draw = this[this.styleId] ??= createRobot(gl, (vs, fs) => new Prog(gl, vs, fs), orrivu);
       const narrow = (height: number) => Math.max(0, .9 - height) * 3 * this.faceCur.w;
       draw({ vp, model, body: bodyM, eye: eyePos, weights: this.fw, breath: p.breath,
+        orrivu: orrivu ? { paint: L.c.body, line: L.c.glow, eyes: this.orrivuEyes, mouth: this.mouthOn } : undefined,
         narrow: [narrow(this.faceCur.elh), narrow(this.faceCur.erh)],
         speech: this.voiceLevel ?? (this.isTalking() ? this.fx.mouthOpen : this.track?.jaw ?? 0),
         tint: this.fx.tint, dim: this.fx.dim, parts: this.material.parts, mask: this.debugMask });

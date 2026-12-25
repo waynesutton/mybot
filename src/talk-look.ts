@@ -265,8 +265,10 @@ const botParts: Record<string, ColorKey> = {
 };
 function botKey(scene: BroskiScene, name: string) {
   const part = name.replace(/ color$/, "");
+  if (scene.styleId === "orrivu" && part === "head line") return "glow";
   if (!Object.hasOwn(botParts, part)) return;
   const key = botParts[part];
+  if (scene.styleId === "orrivu" && (key === "body" || key === "glow")) return key;
   if (key === "bg" || (key === "eye" && scene.styleId === "visor")) return key;
   if (!scene.orbOn && ["clay", "broski", "feelings"].includes(scene.styleId)) return key;
 }
@@ -280,6 +282,7 @@ function botAnswer(scene: BroskiScene, name: string) {
   const key = botKey(scene, part);
   if (key) {
     const c = scene.getColors();
+    if (scene.styleId === "orrivu" && key === "glow") return "My head line is " + colorName(scene.orrivuLine) + ".";
     if (key === "headMid" && /^(face|head|skin)/.test(part)) {
       const colors = [...new Set([c.headStart, c.headMid, c.headEnd].map(colorName))];
       return "My face uses " + colors.join(", ") + ".";
@@ -346,6 +349,10 @@ export function talkLook(scene: BroskiScene, editor: LookEditor, voice: () => st
     if (base.background === "Off") base.background = colorName(scene.getColors().bg);
     const mouth = scene.mouthOn ? "on" : "off";
     switch (scene.styleId) {
+      case "orrivu": {
+        const c = scene.getColors();
+        return { ...base, body: colorName(c.body), glow: tracking ? undefined : colorName(scene.orrivuLine), eyes: scene.orrivuEyes ? "on" : "off", mouth };
+      }
       case "person": return { ...base, ...personFacts(scene.getPerson()) };
       case "visi": {
         const parts = editor.visi();
@@ -594,6 +601,8 @@ export function talkLook(scene: BroskiScene, editor: LookEditor, voice: () => st
         continue;
       }
       const mood = scene.moodColoursOn && key === "headMid";
+      const restoreLine = key === "glow" && !!scene.orrivuAccent;
+      if (restoreLine) scene.orrivuMoodLine = false;
       const previous = scene.getColors();
       const patch: Colors = key === "headMid" ? { headStart: hex, headMid: hex, headEnd: hex } : { [key]: hex };
       const keys = Object.keys(patch) as ColorKey[];
@@ -601,7 +610,10 @@ export function talkLook(scene: BroskiScene, editor: LookEditor, voice: () => st
       const after = scene.getColors();
       push({
         valid: () => keys.every((k) => scene.getColors()[k] === after[k]),
-        undo: () => editor.colors(mood ? {} : Object.fromEntries(keys.map((k) => [k, previous[k]])), mood),
+        undo: () => {
+          if (restoreLine) scene.orrivuMoodLine = true;
+          editor.colors(mood ? {} : Object.fromEntries(keys.map((k) => [k, previous[k]])), mood);
+        },
       });
       return botAnswer(scene, part) ?? "I updated my color.";
     }
