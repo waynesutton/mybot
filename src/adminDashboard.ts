@@ -1,4 +1,4 @@
-import { callMetrics, format, meterTrack, metrics, percent, severity } from "./adminStats";
+import { callMetrics, searchDollars, format, meterTrack, metrics, percent, severity } from "./adminStats";
 import type { Dashboard, Day, Limits } from "../shared/limits";
 
 const get = (id: string) => document.getElementById(id)!;
@@ -53,7 +53,8 @@ function renderLimits(data: Dashboard, limits: Limits) {
     amount.textContent = max ? percent(used, max) : enabled ? "Off" : "No key";
     const track = meterTrack(used, max);
     const preview = limits[cap] !== data.limits[cap] && enabled ? "Draft · " : "";
-    link.append(name, amount, track, preview + format(used) + (max ? " of " + format(max) : " used"));
+    const display = cap === "searchCents" ? searchDollars : format;
+    link.append(name, amount, track, preview + display(used) + (max ? " of " + display(max) : " used"));
     get("daily").append(link);
   }
 }
@@ -73,7 +74,7 @@ export function setupDashboard() {
     const start = history[0].day;
     get("range").textContent = short(start) + " – " + short(day) + " UTC";
     renderLimits(data, limits);
-    const charts = rows.map(({ title, value, line = false }) => {
+    const charts = rows.map(({ title, value, cap, line = false }) => {
       const row = document.createElement("div"), label = document.createElement("div");
       const number = document.createElement("strong"), graph = document.createElement("div");
       row.className = "trend";
@@ -87,16 +88,16 @@ export function setupDashboard() {
         buttons[Math.min(6, Math.floor((event.clientX - left) * 7 / width))]?.click();
       };
       row.append(label, graph);
-      return { row, number, values };
+      return { row, number, values, cap };
     });
     series.replaceChildren(...charts.map(c => c.row));
     function choose(index: number) {
       selected = index === 6 ? "" : history[index].day;
       buttons.forEach((button, i) => button.setAttribute("aria-pressed", String(index === i)));
       get("period").textContent = selected ? short(selected) : "Today";
-      for (const { row, number, values } of charts) {
+      for (const { row, number, values, cap } of charts) {
         const n = values[index];
-        number.textContent = n === null ? "No data" : format(n);
+        number.textContent = n === null ? "No data" : cap === "searchCents" ? searchDollars(n) : format(n);
         row.querySelector(".selected")?.classList.remove("selected");
         row.querySelectorAll("span")[index].classList.add("selected");
       }

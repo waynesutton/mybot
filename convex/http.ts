@@ -14,7 +14,8 @@ import { CHAT_LIMITS } from "./chat";
 import { CALL_LIMITS } from "./calls";
 import { clientKey } from "./client";
 import { limitMessage, personalLimit } from "./limits";
-import { providerIssue, SearchLimit, answerWeb, GATEWAY, lookup, routeSearch } from "./search";
+import { providerIssue, SearchLimit, answerWeb, GATEWAY, lookup } from "./search";
+import { routeSearch } from "../shared/search-route";
 
 const http = httpRouter();
 

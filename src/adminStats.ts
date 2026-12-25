@@ -2,6 +2,9 @@ import { services, serviceLabels, type Balances, type Dashboard, type Day, type 
 
 const byId = (id: string) => document.getElementById(id)!;
 export const format = (value: number) => value.toLocaleString("en-US", { maximumFractionDigits: 2 });
+export const searchDollars = (cents: number) => (cents / 100).toLocaleString("en-US", {
+  style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 3,
+});
 function node(tag: string, text = "") {
   const item = document.createElement(tag);
   item.textContent = text;
@@ -23,7 +26,7 @@ export const metrics: Metric[] = [
   { title: "Chat messages", value: d => d.chats, cap: "chatSite" },
   { title: "Voice minutes", value: d => d.seconds / 60, cap: "inputSite", line: true },
   { title: "Spoken characters", value: d => d.characters, cap: "outputSite", line: true },
-  { title: "Gemini cents reserved", value: d => d.milliUsd / 10, cap: "searchCents", line: true },
+  { title: "Gemini search reserved", value: d => d.milliUsd / 10, cap: "searchCents", line: true },
   { title: "Firecrawl credits reserved", value: d => d.credits, cap: "credits", line: true },
   { title: "App page loads", value: d => d.views, note: "App loads, including repeats." + noData },
   ...callMetrics,
@@ -56,10 +59,10 @@ export function meterTrack(value: number, max: number) {
   track.append(fill);
   return track;
 }
-export function meter(label: string, value: number, max: number) {
+export function meter(label: string, value: number, max: number, display = format) {
   const reading = node("div", label);
   reading.className = "reading";
-  reading.append(node("b", max ? format(value) + " of " + format(max) + " · " + percent(value, max) : "Off"));
+  reading.append(node("b", max ? display(value) + " of " + display(max) + " · " + percent(value, max) : "Off"));
   return [reading, meterTrack(value, max)];
 }
 
@@ -79,15 +82,16 @@ export function renderStats(data: Dashboard, limits: Limits) {
   if (select.selectedOptions[0]?.disabled) select.value = "0";
   const m = metrics[Number(select.value)];
   const cap = m.cap ? limits[m.cap] : 0;
+  const display = m.cap === "searchCents" ? searchDollars : format;
   const preview = m.cap && limits[m.cap] !== data.limits[m.cap];
   // Low-volume days still need to be distinguishable under a large cap.
   const peak = Math.max(0, ...data.history.map(d => m.value(d) ?? 0));
   const zoom = peak > 0 && peak < cap / 5;
   const scale = Math.max(.01, zoom ? peak : Math.max(cap, peak));
   byId("scale").textContent = !m.cap ? m.note ?? ""
-    : (preview ? "Preview · " : "") + (cap ? "Daily limit " + format(cap) : "Off") +
+    : (preview ? "Preview · " : "") + (cap ? "Daily limit " + display(cap) : "Off") +
       (zoom ? " · Chart scaled to the busiest day." : cap ? " · Dashed line shows the selected limit." : "");
-  byId("todayMeter").replaceChildren(...(cap ? meter("Today", m.value(today)!, cap) : []));
+  byId("todayMeter").replaceChildren(...(cap ? meter("Today", m.value(today)!, cap, display) : []));
   byId("chart").replaceChildren(...data.history.map(d => {
     const value = m.value(d);
     const cell = node("div"), plot = node("div"), bar = node("i");
@@ -101,13 +105,13 @@ export function renderStats(data: Dashboard, limits: Limits) {
     bar.style.height = (value ?? 0) / scale * 100 + "%";
     if (value) bar.style.minHeight = "2px";
     if (value !== null && cap) {
-      cell.title = format(value) + " of " + format(cap) + " · " + percent(value, cap);
+      cell.title = display(value) + " of " + display(cap) + " · " + percent(value, cap);
       cell.setAttribute("aria-label", d.day + " · " + cell.title);
     }
     plot.append(bar);
     const date = node("time", d === today ? "Today" : d.day.slice(5).replace("-", "/"));
     date.setAttribute("datetime", d.day);
-    cell.append(node("b", value === null ? "–" : format(value)), plot, date);
+    cell.append(node("b", value === null ? "–" : display(value)), plot, date);
     return cell;
   }));
 

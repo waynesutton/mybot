@@ -89,6 +89,7 @@ const capture = (_, data) => { settings = data; };
 const writer = { db: { ...db, insert: capture, patch: (table, _, data) => capture(table, data) } };
 await signed.save._handler(writer, {revision:0,limits:defaults});
 assert.equal(settings.revision,1);
+assert.equal(settings.limits.searchCents, 500);
 await assert.rejects(signed.save._handler(writer, {revision:0,limits:defaults}));
 await assert.rejects(signed.save._handler(writer, {revision:1,limits:{...defaults,credits:-1}}));
 await signed.save._handler(writer, {revision:1, limits:{...defaults,inputRate:42}});

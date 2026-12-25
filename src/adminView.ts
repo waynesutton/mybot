@@ -1,4 +1,4 @@
-import { callMetrics, format, meter, setupChart, selectLimit, renderStats, renderBalances } from "./adminStats";
+import { callMetrics, searchDollars, format, meter, setupChart, selectLimit, renderStats, renderBalances } from "./adminStats";
 import { setupDashboard } from "./adminDashboard";
 import { serviceLabels, messageLength, messageKeys, validateMessages, type Balances, type Messages, controls, keys, validate, type Control, type Limits, type Dashboard } from "../shared/limits";
 
@@ -27,8 +27,8 @@ function usage(data: Dashboard, limits: Limits) {
   element("speechUsage").replaceChildren(...meter("Characters", u.characters, l.outputSite));
   element("chatInfo").textContent = p.chat ? "Talk and Type share this limit." : "Chat is disabled on this deployment.";
   element("chatUsage").replaceChildren(...meter("Messages", u.chats, l.chatSite));
-  element("searchInfo").textContent = p.firecrawl ? "Firecrawl key configured. Each lookup reserves two credits." : "Keyless Firecrawl. The credit cap applies after you connect a key.";
-  element("searchUsage").replaceChildren(...meter("Gemini cents reserved", u.milliUsd / 10, l.searchCents),
+  element("searchInfo").textContent = p.firecrawl ? "Each lookup reserves $0.001 and two Firecrawl credits. Together the limits allow up to " + number(Math.min(l.searchCents * 10, l.credits / 2)) + " searches per UTC day." : "Keyless Firecrawl. The credit cap applies after you connect a key.";
+  element("searchUsage").replaceChildren(...meter("Gemini search reserved", u.milliUsd / 10, l.searchCents, searchDollars),
     ...(p.firecrawl ? meter("Credits reserved", u.credits, l.credits) : []));
   element("callsInfo").textContent = "Limits apply to new call links. Existing calls keep their expiry.";
   element("callsUsage").replaceChildren(...callMetrics.map(({ title, value }) => {

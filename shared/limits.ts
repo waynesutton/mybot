@@ -11,7 +11,7 @@ export const controls = {
   chatRate: ["Messages per IP per minute", 12, 1, 300],
   chatClient: ["Messages per IP in 24 hours", 300, 1, 8000],
   chatSite: ["Messages per day, sitewide", 12000, 1, 1000000],
-  searchCents: ["Gemini budget in cents per day", 100, 0, 99999],
+  searchCents: ["Gemini search budget in cents per day", 500, 0, 99999],
   credits: ["Firecrawl credits per day", 2000, 0, 100000],
   callRate: ["New calls per IP in 10 minutes", 25, 1, 500],
   callHours: ["Hours per new call", 2, 1, 24],

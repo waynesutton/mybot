@@ -1,6 +1,7 @@
 // Run with Node 24. No network or account required.
 import assert from "node:assert/strict";
-import { answerWeb, dailyBudget, formatAnswer, GATEWAY, lookup, searchHits, webQuery, routeSearch, WEB_RESERVE } from "../convex/search.ts";
+import { answerWeb, dailyBudget, formatAnswer, GATEWAY, lookup, searchHits, WEB_RESERVE } from "../convex/search.ts";
+import { webQuery, routeSearch } from "../shared/search-route.ts";
 
 for (const text of ["Can you access the internet?", "Can you search the web?", "What did I tell you today?", "I had a really hard day.", "Look up", "How are you today?", "What is my current mood?", "How do you feel?", "What is a star?"]) {
   assert.equal(webQuery(text), null, text);
@@ -12,13 +13,26 @@ for (const text of ["Weather in Tokyo", "What's the latest news?", "What's the n
 for (const prefix of ["Search for", "Please look up", "Can you search online for", "Google", "Hey Avatar, check the web for"]) {
   assert.deepEqual(webQuery(prefix + " moons of Mars"), { kind: "lookup", query: "moons of Mars" });
 }
-assert.equal(dailyBudget(undefined), 1000);
+assert.equal(dailyBudget(undefined), 5000);
 assert.equal(dailyBudget("100") / WEB_RESERVE, 1000);
 assert.equal(dailyBudget("4"), 40);
 const route = (...texts) => routeSearch(texts.map((text, i) => ({ role: i % 2 ? "assistant" : "user", text })), true);
 for (const q of ["Do you have access to the internet?", "Can you search the web?", "Are you connected to the internet right now?"]) {
   assert.match(route(q).reply, /I can search/);
   assert.match(routeSearch([{role:"user", text:q}], false).reply, /off/);
+}
+const spoken = "All right, Temu, what's the weather in San Francisco today?";
+for (const text of [spoken, "hey temu whats the weather in San Francisco today", "Temu, do you know what the weather is in San Francisco today?"]) {
+  assert.equal(route(text)?.query, "San Francisco weather forecast today", text);
+}
+assert.equal(route(spoken, "Result", "Okay, Temu, how about tomorrow?").query, "San Francisco weather forecast tomorrow");
+assert.equal(route("Hey Iris, could you search for the moons of Mars?").query, "the moons of Mars?");
+assert.equal(route("So, do you know what the score is for the Warriors?").kind, "current");
+assert.equal(route("Hey Temu, any news about San Francisco?").kind, "current");
+assert.equal(route("All right, Temu, what is Apple trading at?").kind, "current");
+assert.match(route("Hey Robin, can you search the web?").reply, /I can search/);
+for (const text of ["Hey Temu, how are you today?", "Okay, what did I tell you about the weather?", "Hey, don't search for this", "I wonder what my plans are today", "Hey Iris, look up"]) {
+  assert.equal(route(text), null, text);
 }
 const rain = "Can you tell me if it will rain in San Francisco tomorrow?";
 assert.equal(route(rain).query, "San Francisco weather forecast tomorrow rain");
@@ -96,7 +110,8 @@ const chat = router.lookup("/api/chat", "POST")[0]._handler;
 const calls = [];
 let budget = true;
 let available = true;
-const ctx = { runQuery: async (_, { service }) => service + " notice", runMutation: async (_, args) => "client" in args ? { ok: true, searchEnabled: true } : budget };
+let enabled = true;
+const ctx = { runQuery: async (_, { service }) => service + " notice", runMutation: async (_, args) => "client" in args ? { ok: true, searchEnabled: enabled } : budget };
 async function askChat(...texts) {
   const messages = texts.map((text, i) => ({ role: i % 2 ? "assistant" : "user", text }));
   const response = await chat(ctx, new Request(origin + "/api/chat", {
@@ -116,6 +131,9 @@ globalThis.fetch = async (url, options) => {
 };
 try {
   assert.match((await askChat("Can you access the internet?")).reply, /I can search/);
+  enabled = false;
+  assert.match((await askChat(spoken)).reply, /search is off/);
+  enabled = true;
   const clarification = await askChat("Will it rain tomorrow?");
   assert.equal(clarification.reply, ask);
   assert.equal(calls.length, 0);
@@ -125,6 +143,10 @@ try {
   assert.deepEqual(calls.map(([url]) => url), ["https://api.firecrawl.dev/v2/search", GATEWAY]);
   assert.equal(calls[0][1].query, "Seattle weather forecast tomorrow rain");
   assert.ok(!JSON.stringify(calls).includes("private"));
+  calls.length = 0;
+  assert.equal((await askChat(spoken)).sources.length, 1);
+  assert.equal(calls[0][1].query, "San Francisco weather forecast today");
+  assert.ok(!JSON.stringify(calls).includes("Temu"));
   available = false;
   assert.deepEqual(await askChat(rain), { error: "search", message: "firecrawl notice" });
   assert.equal(calls.length, 3);

@@ -18,6 +18,7 @@ import { CamHub, type Category, type FLResult, type Pt } from "./camhub";
 import { claimMode, registerMode, toast } from "./modes";
 import { ACKS, parseVoiceCommands, type Cmd } from "./voicecmd";
 import { findMove, heardMove, moodChoices, moveNames, type MoveId } from "../shared/moves";
+import { routeSearch } from "../shared/search-route";
 import { autoOn, chooseMove, playMove } from "./moves";
 
 // ---- minimal shapes for the parts of MediaPipe and Web Speech we use ----
@@ -440,7 +441,16 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
   let pttDownRefused = false, startOnRelease = false;
   let turn = 0;                       // bumped by Stop or the ear, so a reply that is still loading never speaks
   let replyRequest = new AbortController();
+  // Restore only the expression owned by the pending lookup, including on Stop.
+  let beforeSearch: FeelingId | null | undefined;
+  function endSearch(): void {
+    if (beforeSearch === undefined) return;
+    if (scene.selectedMood === "curious" && !scene.feelingMix()) scene.setFeeling(beforeSearch);
+    beforeSearch = undefined;
+    if (ownedAssist === "searching") releaseState();
+  }
   function nextTurn(): number {
+    endSearch();
     replyRequest.abort();
     replyRequest = new AbortController();
     return ++turn;
@@ -1148,7 +1158,7 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
   });
   let chatCoolUntil = 0, replySource = "none", chatNotice = "";
   interface Brain { reply: string; feeling: FeelingId | null; gesture: MoveId | null; pad: Pad | null; sources: ReplySource[] }
-  async function askBrain(text: string): Promise<Brain | { searchNotice: string } | null> {
+  async function askBrain(messages: typeof hist): Promise<Brain | { searchNotice: string } | null> {
     if (performance.now() < chatCoolUntil) return null;
     chatNotice = "";
     // 1.25.11: 12 s (the server gives the gateway 9 s). A slow or failed call only makes THIS turn local; the next turn asks the model again.
@@ -1157,7 +1167,6 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
     const cancel = () => ctl.abort();
     signal.addEventListener("abort", cancel, { once: true });
     const timer = window.setTimeout(() => ctl.abort(), 12000);
-    const messages = [...hist.slice(-5), { role: "user" as const, text: text.slice(0, 300) }].map((m) => ({ role: m.role, text: m.text.slice(0, 300) }));
     try {
       // 1.25.13: with Copy face on, a few words about the user's expression ride along (never video, landmarks or numbers from the camera)
       const uf = userFace();
@@ -1204,20 +1213,28 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
       if (parsed.rest.split(/\s+/).filter(Boolean).length >= 2) said = parsed.rest;
       else { ack = pick(ACKS); capText = "Command: " + labels.join(", ") + "  ·  " + ack; caption(capText, "info"); }
     }
+    const messages = [...hist.slice(-5), { role: "user" as const, text: said.slice(0, 300) }].map((m) => ({ role: m.role, text: m.text.slice(0, 300) }));
+    const route = !ack && routeSearch(messages, true);
+    const lookup = !!route && "query" in route;
+    const searching = lookup && performance.now() >= chatCoolUntil && !parsed.cmds.length && !scene.isAsleep();
     const heardMood = analyze(said);
-    if (!parsed.cmds.length) {
+    if (searching) {
+      beforeSearch = scene.selectedMood;
+      scene.setFeeling("curious");
+    } else if (!parsed.cmds.length) {
       // Avoid freezing on Delighted while waiting for the reply to arrive.
       scene.setFeeling(heardMood.feeling === "delighted" ? "warm" : heardMood.feeling);
       const move = (autoOn() && heardMove(said, scene.styleId)?.id) || heardMood.gesture;
       if (move) chooseMove(scene, move);
     }
-    if (!ack || !parsed.cmds.some((c) => c.k === "state")) setState("thinking");
+    if (!ack || !parsed.cmds.some((c) => c.k === "state")) setState(searching ? "searching" : "thinking");
     let reply = ack, brain: Brain | null = null;
     if (!ack) {
       const chatStart = performance.now();
-      const result = await askBrain(said);
+      const result = await askBrain(messages);
       logV("Chat " + Math.round(performance.now()-chatStart) + " ms");
       if (!earOn || my !== turn) { if (my === turn) replyBusy = false; return; }
+      endSearch();
       if (result && "searchNotice" in result) {
         replyBusy = false;
         domCur = null;
@@ -1231,7 +1248,7 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
         const f = intent.feeling ?? "calm"; const pad = brain.pad ?? padOfMix({ [f]: 1 });
         emitEmotion({ source: "llm", feeling: f, pad, label: f, confidence: brain.pad ? 0.8 : 0.6 });
       }
-      else { reply = replyFor(said); replySource = "local"; }
+      else { reply = lookup ? as("unsure", "tilt", "I couldn’t check that online. Please try again in a moment.") : replyFor(said); replySource = "local"; }
       logV("reply from " + (replySource === "ai" ? "model" : "built-in fallback"));
       hist.push({ role: "user", text: said }); hist.push({ role: "assistant", text: reply }); if (hist.length > 12) hist.splice(0, hist.length - 12);
     }
