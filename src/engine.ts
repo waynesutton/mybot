@@ -1182,8 +1182,8 @@ export class BroskiScene {
     this.onChange?.();
   }
   private talkMotion = new TalkMotion();
-  /** The planned brows and lead side as shown, eased so an interruption never snaps them. */
-  private talkBrow = { up: 0, down: 0, lead: 0 };
+  /** The planned brows, lead side and held look as shown, eased so an interruption never snaps them. */
+  private talkBrow = { up: 0, down: 0, lead: 0, press: 0, smile: 0 };
   private reaction: { id: Reaction; start: number; at: number } | null = null;
   react(id: Reaction | null): void {
     this.reaction = id ? { id, start: this.time, at: performance.now() } : null;
@@ -2030,6 +2030,19 @@ export class BroskiScene {
         }
       }
     }
+    if (this.styleId === "person" && this.talkBrow.press + this.talkBrow.smile > .002) {
+      // A pause keeps a look on closed lips, a little to the side that leads. A real consonant already pressed harder.
+      const t = this.talkBrow, own = 1 - this.trackW, size = own * (.78 + .22 * this.portrait.speech) * (1 - c01(this.fw.jawOpen * 6));
+      const smile = t.smile * size * (1 - c01(brow)) * (1 - c01(droop)) * (1 - fc.worry), press = t.press * size * (1 - .7 * c01(p.smile));
+      const most = (k: string, v: number): void => { this.fw[k] = Math.max(this.fw[k] ?? 0, v); };
+      for (const [side, way] of [["Left", 1], ["Right", -1]] as const) {
+        const near = 1 + .3 * way * t.lead;
+        most("mouthPress" + side, press);
+        most("mouthSmile" + side, smile * near);
+        most("cheekSquint" + side, .5 * smile * near);
+      }
+      most(t.lead > 0 ? "mouthLeft" : "mouthRight", .6 * press * Math.abs(t.lead));
+    }
     if (this.styleId === "person" && this.talkBrow.up + this.talkBrow.down > .002) {
       // One brow pose per phrase, inside the mood's range: a scowl barely lifts, a grin barely lowers.
       const t = this.talkBrow, size = Math.min(1.25, liveliness(this.mix ?? { [this.feeling]: 1 })) * (.78 + .22 * this.portrait.speech) * (1 - this.trackW);
@@ -2315,16 +2328,17 @@ export class BroskiScene {
     const phrase = this.voiceLevel === null && this.assist === "speaking" ? Math.min(1, exampleSpeech(time - this.stateStart).jaw * 1.3) : null;
     // A human face needs less movement than a simple one, and on a call it leaves the head to the camera.
     const voice = this.isPortrait && this.assist !== "speaking" ? null : this.voiceLevel ?? phrase;
-    const talk = this.talkMotion.step(dt, voice, liveliness(this.mix ?? { [this.feeling]: 1 }) * (this.isPortrait ? .55 : 1));
     // Copy face, a dance and sleep own the head.
     const talkW = this.still || this.asleep || dancing ? 0 : 1 - this.trackW;
-    d.pitch += talk.pitch * talkW; d.yaw += talk.yaw * talkW; d.roll += talk.roll * talkW; d.lift += talk.lift * talkW; d.lean += talk.lean * talkW;
-    if (!this.isPortrait) d.glow += .3 * talk.loud;
-    // The words plan a People reply's brows, blinks and glances. A voice without words, as on a call, plans nothing.
+    // The words plan a People reply's brows, blinks, glances and pauses. A voice without words, as on a call, plans nothing.
     const speaking = this.styleId === "person" && this.assist === "speaking" && talkW > .5;
     const face = !speaking ? undefined : this.voiceSrc ? this.voiceSrc.face : phrase !== null ? exampleTalk(time - this.stateStart) : undefined;
-    const kt = 1 - Math.exp(-dt * 26);
-    for (const key of ["up", "down", "lead"] as const) this.talkBrow[key] += ((face?.[key] ?? 0) - this.talkBrow[key]) * kt;
+    const talk = this.talkMotion.step(dt, voice, liveliness(this.mix ?? { [this.feeling]: 1 }) * (this.isPortrait ? .55 : 1), face?.side);
+    d.pitch += talk.pitch * talkW; d.yaw += talk.yaw * talkW; d.roll += talk.roll * talkW; d.lift += talk.lift * talkW; d.lean += talk.lean * talkW;
+    if (!this.isPortrait) d.glow += .3 * talk.loud;
+    // The voice can stop with a sentence still on the face. Let that look fade.
+    const kt = 1 - Math.exp(-dt * (face ? 26 : 8));
+    for (const key of ["up", "down", "lead", "press", "smile"] as const) this.talkBrow[key] += ((face?.[key] ?? 0) - this.talkBrow[key]) * kt;
     if (face && !this.blinkHold && !this.eyesClosed) {
       d.blinkL = Math.max(d.blinkL, face.blink); d.blinkR = Math.max(d.blinkR, face.blink);
       // The random blink only fills a long stretch without a planned one.

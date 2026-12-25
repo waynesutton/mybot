@@ -5,6 +5,7 @@
 ## In Progress
 
 ## Completed
+- [x] 2026-12-25 08:46 UTC Released [held looks in pauses](prds/face-and-talk-study.md#pauses-hold-a-look) for People in Talk and Record on mybot.wtf. Matched 91 files on the origin and ran `scripts/talk-face-test.mjs` against the live site. `scripts/people-faces-test.mjs` still expects 33 moods and there are 35, so that check fails with or without this change.
 - [x] 2026-12-25 08:15 UTC Added [WebView conversation controls](prds/native-conversation.md) and paused the daily guide schedule at Wayne’s request. Local build, guide checks and browser checks passed with remote services stubbed. Device checks remain open.
 - [x] 2026-12-25 08:16 UTC Released [Real happy and Happy +](prds/real-happy.md) for People and Bots. Verified both on mybot.wtf and updated the API guides to 35 moods in `db4d61d9`.
 - [x] 2026-12-25 07:36 UTC Released [People speech movement](prds/face-and-talk-study.md#first-batch-is-live) in Talk and Record on mybot.wtf. Matched 91 files on the origin and ran `scripts/talk-face-test.mjs` against the live site. The call test stops at a missing Wave button, as it did on the previous release.

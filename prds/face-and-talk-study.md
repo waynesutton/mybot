@@ -117,12 +117,25 @@ Still open: a silent "b", as in "debt" or "subtle", closes the lips. It did that
 
 ### Second batch: more life
 
-5. Agent: Act the pauses. Press the lips, hold the look, then change it just before the next phrase.
+5. Agent: Act the pauses. Press the lips, hold the look, then change it just before the next phrase. Released. See [how pauses work](#pauses-hold-a-look).
 6. Agent: Hold rounded or wide lips across neighboring sounds, so the mouth stops resetting on every letter.
 7. Agent: Add slight unevenness to speech. Give each portrait a favorite side so it reads as a habit.
 8. Agent: Stagger mood changes. Eyes first, mouth about 50 ms later, then head and brows.
 9. Agent: Try larger head movement in Talk, near double today's turn and tilt. Hold a tilt for the whole phrase.
 10. Agent: Give the listener more to do: a slow blink, a brow shift and a faint uneven smile.
+
+#### Pauses hold a look
+
+Released to mybot.wtf on 2026-12-25 for Talk and Record on People, after Wayne watched the before and after.
+
+- A gap of 0.28 seconds or longer counts as a pause. The brows used to drop when a sentence ended. Now they hold until 0.22 seconds before the next word, then the next look arrives.
+- Lips press together lightly and draw to one side. A question barely presses. A line ending in an exclamation mark leaves a small smile, unless the line is firm or the mood is stern.
+- The head keeps its tilt through the pause and changes side with the new look. A blink covers the change when the last one was long enough ago.
+- The last look stays for half a second after the final word, then fades.
+
+A held press stays below 0.2. At about 0.35 and up, the edge of the upper lip folded near its corners in close-ups. `src/talk-face.ts` plans the hold, `src/talk-motion.ts` keeps the tilt and `src/engine.ts` puts both on the face.
+
+On the saved 14.6-second reply, jaw movement matches the version without holds on every frame. Sealed frames stayed at 18. Calls still have no words to plan from, so they hold nothing. Not tested: a live conversation, a phone, Safari.
 
 ### Third batch: Copy face, calls and API
 

@@ -20,22 +20,28 @@ export class TalkMotion {
   private loud = 0;
   private quiet = Infinity;
 
-  /** `level` is the loudness now, 0 to 1, or null with no voice. `size` scales the movement to the mood. */
-  step(dt: number, level: number | null, size: number): TalkFrame {
+  /**
+   * `level` is the loudness now, 0 to 1, or null with no voice. `size` scales the movement to the mood. A reply planned
+   * from its words picks the `side`, and the head keeps its tilt through the pauses.
+   */
+  step(dt: number, level: number | null, size: number, side = 0): TalkFrame {
     const heard = level ?? 0;
-    if (heard > QUIET) {
+    if (side) {
+      this.way = side;
+      this.quiet = 0;
+    } else if (heard > QUIET) {
       if (this.quiet > BREATH) this.way = -this.way;
       this.quiet = 0;
     } else this.quiet += dt;
     // Rise fast enough to land with the word and fall slower, so syllables join up.
     this.loud += (heard - this.loud) * (1 - Math.exp(-dt * (heard > this.loud ? 22 : 7)));
     const phrase = this.phrase.step(this.quiet < BREATH ? 1 : 0, dt, 5.5);
-    const side = this.side.step(this.way, dt, 4);
+    const turn = this.side.step(this.way, dt, 4);
     const dip = this.loud ** 1.4;
     return {
       pitch: deg * size * (2.6 * phrase - 9 * dip),
-      yaw: deg * size * 2.4 * side * phrase,
-      roll: deg * size * 2.6 * side * phrase,
+      yaw: deg * size * 2.4 * turn * phrase,
+      roll: deg * size * 2.6 * turn * phrase,
       lift: size * (0.008 * phrase - 0.008 * dip),
       lean: size * 0.03 * phrase,
       loud: this.loud,
