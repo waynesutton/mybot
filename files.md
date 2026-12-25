@@ -1,4 +1,5 @@
 # files.md
+- [Client API guide](prds/client-api-docs.md) covers the web, GPUI and mobile clients. `scripts/api-docs.ts` renders moods and acts from `shared/moves.ts`. `scripts/about-docs.ts` builds the HTML and Markdown from `src/about.html`. `scripts/api-docs-test.mjs` checks IDs and links.
 - [Puff cheeks](prds/puff-cheeks.md) shares one push between skin and hair in `src/person-cheek-shader.ts`. `scripts/people-cheeks-test.mjs` checks cuts and action changes.
 - [Aumi](prds/aumi.md) covers the robot mesh in `src/aumi.ts`, the joint movement and lights in `src/aumi.*.glsl`, and the Pick and homepage pictures in `public/styles` and `public/ring`. `scripts/aumi-test.mjs` checks the controls and rendered expressions.
 - [Interview Scope removal](prds/park-scope.md) links to the archived feature and records which controls and tests were retired.

@@ -545,7 +545,7 @@ async function suite(phone){
       await check("Docs open from "+place,await until("location.pathname==='/docs.html' && document.readyState==='complete' && document.querySelector('article h1')"));
       await check("Docs came from "+place,`document.querySelector('#back').href===${JSON.stringify(from)}`);
       if(place==="Edit"){
-        await check("Docs list six pages",`document.querySelectorAll('.side .links a').length===6 && document.querySelector('.menu').open===${!phone} &&
+        await check("Docs list seven pages",`document.querySelectorAll('.side .links a').length===7 && document.querySelector('.menu').open===${!phone} &&
           document.querySelector('.side [aria-current=page]').pathname==='/docs.html' && document.documentElement.scrollWidth<=innerWidth`);
         await check("every Docs page loads",await js(`(async()=>(await Promise.all([...document.querySelectorAll('.side .links a')].map(async a=>{
           const page=new DOMParser().parseFromString(await (await fetch(a.href)).text(),'text/html');

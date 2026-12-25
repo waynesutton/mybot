@@ -18,3 +18,7 @@ work.
 
 <!-- To turn this off, run npx convex ai-files disable. -->
 <!-- END:convex-agent-rules -->
+
+## Keep the client API guide current
+
+For each user-visible feature, update the API section in `src/about.html` in the same change. Cover the human control, agent access, IDs, permissions, stop behavior and native client gaps. Keep proposals and local work separate from verified releases. Recheck production before changing the dated baseline or released mood IDs in `scripts/api-docs.ts`. Keep `/docs/api.html` and `/docs/api.md` stable. Run `npm run build` and `node scripts/api-docs-test.mjs` before release.

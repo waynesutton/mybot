@@ -5,6 +5,7 @@
 ## In Progress
 
 ## Completed
+- [x] 2026-12-24 22:10 UTC Added the [client API guide](prds/client-api-docs.md) and checked the built HTML and Markdown against 33 local moods, 29 visible acts and 39 style, activity and background IDs.
 - [x] 2026-12-25 UTC Fixed [Puff cheeks](prds/puff-cheeks.md) so hair moves with the cheek. Checked 16 cuts, five mouth actions, breathing, speech and Copy face. Live in static release `ea41a3c3`.
 - [x] 2026-12-24 Released [ten more moods](prds/ten-moods.md) in static release `027c796d` from `1104641`. The tray lists all 33 alphabetically with equal buttons. Copy face tracking and the People age work stay local.
 - [x] 2026-12-24 23:24 UTC Released [Agent Rooms removal](prds/park-agent-rooms.md) and [Scope removal](prds/park-scope.md) from 1db4322 in static release 11043ddc. Verified 42 file checks across both hosts, the live editor with Aumi and 23 moods, Memory in Settings and 404 responses from both retired POST routes.

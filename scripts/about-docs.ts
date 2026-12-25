@@ -1,3 +1,4 @@
+import { apiCatalog } from "./api-docs";
 import { existsSync, readFileSync } from "node:fs";
 import { socialCard } from "./social-card";
 import type { Plugin } from "vite";
@@ -9,6 +10,7 @@ const PAGES = [
   { id: "ab-backgrounds", file: "docs/backgrounds.html", title: "Backgrounds", blurb: "Turn on a backdrop, tune it and share a seed.", icon: "M3 5h18v14H3zM7 15l4-4 4 4 2-2 4 4M15 9h.3" },
   { id: "ab-voice", file: "docs/camera-voice.html", title: "Camera and voice", blurb: "Copy face, calls, Chat and private memory.", icon: "M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0zM5 10a7 7 0 0 0 14 0m-7 7v5m-4 0h8" },
   { id: "share", file: "docs/share.html", title: "Share or embed", blurb: "Copy a look link or an embed and estimate costs.", icon: "M3 4h18v16H3zM14 4v16" },
+  { id: "ab-api", file: "docs/api.html", title: "API for apps and agents", blurb: "Open looks, check mood and Act IDs and plan native controls.", icon: "M8 6l-6 6 6 6m8-12 6 6-6 6M14 3l-4 18" },
   { id: "ab-own", file: "docs/own.html", title: "Run your own copy", blurb: "Set up your own Convex project and deploy.", icon: "M4 17l6-5-6-5M12 19h8" },
   { id: "ab-credits", file: "docs/credits.html", title: "Credits and sources", blurb: "References, licenses and attributions.", icon: "M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM4 21c1-10 15-10 16 0" },
 ] as const;
@@ -21,6 +23,7 @@ export const hasLaunchFilm = ["too-close", "too-close-wide"].every(name =>
 function guide() {
   const html = readFileSync("src/about.html", "utf8")
     .replace(/<!--(?!SOURCES)[\s\S]*?-->\n?/, "")
+    .replace("<!--API_CATALOG-->", apiCatalog)
     .replace("<!--SOURCES-->", () => readFileSync("src/sources.html", "utf8"));
   if (hasLaunchFilm) return html;
   return html.replace(/<figure class="doc-film"[\s\S]*?<!-- end launch film -->/, `<figure class="doc-shot" id="launch-film">
@@ -53,7 +56,7 @@ function page(index: number, body: string, origin: string): string {
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 ${socialCard(origin, "/" + current.file, title, current.blurb, "article")}
 <meta name="theme-color" content="#ffffff">
-<link rel="alternate" type="text/markdown" href="/about.md">
+<link rel="alternate" type="text/markdown" href="${current.id === "ab-api" ? "/docs/api.md" : "/about.md"}">
 <link rel="icon" href="/favicon.svg?v=0db9d20" type="image/svg+xml">
 <link rel="icon" href="/favicon.ico?v=0db9d20" sizes="any">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=0db9d20">
@@ -64,7 +67,7 @@ ${socialCard(origin, "/" + current.file, title, current.blurb, "article")}
 <header class="top">
   <a class="back" id="back" href="/"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg><span class="brand-stamp">mybot.wtf</span></a>
   <strong>Docs</strong>
-  <a class="md" href="/about.md">Markdown</a>
+  <a class="md" href="${current.id === "ab-api" ? "/docs/api.md" : "/about.md"}">Markdown</a>
 </header>
 <div class="shell">
   <nav class="side" aria-label="Docs pages">
@@ -115,8 +118,8 @@ try {
 }
 
 // Convert the guide's article blocks only. Skip controls and preview images.
-function markdown(origin: string) {
-  const lines = ["# About mybot.wtf", ""];
+function markdown(origin: string, apiOnly = false) {
+  const lines: string[] = apiOnly ? [] : ["# About mybot.wtf", ""];
   const blocks = /<(h[123]|summary|p|li|dt|dd|ol)\b[^>]*>([\s\S]*?)<\/\1>/g;
   function inline(html: string) {
     return html.trim()
@@ -127,7 +130,8 @@ function markdown(origin: string) {
       .replaceAll("&ldquo;", "“").replaceAll("&rdquo;", "”");
   }
   const all = sections();
-  for (const { id } of PAGES) for (const [, tag, text] of all.get(id)!.matchAll(blocks)) {
+  const pages = apiOnly ? PAGES.filter(p => p.id === "ab-api") : PAGES;
+  for (const { id } of pages) for (const [, tag, text] of all.get(id)!.matchAll(blocks)) {
     if (tag === "ol") {
       for (const [, item] of text.matchAll(/<li>(.*?)<\/li>/gs)) lines.push("1. " + inline(item));
       lines.push("");
@@ -135,11 +139,12 @@ function markdown(origin: string) {
     else if (tag === "dt") lines.push("- " + inline(text));
     else if (tag === "dd") lines[lines.length - 1] += " " + inline(text);
     else {
-      const prefix = tag === "p" ? "" : tag === "summary" || tag === "h3" ? "### " : "## ";
+      const level = tag === "summary" || tag === "h3" ? 3 : 2;
+      const prefix = tag === "p" ? "" : "#".repeat(apiOnly ? level - 1 : level) + " ";
       lines.push("", prefix + inline(text), "");
     }
   }
-  return lines.join("\n").replace(/\n{3,}/g, "\n\n");
+  return lines.join("\n").trimStart().replace(/\n{3,}/g, "\n\n");
 }
 
 function documents(origin: string): Record<string, string> {
@@ -151,12 +156,13 @@ function documents(origin: string): Record<string, string> {
 
 ## Documentation
 
+- [API guide for agents](${origin}/docs/api.md) covers look URLs, embeds, mood IDs, acts and access limits.
 - [About mybot.wtf](${origin}/about.md) has every docs page in one Markdown file, including credits and sources.
 ${PAGES.map(p => `- [${p.title}](${origin}/${p.file}): ${p.blurb}`).join("\n")}
 Agent Rooms was removed. The camera and voice guide explains how it worked.
 `;
   const all = sections();
-  const out: Record<string, string> = { "about.md": markdown(origin), "llms.txt": index, "llmst.txt": index };
+  const out: Record<string, string> = { "docs/api.md": markdown(origin, true), "about.md": markdown(origin), "llms.txt": index, "llmst.txt": index };
   PAGES.forEach((p, i) => { out[p.file] = page(i, all.get(p.id)!, origin); });
   return out;
 }
