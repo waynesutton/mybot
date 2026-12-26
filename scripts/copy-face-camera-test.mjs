@@ -62,7 +62,7 @@ async function replay(width) {
     const frozen = w.broskiLive.metrics().frozen;
     const r = end.getBoundingClientRect();
     const hit = w.document.elementFromPoint(r.x + r.width/2, r.y + r.height/2);
-    const visible = hit === end && end.innerText === "End Copy face" && r.height >= 44;
+    const visible = hit === end && end.innerText === "End Mirror" && r.height >= 44;
     end.click();
     await until(() => stream.getTracks()[0].readyState === "ended", "camera stop");
     return { cancel, frozen, visible, stopped:end.hidden && el("cambtn").ariaPressed === "false" && !w.broski.rawFace() };
@@ -78,7 +78,7 @@ try {
   for (const width of [375, 1280]) {
     const result = JSON.parse(bear("eval", tab, `(${replay})(${width})`));
     assert.deepEqual(result, {cancel:true, frozen:true, visible:true, stopped:true});
-    console.log(width, "px Copy face startup, extension, release, Freeze and End passed");
+    console.log(width, "px Mirror startup, extension, release, Freeze and End passed");
   }
 } finally {
   bear("close", tab);

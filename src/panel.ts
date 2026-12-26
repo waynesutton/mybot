@@ -8,7 +8,7 @@ export function initPanelAvailability(scene: BroskiScene): void {
     const camera = el("cambtn").getAttribute("aria-pressed") === "true";
     const chat = document.body.classList.contains("chat-on");
     const demo = document.body.classList.contains("demo-on");
-    const note = demo ? "Stop the demo to preview expressions." : "Choosing an expression or state turns off Copy face.";
+    const note = demo ? "Stop the demo to preview expressions." : "Choosing an expression or state turns off Mirror.";
     for (const b of document.querySelectorAll<HTMLButtonElement>("#feelbtns button, #tray [data-feeling], #acttray [data-gesture], #pane-act [data-gesture]")) b.disabled = demo;
     el("moodnote").hidden = !camera && !demo;
     el("moodnote").textContent = note;

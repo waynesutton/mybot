@@ -8,7 +8,7 @@ import type { Plugin } from "vite";
 const PAGES = [
   { id: "ab-start", file: "docs.html", title: "Getting started", blurb: "Watch the 34-second tour, choose a face and start talking to your bot.", icon: "M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5Q17 3 12 6v14" },
   { id: "ab-backgrounds", file: "docs/backgrounds.html", title: "Backgrounds", blurb: "Turn on a backdrop, tune it and share a seed.", icon: "M3 5h18v14H3zM7 15l4-4 4 4 2-2 4 4M15 9h.3" },
-  { id: "ab-voice", file: "docs/camera-voice.html", title: "Camera and voice", blurb: "Copy face, calls, Chat and private memory.", icon: "M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0zM5 10a7 7 0 0 0 14 0m-7 7v5m-4 0h8" },
+  { id: "ab-voice", file: "docs/camera-voice.html", title: "Camera and voice", blurb: "Mirror, calls, Chat and private memory.", icon: "M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0zM5 10a7 7 0 0 0 14 0m-7 7v5m-4 0h8" },
   { id: "share", file: "docs/share.html", title: "Share or embed", blurb: "Copy a look link or an embed and estimate costs.", icon: "M3 4h18v16H3zM14 4v16" },
   { id: "ab-api", file: "docs/api.html", title: "API for apps and agents", blurb: "Open looks, check mood and Act IDs and plan native controls.", icon: "M8 6l-6 6 6 6m8-12 6 6-6 6M14 3l-4 18" },
   { id: "ab-own", file: "docs/own.html", title: "Run your own copy", blurb: "Set up your own Convex project and deploy.", icon: "M4 17l6-5-6-5M12 19h8" },

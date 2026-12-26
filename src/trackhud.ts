@@ -1,4 +1,4 @@
-// 1.25.13 ?trackdebug=1: a small tracker HUD for tuning Copy face and measuring speed on a real device.
+// 1.25.13 ?trackdebug=1: a small tracker HUD for tuning Mirror and measuring speed on a real device.
 // Detect time per frame, tracker rate, capture-to-result lag (when the browser gives a capture time), which frame path runs,
 // the label and PAD point sent as broski:emotion, and the active blendshapes (MediaPipe score and the calibrated weight Avatar uses).
 // Updates 10 times a second, only while the tab is visible. Nothing is drawn or measured without the query flag.
@@ -24,7 +24,7 @@ export function initTrackHud(live: LiveDebug, scene: BroskiScene): void {
   const tick = (): void => {
     if (document.hidden) return;
     const st = live.hub.stats, cam = live.mimicState(), m = live.metrics(), raw = live.faceRaw(), w = scene.rawFace(), e = live.emotion();
-    const state = cam === "off" ? "Camera off. Turn on Copy face." : cam === "starting" ? "Starting the camera" : st.paused ? "Paused (tab hidden)" : m.calibrating ? "Calibrating " + Math.round(m.progress * 100) + "%, hold still" : raw ? "Tracking" : "Looking for your face";
+    const state = cam === "off" ? "Camera off. Turn on Mirror." : cam === "starting" ? "Starting the camera" : st.paused ? "Paused (tab hidden)" : m.calibrating ? "Calibrating " + Math.round(m.progress * 100) + "%, hold still" : raw ? "Tracking" : "Looking for your face";
     el.dataset.state = cam === "off" ? "off" : m.calibrating ? "cal" : raw ? "on" : "wait";
     q("state").textContent = m.frozen ? "Frozen" : state;
     q("Fit").textContent = m.fit ? m.fit.ms.toFixed(2) + " ms · " +

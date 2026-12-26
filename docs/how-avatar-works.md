@@ -4,9 +4,9 @@ Follow one gesture from a button to a frame, then see which parts of a conversat
 
 ## Run the editor
 
-With Node.js 22 and npm, follow [Run locally](../README.md#run-locally). Open Gloss and choose **Act → Double blink**. Leave Copy face off so you can see the gesture on its own. You can try this without a microphone, camera or backend.
+With Node.js 22 and npm, follow [Run locally](../README.md#run-locally). Open Gloss and choose **Act → Double blink**. Leave Mirror off so you can see the gesture on its own. You can try this without a microphone, camera or backend.
 
-The [35 moods](../shared/moves.ts) include ten that you can select or request by name, including Confused and Sleepy. The dock, inspector and Duo list moods alphabetically. In People, **Act → Bite lip** and **Act → Pout** play briefly and return to the selected mood. Copy face can move individual features without selecting a mood. [Camera signals and limits](../prds/copy-face-and-moods.md) covers nose motion, gaze, lower lip movement and cheek puff.
+The [35 moods](../shared/moves.ts) include ten that you can select or request by name, including Confused and Sleepy. The dock, inspector and Duo list moods alphabetically. In People, **Act → Bite lip** and **Act → Pout** play briefly and return to the selected mood. Mirror can move individual features without selecting a mood. [Camera signals and limits](../prds/copy-face-and-moods.md) covers nose motion, gaze, lower lip movement and cheek puff.
 
 ![Two shutters halfway closed at 40 ms. The blue curve peaks at 80 and 368 ms.](blink.svg)
 
@@ -45,7 +45,7 @@ If a blink ends too soon, check both pulse lengths and the gesture duration. Cha
 
 | Feature | Data path |
 | --- | --- |
-| [Copy face](../src/camhub.ts) | MediaPipe processes camera frames locally. [Camera mapping](../src/mimic.ts) separates gaze from head movement. People also checks a small [local mouth sample](../src/tongue-cue.ts) for visible front teeth and tongue extension. Chat can receive an expression description if enabled. |
+| [Mirror](../src/camhub.ts) | MediaPipe processes camera frames locally. [Camera mapping](../src/mimic.ts) separates gaze from head movement. People also checks a small [local mouth sample](../src/tongue-cue.ts) for visible front teeth and tongue extension. Chat can receive an expression description if enabled. |
 | [Call and Duo](../src/call.ts) | [Convex](../convex/calls.ts) helps the browsers connect. WebRTC carries microphone audio and a data channel carries the look, gestures, moods and face weights. The other browser draws the face. |
 | [Guest memory](../convex/memory.ts) | A browser cookie identifies the guest. Convex stores saved facts. Optional Supermemory ranking requires host setup and guest consent. |
 | [Agent Rooms (removed)](../prds/agent-rooms.md) | The host browser ran a conversation with a house guest or an approved MCP guest. Hosts could interrupt and share a seven-day replay. |

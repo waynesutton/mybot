@@ -156,7 +156,7 @@ export const STYLES: StyleDef[] = [
 // 1.25.0 Person (Wayne, pt53u): a human head and shoulders you build like a game character. Its own renderer (src/person-gl.ts);
 // the colours here only set the backdrop.
 STYLES.push({ id: "person", name: "Person", bodyMode: "3d",
-  blurb: "A human head and shoulders you design: skin, face shape, eyes, brows, mouth, hair, glasses, hats and age. Use Copy face to follow your head and shoulders.",
+  blurb: "A human head and shoulders you design: skin, face shape, eyes, brows, mouth, hair, glasses, hats and age. Use Mirror to follow your head and shoulders.",
   colors: { s0: "#f0c8a8", s1: "#e8b896", s2: "#dfa57f", s3: "#d39566", s4: "#c18153", neck: "#dfa57f", throat: "#f0c8a8", body: "#79aee0", haze: "#a9c8ea", eye: "#ffffff", glow: "#ffffff", bg: "#f5f5f5" },
   nums: { shading: 0.5, gloss: 0.3, glowAmt: 0 } });
 
@@ -1505,7 +1505,7 @@ export class BroskiScene {
     if (t && this.asleep) this.asleep = false;
   }
   isTracking(): boolean { return this.track !== null; }
-  /** 1.25.13 Copy face: calibrated ARKit-style weights (0..1, already mirrored) that drive the face directly, over the feelings mix. null releases. */
+  /** 1.25.13 Mirror: calibrated ARKit-style weights (0..1, already mirrored) that drive the face directly, over the feelings mix. null releases. */
   private raw: Record<string, number> | null = null;
   setRawFace(w: Record<string, number> | null, elapsedMs = 0): void {
     const face = w ? { ...w } : null;
@@ -1727,7 +1727,7 @@ export class BroskiScene {
   joystickRelease(): void { if (this.attention === "joystick") { this.target = null; this.attention = "idle"; } this.move = [0, 0]; }
   /** Debug/test hook: head turn and joystick body offset. */
   poseState(): { yaw: number; pitch: number; x: number; y: number } { return { yaw: this.pose.yaw, pitch: this.pose.pitch, x: this.pose.bx, y: 0 }; }
-  // Phone orientation is a separate input so a joystick or Copy face can
+  // Phone orientation is a separate input so a joystick or Mirror can
   // take over temporarily without ending the motion session.
   private phoneLook: [number, number] | null = null;
   tilt(x: number, y: number): void {
@@ -2046,7 +2046,7 @@ export class BroskiScene {
       if (!lips && this.voiceLevel === null) { own("mouthRight", fc.aside); own("mouthPucker", fc.purse); }
     }
     if (this.styleId === "person") {
-      // Lips that rest apart come together for words, kisses and Copy face,
+      // Lips that rest apart come together for words, kisses and Mirror,
       // and a smile opens them its own way.
       const busy = lips || this.isTalking() || this.voiceLevel !== null || this.fw.jawOpen > .02 || !!this.fw.mouthPucker || !!this.fw.mouthFunnel || this.breathCur.jaw > .02 || this.breathCur.funnel > .05;
       const goal = busy ? 0 : this.portrait.lipsApart / 100 * .080 * c01(1 - 2.5 * p.smile) * c01(1 - brow) * (1 - this.trackW);
@@ -2061,7 +2061,7 @@ export class BroskiScene {
       this.fw.jawOpen = person ? Math.min(lips.jaw * .52 * strength, .58 * (1 - lips.press)) : lips.jaw;
       if (person) this.fw.mouthWidth = 0.105;
       // OO is an open vowel. Reserve the tight, forward pucker for a
-      // pursed mouth captured by Copy face.
+      // pursed mouth captured by Mirror.
       if (person) this.fw.mouthFunnel = c01(lips.round * strength);
       else this.fw.mouthPucker = lips.round;
       this.fw.mouthStretch = person ? c01(lips.stretch * strength * (1 - lips.round)) : lips.stretch;
@@ -2115,7 +2115,7 @@ export class BroskiScene {
     if (this.styleId === "person") {
       // Happy eyes narrow from below. The squint shape also drops the upper lid,
       // which reads as suspicion, so hold that lid up and relax the brow. This
-      // carries on through speech, and Copy face blends over it below. Release
+      // carries on through speech, and Mirror blends over it below. Release
       // it for a blink, a wink, a lowered brow or the raised side of a smirk.
       const glad = this.eyeSmile * this.eyeSmile * c01(1 - scowl), left = 1 - this.fw.eyeBlinkLeft, right = (1 - this.fw.eyeBlinkRight) * (1 - .8 * eyes.smirk);
       const most = (k: string, v: number): void => { this.fw[k] = Math.max(this.fw[k], v); };
@@ -2127,7 +2127,7 @@ export class BroskiScene {
       most("browOuterUpLeft", .04 * glad); most("browOuterUpRight", .036 * glad * (1 - .5 * fc.smirk));
       most("browInnerUp", .032 * glad);
     }
-    // Copy face can infer surprise from the eyes alone. The measured mouth
+    // Mirror can infer surprise from the eyes alone. The measured mouth
     // stays independent of that guess. Allow audio and blinks to keep moving.
     const R = this.raw, tw = this.trackW;
     if (R && tw > 0.001) {
@@ -2212,7 +2212,7 @@ export class BroskiScene {
         this.fw["mouth" + near] = .14 * k;
       }
     }
-    // Layer active breathing facial cues (yields cleanly to live speech, tongue gestures and Copy face).
+    // Layer active breathing facial cues (yields cleanly to live speech, tongue gestures and Mirror).
     const bc = this.breathCur;
     if (person && !this.asleep && !this.debugPose && (bc.chest > 0.001 || bc.jaw > 0.001 || bc.browIn > 0.001 || bc.lidEase > 0.001)) {
       const speaking = !!(lips || this.isTalking() || this.voiceLevel !== null);
@@ -2383,7 +2383,7 @@ export class BroskiScene {
     const phrase = this.voiceLevel === null && this.assist === "speaking" ? Math.min(1, exampleSpeech(time - this.stateStart).jaw * 1.3) : null;
     // A human face needs less movement than a simple one, and on a call it leaves the head to the camera.
     const voice = this.isPortrait && this.assist !== "speaking" ? null : this.voiceLevel ?? phrase;
-    // Copy face, a dance and sleep own the head.
+    // Mirror, a dance and sleep own the head.
     const talkW = this.still || this.asleep || dancing ? 0 : 1 - this.trackW;
     // The words plan a People reply's brows, blinks, glances and pauses. A voice without words, as on a call, plans nothing.
     const speaking = this.styleId === "person" && this.assist === "speaking" && talkW > .5;
@@ -2432,7 +2432,7 @@ export class BroskiScene {
     // People take up a mood eyes first. A camera mix is already moving in its own time, and a tapped Scowl should land at once.
     const scowling = this.angryActive && this.faceId !== "anger";
     order.step(fT, dt, this.styleId !== "person" || !!this.track || !!this.mixFace || scowling);
-    // Leave blinks to speech and Copy face while either is active.
+    // Leave blinks to speech and Mirror while either is active.
     const releaseLids = this.track || this.voiceSrc || this.voiceLevel !== null || this.isTalking() || this.previewingSpeech;
     const closed = fc.closed;
     for (const key of FACE_KEYS) fc[key] = order[FACE_PART[key] ?? "eyes"][key];
@@ -2543,7 +2543,7 @@ export class BroskiScene {
       p.tongueJaw = Math.max(need, s.tongueJaw.step(free ? held ? .56 : Math.max(d.tongueJaw, .46 * tongue) : 0, dt, 20));
       p.tongueSide = s.tongueSide.step(free && !held ? d.tongueSide : 0, dt, 19);
       p.tongueCurl = s.tongueCurl.step(free && !held ? d.tongueCurl : 0, dt, 14);
-      // Copy face and speech own the lips too.
+      // Mirror and speech own the lips too.
       const lipsFree = free && !this.track;
       p.biteLip = Math.max(0, Math.min(1, s.biteLip.step(lipsFree ? d.biteLip : 0, dt, lipsFree ? 20 : 32)));
       p.pout = Math.max(0, Math.min(1, s.pout.step(lipsFree ? d.pout : 0, dt, lipsFree ? 16 : 32)));

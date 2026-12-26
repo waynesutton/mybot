@@ -57,7 +57,7 @@ function replySources(value: unknown): ReplySource[] {
 
 export interface LiveDebug { hub: CamHub; setMimic: (on: boolean) => void; mimicState: () => "off" | "starting" | "on"; voice: Voice; earOn: () => boolean; recalibrate: () => void; metrics: () => MimicMetrics; camera: () => string; ear: () => string; lastReply: () => string; phase: () => string; source: () => string; voiceState: () => string; voiceLog: () => string[]; recStats: () => { made: number; recycles: number; running: boolean; alive: boolean; unstuck: number }; timings: () => Record<string, number>; reply: (t: string) => string; feelingFor: (t: string) => FeelingId;
   setDirectFit: (enabled: boolean) => void; setSmoothing: (value: number) => void;
-  /** 1.25.13: the user's expression from Copy face (labels and numbers only), and what was last sent to Chat */
+  /** 1.25.13: the user's expression from Mirror (labels and numbers only), and what was last sent to Chat */
   emotion: () => Emotion | null; faceRaw: () => Record<string, number> | null; userFace: () => string; lastChatBody: () => string; shareFace: () => boolean }
 
 export interface MimicMetrics { fit: FitStats | null; frozen: boolean; calibrating: boolean; calibrated: boolean; progress: number; dominant: MimicFeeling | null; strength: MimicOut["strength"] | null; mouth: number; wide: number; track: MimicOut["track"] | null; cal: Sample }
@@ -167,7 +167,7 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
   // ---------------- camera mimic ----------------
   let camState: "off" | "starting" | "on" = "off";
   let cameraRequest: symbol | null = null;
-  // Undefined means Copy face has not taken over the mood. Null is a cleared mood.
+  // Undefined means Mirror has not taken over the mood. Null is a cleared mood.
   let priorMood: FeelingId | null | undefined;
   const hub = new CamHub(video);
   const shoulders = new ShoulderTracker();
@@ -226,11 +226,11 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
   const endCopy = $("endcopy");
   endCopy.addEventListener("click", () => {
     stopCamera();
-    cameraCaption("Copy face off.", "info", 1600);
+    cameraCaption("Mirror off.", "info", 1600);
   });
   function setCamUi(): void {
     endCopy.hidden = camState === "off";
-    endCopy.textContent = camState === "starting" ? "Cancel" : "End Copy face";
+    endCopy.textContent = camState === "starting" ? "Cancel" : "End Mirror";
     camBtn.setAttribute("aria-pressed", String(camState !== "off"));
     camBtn.classList.toggle("live", camState === "on"); camBtn.classList.toggle("busy", camState === "starting");
     prev.hidden = camState !== "on" && !hub.active;
@@ -247,7 +247,7 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
     freeze.disabled = recalBtn.disabled || !seenFace;
     freeze.setAttribute("aria-pressed", String(frozen));
     freeze.textContent = frozen ? "Resume" : "Freeze";
-    $("camhint").textContent = camState !== "on" ? "Turn on Copy face to set neutral or freeze a pose."
+    $("camhint").textContent = camState !== "on" ? "Turn on Mirror to set neutral or freeze a pose."
       : frozen ? "Pose frozen. The camera is still on." : calibrating ? "Relax your face and hold still."
       : "Set neutral with relaxed lips. Increase smoothing to reduce jitter.";
   }
@@ -403,7 +403,7 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
     const moved = !prev || prev.label !== label || prev.feeling !== feeling || Math.hypot(prev.pad.p - pad.p, prev.pad.a - pad.a, prev.pad.d - pad.d) > 0.12;
     if (moved && now - emoAt > 200) { emoAt = now; camEmotion = emitEmotion({ source: "camera", feeling, pad, label, confidence: Math.min(1, 0.35 + strength * 0.65) }); }
   }
-  /** What Chat may hear about the user's face: a few words, only while Copy face sees a face (last 3 s) and sharing is on. */
+  /** What Chat may hear about the user's face: a few words, only while Mirror sees a face (last 3 s) and sharing is on. */
   const shareBox = document.getElementById("camsharetoggle") as HTMLInputElement | null;
   const SHARE_KEY = "broski-shareface";
   try { if (shareBox) shareBox.checked = localStorage.getItem(SHARE_KEY) !== "off"; } catch { /* storage blocked */ }
@@ -1107,7 +1107,7 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
   let lastArm = 0;
   document.addEventListener("pointerdown", (ev) => { if ((ev.target as Element | null)?.closest?.("#livemic")) return; const n = performance.now(); if (n - lastArm < 1000 || voice.playing || speaking) return; lastArm = n; voice.unlock(); }, { capture: true, passive: true });
   earBtn.addEventListener("click", () => { if (earOn) stopEar(); else if (handsFree) toggleConversation(); else { claimMode("listen"); startEar(); } });
-  registerMode("copyface", { label: "Copy face", isOn: () => camState !== "off", off: () => stopCamera() });
+  registerMode("copyface", { label: "Mirror", isOn: () => camState !== "off", off: () => stopCamera() });
   registerMode("listen", { label: "Chat", isOn: () => earOn, off: () => stopEar() });
   stopBtn?.addEventListener("click", () => { voice.unlock(); primeSynth(); stopSpeaking(true); });
   function submitText(text: string): void {
@@ -1257,7 +1257,7 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
     signal.addEventListener("abort", cancel, { once: true });
     const timer = window.setTimeout(() => ctl.abort(), 12000);
     try {
-      // 1.25.13: with Copy face on, a few words about the user's expression ride along (never video, landmarks or numbers from the camera)
+      // 1.25.13: with Mirror on, a few words about the user's expression ride along (never video, landmarks or numbers from the camera)
       const uf = userFace();
       // The server looks up what this style can do, so the model knows its own moves.
       const auto = autoOn(), style = scene.styleId;

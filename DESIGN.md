@@ -162,6 +162,8 @@ Use the title style for the desktop header and the section style for the phone h
 
 ## Layout
 
+**Dock.** Talk starts a voice conversation. Its separate 44 px arrow opens Talk and Call. Mirror follows the camera and sits under More on phones. Keep the dock at 82% opacity over a 22 px blur with fully opaque labels. Use white in light mode and #202020 in dark mode. Use a solid background for reduced transparency or increased contrast.
+
 **Desktop.** Float the inspector on the right. Center the avatar, status and dock in the remaining stage. Keep the Avatar mark, book, close button and Look, Act, State, Interact and Settings tabs in place as the body scrolls. Give the dock room to contract before it reaches the inspector.
 
 **Phone.** Start the sheet at its middle height. Keep the face above the handle and the dock above the safe area. Let people tap, drag or use the arrow keys on the handle to move between peek, middle and expanded. At peek, keep hidden controls out of the tab order. Leave enough room at the end of the scroller for the last row to clear the dock.

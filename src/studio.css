@@ -71,7 +71,20 @@ body:not(.bg-on) #topbar.mid-canvas {--accent:var(--ink); --idle:rgb(20 20 20 / 
   display:flex; padding:7px 10px; gap:2px; align-items:center; border-radius:24px; box-shadow:var(--float);
   background:var(--paper);
 }
-#hud #dock {border-radius:var(--capsule);background:var(--plate)}
+#hud #dock {border-radius:var(--capsule);background:var(--paper)}
+@media (prefers-color-scheme:dark) {
+  #hud :is(#dock,#voicemenu) {
+    color-scheme:dark;--paper:#202020;--ink:#f5f5f5;--fill:#444;--hairline-strong:rgb(255 255 255 / .22);
+    --float:0 0 0 1px rgb(255 255 255 / .16);color:var(--ink);
+  }
+}
+/* Tint the surface only. Labels and icons stay fully opaque. */
+@supports (backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px)) {
+  #hud #dock {
+    background:color-mix(in srgb,var(--paper) 82%,transparent);
+    -webkit-backdrop-filter:blur(22px);
+  }
+}
 @supports (backdrop-filter:blur(1px)) {
   #hud #dock,#hud .pop:not(button),#panel {backdrop-filter:blur(22px)}
 }
@@ -815,8 +828,8 @@ body.emote-on #hud,body.kb-open :is(#dock,#dockshow) {display:none}
   #livemic .mic-lab[data-compact] {font-size:0}
   #livemic .mic-lab[data-compact]::before {content:attr(data-compact); font-size:12px}
 }
-@media (prefers-reduced-transparency:reduce) {
-  #hud #dock,#hud #dockshow,#hud .pop:not(button),#livebar {background:var(--paper);backdrop-filter:none}
+@media (prefers-reduced-transparency:reduce), (prefers-contrast:more) {
+  #hud #dock,#hud #dockshow,#hud .pop:not(button),#livebar {background:var(--paper);-webkit-backdrop-filter:none;backdrop-filter:none}
 }
 @media (prefers-reduced-motion:reduce) {
   #panel,#dock,#status,#view,#hud button,#panel button,#livebar,#demobar {transition:opacity 110ms linear}
@@ -1161,7 +1174,7 @@ body:has(#livebar:not([hidden])) #duobar {visibility:hidden}
   #duobar output {min-width:42px;font-size:13px}
 }
 @media (max-height:460px) {#db-hint {display:none}}
-/* Copy face shows the camera in the left corner, so the bar moves over, or above it when there is no room beside it. */
+/* Mirror shows the camera in the left corner, so the bar moves over, or above it when there is no room beside it. */
 @media (max-width:899px) {
   body:has(#campreview:not([hidden],.hidden-view)) #hud #duobar {left:auto;right:calc(12px + var(--safe-r));transform:none;justify-items:end}
 }
@@ -1535,3 +1548,15 @@ body.ring-on :is(#topbar,#duobar,#duoguides) {visibility:hidden}
 
 #orrivu-options label {display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap;font-size:13px;background:var(--fill);border-radius:10px;min-height:44px;cursor:pointer}
 #orrivu-options input {width:28px;height:30px;border:0;padding:0;background:none;cursor:pointer}
+
+
+/* Keep the microphone's press gestures separate from the disclosure target. */
+#hud #dock button#voicebtn {min-width:44px;flex:0 0 44px;padding:0;border-radius:0 26px 26px 0}
+#hud #dock button#voicebtn:not([aria-pressed=true]),#hud #dock #livemic[data-ptt=ready] {background:color-mix(in srgb,var(--ink) 7%,transparent)}
+#hud #dock #voicebtn svg {width:14px;height:14px}
+#hud #dock #voicebtn[aria-expanded=true] svg {transform:rotate(180deg)}
+#hud #dock #livemic[data-ptt=ready] {border-radius:26px 0 0 26px}
+#hud #voicemenu.pop {width:212px;padding:6px;transform:translateX(-50%);animation:none;border-radius:18px;z-index:7}
+#hud #voicemenu button {width:100%;height:48px;justify-content:flex-start;gap:12px;padding:0 14px;font-size:15px;font-weight:500}
+#hud #voicemenu svg {width:20px;height:20px}
+#hud #voicemenu button:is(:hover,:focus-visible) {background:var(--fill)}

@@ -195,7 +195,7 @@ function takeFaceControl(): void {
   if (document.body.classList.contains("demo-on")) $("demo-stop").click();
   if (live.mimicState() !== "off") {
     live.setMimic(false);
-    toast("Copy face off. You control the expression.");
+    toast("Mirror off. You control the expression.");
   }
   // A call still owns speech, even while the user chooses a different mood.
   if (!document.body.classList.contains("chat-on")) scene.setAssist(null);

@@ -29,7 +29,7 @@
     <div id="db-placing" hidden><button id="db-less" type="button" aria-label="Smaller" title="Smaller"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/></svg></button><output id="db-size">100%</output><button id="db-more" type="button" aria-label="Bigger" title="Bigger"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button><button id="db-on" type="button" aria-pressed="false">On fold</button><button id="db-above" type="button" aria-pressed="false">Above</button><button id="db-done" type="button">Done</button></div>
     <p id="db-hint" role="status"></p>
   </div>
-  <header id="topbar"><div id="status" data-state="idle" role="status" aria-live="polite" aria-atomic="true"><span id="statusicon"></span><span><span id="statusword">Idle</span><span id="statusnote"></span></span></div><button type="button" id="endcopy" hidden>End Copy face</button></header>
+  <header id="topbar"><div id="status" data-state="idle" role="status" aria-live="polite" aria-atomic="true"><span id="statusicon"></span><span><span id="statusword">Idle</span><span id="statusnote"></span></span></div><button type="button" id="endcopy" hidden>End Mirror</button></header>
   <nav id="dock" aria-label="Playground">
     <button id="lookbtn" type="button" aria-label="Pick an avatar" aria-controls="looktray" aria-pressed="false" aria-expanded="false">Pick</button>
     <div id="pick-hint" hidden>
@@ -56,13 +56,17 @@
     <button id="wheelbtn" type="button" aria-controls="tray" aria-pressed="false" aria-expanded="false" aria-keyshortcuts="Q">Moods</button>
     <button id="actbtn" type="button" aria-controls="acttray" aria-pressed="false" aria-expanded="false">Act</button>
     <button type="button" id="livemic" data-ptt="ready" aria-label="Start talking. Mic off"><span class="mic-meter" aria-hidden="true"></span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg><span class="mic-txt"><span class="mic-lab">Talk</span><span class="mic-sub">Start talking</span></span><span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span></button>
-    <button id="callbtn" type="button" aria-pressed="false" aria-controls="callbar" aria-label="Call" title="Start a live browser call with your avatar">Call</button>
-    <button id="cambtn" class="livebtn" aria-pressed="false" aria-label="Copy face" title="Mimic me with the camera. Video is processed on this device and never uploaded. While on, hold this button to show or hide your self view."><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M228,40V76a12,12,0,0,1-24,0V52H180a12,12,0,0,1,0-24h36A12,12,0,0,1,228,40ZM216,168a12,12,0,0,0-12,12v24H180a12,12,0,0,0,0,24h36a12,12,0,0,0,12-12V180A12,12,0,0,0,216,168ZM76,204H52V180a12,12,0,0,0-24,0v36a12,12,0,0,0,12,12H76a12,12,0,0,0,0-24ZM40,88A12,12,0,0,0,52,76V52H76a12,12,0,0,0,0-24H40A12,12,0,0,0,28,40V76A12,12,0,0,0,40,88Zm136,92a12,12,0,0,1-9.6-4.79,48,48,0,0,0-76.82,0,12,12,0,0,1-19.18-14.42,72.1,72.1,0,0,1,23.92-20.5,44,44,0,1,1,67.34,0,72.1,72.1,0,0,1,23.92,20.5A12,12,0,0,1,176,180Zm-48-48a20,20,0,1,0-20-20A20,20,0,0,0,128,132Z"/></svg><span class="tb-l">Copy face</span></button>
+    <button id="voicebtn" type="button" aria-label="Choose Talk or Call" aria-expanded="false" aria-controls="voicemenu"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 5-5 5 5"/></svg></button>
+    <button id="cambtn" class="livebtn" aria-pressed="false" aria-label="Mirror" title="Mimic me with the camera. Video is processed on this device and never uploaded. While on, hold this button to show or hide your self view."><svg viewBox="0 0 256 256" aria-hidden="true"><path d="M228,40V76a12,12,0,0,1-24,0V52H180a12,12,0,0,1,0-24h36A12,12,0,0,1,228,40ZM216,168a12,12,0,0,0-12,12v24H180a12,12,0,0,0,0,24h36a12,12,0,0,0,12-12V180A12,12,0,0,0,216,168ZM76,204H52V180a12,12,0,0,0-24,0v36a12,12,0,0,0,12,12H76a12,12,0,0,0,0-24ZM40,88A12,12,0,0,0,52,76V52H76a12,12,0,0,0,0-24H40A12,12,0,0,0,28,40V76A12,12,0,0,0,40,88Zm136,92a12,12,0,0,1-9.6-4.79,48,48,0,0,0-76.82,0,12,12,0,0,1-19.18-14.42,72.1,72.1,0,0,1,23.92-20.5,44,44,0,1,1,67.34,0,72.1,72.1,0,0,1,23.92,20.5A12,12,0,0,1,176,180Zm-48-48a20,20,0,1,0-20-20A20,20,0,0,0,128,132Z"/></svg><span class="tb-l">Mirror</span></button>
     <button id="gear" type="button" aria-controls="panel" aria-pressed="false" aria-expanded="false">Edit</button>
     <button id="morebtn" type="button" aria-controls="moremenu" aria-pressed="false" aria-expanded="false">More</button>
     <button id="dockhide" type="button" aria-label="Hide controls" aria-controls="dock">Hide</button>
   </nav>
   <button id="dockshow" type="button" aria-label="Show controls" aria-controls="dock" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>Controls</button>
+  <div id="voicemenu" class="pop" role="group" aria-label="Voice options" hidden>
+    <button id="talkchoice" type="button">Talk</button>
+    <button id="callbtn" type="button" aria-pressed="false" aria-controls="callbar" aria-label="Call" title="Start a live browser call with your avatar">Call</button>
+  </div>
   <nav id="moremenu" class="pop" aria-label="More controls" hidden></nav>
   <section id="looktray" class="pop" aria-label="Avatar styles" hidden>
     <button id="lookcards" type="button" aria-label="Browse bots as cards"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7.5" y="4" width="9" height="16" rx="2.2"/><path d="M4 6.5v11M20 6.5v11"/></svg>Cards</button>
@@ -414,7 +418,7 @@
   <h2>Camera</h2>
       <label class="check"><input type="checkbox" id="camprevtoggle" /> Show my self view while the camera is on</label>
       <label class="check"><input type="checkbox" id="camsharetoggle" checked /> Tell Chat how my face looks (a few words, never video)</label>
-      <div id="camfit" class="row" role="group" aria-label="Copy face tracking" hidden>
+      <div id="camfit" class="row" role="group" aria-label="Mirror tracking" hidden>
         <button id="camblend" type="button" aria-pressed="true">Blendshapes</button>
         <button id="camdirect" type="button" aria-pressed="false">Direct rig fit</button>
       </div>
@@ -423,7 +427,7 @@
         <button id="camrecal" type="button" disabled>Set neutral</button>
         <button id="camfreeze" type="button" aria-pressed="false" disabled>Freeze</button>
       </div>
-      <p id="camhint" class="note">Turn on Copy face to set neutral or freeze a pose.</p>
+      <p id="camhint" class="note">Turn on Mirror to set neutral or freeze a pose.</p>
       <h2>Voice</h2>
       <label class="check"><input type="checkbox" id="talkspace" autocomplete="off" /> Use Space for Talk</label>
       <div class="voiceseg" role="group" aria-label="Avatar's voice">

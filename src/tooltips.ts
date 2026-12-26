@@ -4,13 +4,13 @@
 
 const TIPS: Record<string, string> = {
   callbtn: "Start a live browser call with your avatar. Works in Call mode or Duo mode.",
-  emotebtn: "Type a line and Avatar acts it out. Turns off Copy face and Chat.",
+  emotebtn: "Type a line and Avatar acts it out. Turns off Mirror and Chat.",
   recordbtn: "Create a voiced video of your character with optional captions.",
   resetbtn: "Reset your character and the view.",
   gear: "Appearance, actions, states and settings",
   cambtn: "Use your camera to mirror head movements and expressions. Turns off Type.",
   earbtn: "Talk to Avatar and hear the reply. Turns off Type.",
-  demobtn: "Take a short tour of Avatar’s styles, expressions and backgrounds. Pause or stop any time. Turns off Chat, Type and Copy face.",
+  demobtn: "Take a short tour of Avatar’s styles, expressions and backgrounds. Pause or stop any time. Turns off Chat, Type and Mirror.",
   info: "Guide, credits and sources",
 };
 const OPEN_DELAY = 450, SKIP_WINDOW = 400, LONG_PRESS = 450, TOUCH_HIDE = 1800;

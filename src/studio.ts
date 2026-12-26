@@ -14,6 +14,7 @@ const paths: Record<string, string> = {
   movebtn: "M12 16V9m3-3a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM7 13H5l-3 5v2h20v-2l-3-5h-2",
   wheelbtn: "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM8.5 10v.3m7-.3v.3M8 14q4 5 8 0",
   actbtn: "m12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5ZM19 2v4m-2-2h4",
+  talkchoice: "M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0ZM5 11a7 7 0 0 0 14 0M12 18v4",
   callbtn: "M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92Z",
   emotebtn: "M4 7V4h16v3m-8-3v16m-4 0h8",
   cambtn: "M3 8V4h5m8 0h5v4m0 8v4h-5m-8 0H3v-4m12-6a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM7 17q5-6 10 0",
@@ -25,7 +26,7 @@ const paths: Record<string, string> = {
 };
 const icon = (id: string) => `<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${id === "morebtn" ? 3.3 : 1.8}" stroke-linejoin="round" stroke-linecap="round"><path d="${paths[id]}"/></svg>`;
 
-const pops = { looktray: "lookbtn", tray: "wheelbtn", acttray: "actbtn", moremenu: "morebtn", joywrap: "movebtn" };
+const pops = { voicemenu: "voicebtn", looktray: "lookbtn", tray: "wheelbtn", acttray: "actbtn", moremenu: "morebtn", joywrap: "movebtn" };
 type Pop = keyof typeof pops;
 function pressed(el: HTMLElement, on: boolean) {
   el.setAttribute("aria-pressed", String(on));
@@ -148,7 +149,7 @@ export function initStudio(scene: BroskiScene, editor: PersonDebug) {
     styleToggle.setAttribute("aria-expanded", String(show));
   }
   styleToggle.onclick = () => discloseStyles(styleList.hidden);
-  for (const b of document.querySelectorAll<HTMLButtonElement>("#dock button, #movebtn")) {
+  for (const b of document.querySelectorAll<HTMLButtonElement>("#dock button, #voicemenu button, #movebtn")) {
     if (!paths[b.id]) continue;
     b.innerHTML = icon(b.id) + '<span>' + b.textContent!.trim() + '</span>';
   }
@@ -233,7 +234,7 @@ export function initStudio(scene: BroskiScene, editor: PersonDebug) {
   restore.onclick = showDock;
   function show(id: Pop) {
     // More is also how phone users reach the running Demo's toggle.
-    if (id !== "moremenu") manualControl();
+    if (id !== "moremenu" && id !== "voicemenu") manualControl();
     showDock();
     hidePop();
     if (open) panelState(false);
@@ -246,14 +247,21 @@ export function initStudio(scene: BroskiScene, editor: PersonDebug) {
       // The cards would cover your friend, and the Duo preview would cover the cards.
       cards.disabled = body.classList.contains("call-on") || body.classList.contains("duo-preview");
     }
+    if (id === "voicemenu") {
+      const mic = byId("livemic");
+      byId("talkchoice").querySelector("span")!.textContent = mic.querySelector(".mic-lab")!.textContent;
+      const rect = trigger.getBoundingClientRect();
+      box.style.left = Math.max(118, Math.min(innerWidth - 118, rect.left + rect.width / 2)) + "px";
+    }
     box.hidden = false;
     pressed(trigger,true);
+    if (id === "voicemenu") byId("talkchoice").focus({preventScroll:true});
     if (id === "tray" || id === "acttray") box.scrollTop = 0;
     const anchor = id === "joywrap" ? (mobile.matches ? byId("morebtn") : gear) : trigger;
     const r = anchor.getBoundingClientRect(), p = box.getBoundingClientRect();
     box.style.transformOrigin = Math.min(p.width, Math.max(0, r.left + r.width/2 - p.left)) + "px bottom";
   }
-  for (const id of ["moremenu","joywrap","looktray"] as const) {
+  for (const id of ["voicemenu","moremenu","joywrap","looktray"] as const) {
     byId(pops[id]).addEventListener("click", () => {
       if (id === "moremenu" && open) panelState(false);
       else if (pop === id) hidePop();
@@ -408,6 +416,7 @@ export function initStudio(scene: BroskiScene, editor: PersonDebug) {
     }
   };
   addEventListener("resize", () => {
+    if (pop === "voicemenu") hidePop();
     stopResize();
     editorWidth();
     placeEditor(left);
@@ -426,6 +435,28 @@ export function initStudio(scene: BroskiScene, editor: PersonDebug) {
   for (const id of ["callbtn","emotebtn","cambtn","recordbtn","cleanbtn","pipbtn","demobtn","resetbtn","earbtn","livemic"]) {
     byId(id).addEventListener("click",closeTools,true);
   }
+  // Use the same activation path as keyboard Talk, including its stop behavior.
+  byId("talkchoice").onclick = () => {
+    byId("livemic").focus({preventScroll:true});
+    byId("livemic").click();
+  };
+  byId("voicemenu").onkeydown = e => {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      hidePop();
+      byId("voicebtn").focus({preventScroll:true});
+    } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      byId(document.activeElement === byId("callbtn") ? "talkchoice" : "callbtn").focus();
+    }
+  };
+  document.addEventListener("pointerdown", e => {
+    if (pop === "voicemenu" && !(e.target as Element).closest("#voicebtn,#voicemenu")) hidePop();
+  }, true);
+  document.addEventListener("focusin", e => {
+    if (pop === "voicemenu" && !(e.target as Element).closest("#voicebtn,#voicemenu")) hidePop();
+  });
   byId("livemic").addEventListener("pointerdown",closeTools,true);
   byId("view").addEventListener("pointerdown", () => hidePop());
   addEventListener("keydown",e=>{
@@ -487,7 +518,7 @@ function initStatus(scene: BroskiScene) {
     const chat = document.body.classList.contains("chat-on");
     const copy = camera.getAttribute("aria-pressed") === "true";
     const state = chat ? live.dataset.vstate || "listening" : copy ? "copy" : scene.assist ?? "idle";
-    const label = ({"mic-off":"Mic off","hearing-you":"Hearing you","tap-to-resume":"Tap to resume","no-microphone":"No microphone","mic-blocked":"Mic blocked","connection-lost":"Connection lost","voice-limit":"Voice limit",copy:camera.classList.contains("busy") ? "Starting camera" : "Copy face on","your-turn":"Your turn",error:"Error"} as Record<string,string>)[state] ?? state[0].toUpperCase()+state.slice(1);
+    const label = ({"mic-off":"Mic off","hearing-you":"Hearing you","tap-to-resume":"Tap to resume","no-microphone":"No microphone","mic-blocked":"Mic blocked","connection-lost":"Connection lost","voice-limit":"Voice limit",copy:camera.classList.contains("busy") ? "Starting camera" : "Mirror on","your-turn":"Your turn",error:"Error"} as Record<string,string>)[state] ?? state[0].toUpperCase()+state.slice(1);
     if (status.dataset.state === state && byId("statusword").textContent === label) return;
     status.dataset.state = state;
     byId("statusword").textContent = label;

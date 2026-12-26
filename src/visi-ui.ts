@@ -215,7 +215,7 @@ export function initVisi(scene: BroskiScene, panels: VisiPanels, takeFaceControl
   play.id = "visi-accent";
   let priorActivity: Activity | null = null;
   function previewBlock() {
-    if (document.getElementById("cambtn")?.getAttribute("aria-pressed") === "true") return "Turn off Copy face to preview";
+    if (document.getElementById("cambtn")?.getAttribute("aria-pressed") === "true") return "Turn off Mirror to preview";
     if (document.body.matches(".chat-on,.call-on,.demo-on,.emote-on")) return "Finish the current session to preview";
     if (scene.assist || scene.isTalking()) return "Return to Idle to preview";
     return scene.activeGestures(false).length ? "Finish the action to preview" : "";
@@ -311,7 +311,7 @@ export function initVisi(scene: BroskiScene, panels: VisiPanels, takeFaceControl
 
   group!.append(result);
   let lastActivity: Activity | undefined;
-  // Use the continuous emotion point when Chat, Type or Copy face provides one.
+  // Use the continuous emotion point when Chat, Type or Mirror provides one.
   window.addEventListener("broski:emotion", event => {
     if (scene.styleId !== "visi") return;
     const {pad, feeling: label} = (event as CustomEvent<Emotion>).detail;

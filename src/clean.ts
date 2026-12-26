@@ -33,7 +33,7 @@ export function initClean(): CleanDebug {
       const ph = document.getElementById("livebar")?.dataset.phase ?? "";
       return { text: ph === "listening" ? "Listening" : ph === "thinking" ? "Thinking" : ph === "speaking" ? "Speaking" : "Chat", kind: ph || "chat" };
     }
-    if ($("cambtn").getAttribute("aria-pressed") === "true") return { text: "Copy face", kind: "copy" };
+    if ($("cambtn").getAttribute("aria-pressed") === "true") return { text: "Mirror", kind: "copy" };
     return { text: "", kind: "" };
   }
   function paintStatus(): void {

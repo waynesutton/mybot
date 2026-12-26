@@ -625,7 +625,7 @@ export function initPerson(scene: BroskiScene): PersonDebug {
         preview.className = "pc-preview";
         syncPreview(preview);
         preview.onclick = () => {
-          if (!scene.previewSpeech()) toast("Pause Talk or Copy face to preview speech.");
+          if (!scene.previewSpeech()) toast("Pause Talk or Mirror to preview speech.");
           syncPreview(preview);
         };
         row.appendChild(preview);
