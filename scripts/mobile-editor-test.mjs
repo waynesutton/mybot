@@ -24,6 +24,41 @@ async function verify(width, height) {
   const box = element => element.getBoundingClientRect();
   const color = element => win.getComputedStyle(element).color;
   const fits = element => element.scrollWidth <= element.clientWidth + 1;
+  function checkSwitchContrast() {
+    // Dark readers can lighten the label while leaving ink backgrounds black.
+    // Sample the composited grays so a translucent off track counts too.
+    const ctx = doc.createElement("canvas").getContext("2d");
+    function contrastTerm(...colors) {
+      for (const fill of colors) {
+        ctx.fillStyle = fill;
+        ctx.fillRect(0, 0, 1, 1);
+      }
+      const v = ctx.getImageData(0, 0, 1, 1).data[0] / 255;
+      return (v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4) + .05;
+    }
+    for (const id of ["autobtn", "stillbtn"]) {
+      const button = get("#" + id);
+      const track = button.querySelector(".mt-sw");
+      const saved = button.ariaPressed;
+      const style = button.style.cssText;
+      button.style.transition = "none";
+      for (const [label, paper, panel] of [["#171717","#fff","#fff"], ["#ebebeb","#202020","#2b2b2b"]]) {
+        button.style.color = label;
+        button.style.setProperty("--paper", paper);
+        for (const on of ["true", "false"]) {
+          button.ariaPressed = on;
+          const fill = win.getComputedStyle(track).backgroundColor;
+          const rail = contrastTerm(panel, fill);
+          const thumb = contrastTerm(panel, fill, win.getComputedStyle(track.firstElementChild).backgroundColor);
+          for (const adjacent of [thumb, contrastTerm(panel)]) {
+            check(Math.max(rail / adjacent, adjacent / rail) >= 3, id + " contrast on " + panel + " pressed=" + on);
+          }
+        }
+      }
+      button.ariaPressed = saved;
+      button.style.cssText = style;
+    }
+  }
   const errors = [];
   win.addEventListener("error", e => errors.push(e.message));
   win.addEventListener("unhandledrejection", e => errors.push(String(e.reason)));
@@ -96,6 +131,7 @@ async function verify(width, height) {
     // Sample before the next frame to catch a flash on either side of the switch.
     check(tabs.every(t => !t.getAnimations().length) && win.getComputedStyle(tab).backgroundColor === "rgb(23, 23, 23)",
       tab.innerText + " should switch to solid ink immediately");
+    if (tab.id === "tab-act") checkSwitchContrast();
     for (const details of all("#panel details")) details.open = true;
     check(get("#" + tab.getAttribute("aria-controls")).offsetWidth && fits(scroll), tab.innerText);
   }

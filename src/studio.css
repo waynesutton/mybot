@@ -5,10 +5,14 @@
 :root {
   color-scheme:light;
   --accent:var(--ink);
+  --switch-off:#888;
   --press:inset 0 0 0 1.5px var(--ink);
   --seg-thumb:0 0 0 1px var(--hairline);
   --ease:cubic-bezier(.23,1,.32,1);
   --slide:transform 240ms var(--ease), opacity 200ms var(--ease);
+}
+@supports (color:color-mix(in srgb,black,transparent)) {
+  :root {--switch-off:color-mix(in srgb,currentColor 50%,transparent)}
 }
 ::selection {background:var(--selection); color:var(--ink)}
 body {
@@ -492,10 +496,15 @@ input[type=range]:disabled {opacity:.5}
 #panel .seedrow button {min-height:44px;padding:0 10px;border-radius:10px;background:var(--fill);font-size:13px}
 #bgname {flex:0 1 auto;margin-left:auto;font-size:13px;font-weight:400;color:var(--mut);white-space:normal;text-align:right;overflow-wrap:anywhere}
 #panel #bgopt {flex:none;width:44px;height:44px;background:var(--fill)}
-#panel .mt-sw {background:var(--off);box-shadow:none; width:40px;height:24px;border-radius:24px;position:relative;margin-left:auto}
-#panel .mt-sw span {position:absolute;left:3px;top:3px;background:white;width:18px;height:18px;border-radius:50%;transition:var(--slide);transform:none}
-#panel [aria-pressed=true] .mt-sw {background:var(--ink)}
-#panel [aria-pressed=true] .mt-sw span {transform:translateX(16px)}
+/* A dark reading mode can recolor text and backgrounds independently.
+   Match the label for the track and the panel surface for the thumb. */
+.mt-sw {position:relative;flex:none;margin-left:auto;width:40px;height:24px;border-radius:24px;background:var(--switch-off)}
+.mt-sw span {
+  position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;
+  background:var(--paper);box-shadow:none;transition:transform 240ms var(--ease);transform:none
+}
+[aria-pressed=true] .mt-sw {background:currentColor}
+[aria-pressed=true] .mt-sw span {transform:translateX(16px)}
 #bgpick {grid-template-columns:repeat(4,minmax(0,1fr)); opacity:1; gap:12px}
 #panel #bgpick button {width:100%;height:46px; overflow:hidden}
 .bgsw-i {width:100%;height:100%; border-radius:inherit;position:absolute;inset:0}
@@ -513,8 +522,10 @@ input[type=range]:disabled {opacity:.5}
 #bgopts .bgo-rng {min-width:0}
 #bgopts :is(.bgo-v,.bgo-l) {color:var(--mut);font-size:13px}
 #bgopts button,#panel .visi-set select {background:var(--fill);color:var(--ink);min-height:44px;font:inherit}
-#bgopts button[aria-checked=true] {background:var(--ink);color:var(--paper);box-shadow:var(--press)}
-#bgopts .bgo-sw {min-height:26px;background:var(--off)}
+#bgopts button[aria-checked=true]:where(:not(.bgo-sw)) {background:var(--ink);color:var(--paper);box-shadow:var(--press)}
+#bgopts .bgo-sw {min-height:26px;background:var(--switch-off)}
+#bgopts .bgo-sw[aria-checked=true] {background:currentColor}
+#bgopts .bgo-sw span {background:var(--paper);box-shadow:none}
 #bgopts .bgo-sw::before {content:"";position:absolute;inset:-9px -1px}
 
 .person-edit #pane-look {display:none}
@@ -808,7 +819,8 @@ body.emote-on #hud,body.kb-open :is(#dock,#dockshow) {display:none}
   #hud #dock,#hud #dockshow,#hud .pop:not(button),#livebar {background:var(--paper);backdrop-filter:none}
 }
 @media (prefers-reduced-motion:reduce) {
-  #panel,#dock,#status,#view,#hud button,#panel button,#panel .mt-sw span,#livebar,#demobar {transition:opacity 110ms linear}
+  #panel,#dock,#status,#view,#hud button,#panel button,#livebar,#demobar {transition:opacity 110ms linear}
+  .mt-sw span {transition:none}
   #statusicon,.wave i,#hud .pop:not(button),#hud button {animation:none}
   #hud .pop:not(button) {animation:fadeTray 110ms linear}
   @keyframes fadeTray {from {opacity:0}}
@@ -1234,10 +1246,6 @@ body.duo-preview :is(#hud,#panel,#aboutfab,#campreview:not(.hidden-view),#resetc
 #duopad-panel .dp-switches {margin-top:8px}
 #duopad-panel :is(.dp-switches button,#duo-auto,#duo-motion) {background:none}
 #duopad-panel #dp-options {margin-top:8px}
-#duopad-panel .mt-sw {background:var(--off);width:40px;height:24px;border-radius:24px;position:relative;margin-left:auto;flex:none}
-#duopad-panel .mt-sw span {position:absolute;left:3px;top:3px;background:white;width:18px;height:18px;border-radius:50%;transition:transform 240ms var(--ease)}
-#duopad-panel [aria-pressed=true] .mt-sw {background:var(--ink)}
-#duopad-panel [aria-pressed=true] .mt-sw span {transform:translateX(16px)}
 .dp-picks {display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .dp-picks label {display:grid;gap:6px;font-size:13px;color:var(--copy)}
 #duopad-panel select {min-height:44px;border:0;border-radius:12px;background:var(--fill);color:var(--ink);font:400 16px var(--system);padding:0 10px;width:100%}
@@ -1245,7 +1253,6 @@ body.duo-preview :is(#hud,#panel,#aboutfab,#campreview:not(.hidden-view),#resetc
 @media (max-width:759px) {
   #duopad-panel {inset:46% 0 0;width:auto;border-radius:24px 24px 0 0;padding-bottom:calc(18px + var(--safe-b))}
 }
-@media (prefers-reduced-motion:reduce) {#duopad-panel .mt-sw span {transition:none}}
 
 /* 1.27.0: Call room (Settings section, split self-view, compact bottom Call pill, drawer, restore pill, and Join card) */
 body.call-on #dock,body.call-on #dockshow,body.call-on #topbar {display:none}
@@ -1399,14 +1406,9 @@ body.duo-book:not(.panel-open) #call-pill .cb-end svg {transform:translateY(-3px
 }
 .cb-auto {display:grid;gap:2px}
 #call-drawer #call-auto {justify-content:flex-start;gap:10px;min-height:40px;padding:0 4px;background:none;box-shadow:none;color:var(--ink);font-size:14px;font-weight:600}
-#call-auto .mt-sw {position:relative;width:40px;height:24px;margin-left:auto;border-radius:24px;background:var(--off);flex:none}
-#call-auto .mt-sw span {position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:white;transition:transform 240ms var(--ease)}
-#call-auto[aria-pressed=true] .mt-sw {background:var(--accent)}
-#call-auto[aria-pressed=true] .mt-sw span {transform:translateX(16px)}
 #call-auto-note {margin:0;padding:0 4px;font:400 13px/1.4 var(--system);color:var(--copy)}
 #call-drawer #call-auto-words {justify-self:start;min-height:36px;margin-top:6px;padding:0 12px;font-size:13px}
 #call-auto-words[hidden] {display:none}
-@media (prefers-reduced-motion:reduce) {#call-auto .mt-sw span {transition:none}}
 #call-drawer .cb-reacts button {min-height:36px;font-size:12px}
 
 .cb-seg {display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:3px;border-radius:12px;background:var(--fill);flex:1}

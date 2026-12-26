@@ -4,9 +4,9 @@
 #studio-light span::before,#studio-light span::after {
   content:"";position:absolute;top:50%;transform:translateY(-50%);border-radius:var(--capsule)
 }
-#studio-light span::before {right:0;width:40px;height:24px;background:var(--off)}
+#studio-light span::before {right:0;width:40px;height:24px;color:var(--ink);background:var(--switch-off)}
 #studio-light span::after {right:19px;width:18px;height:18px;background:var(--paper)}
-#studio-light[aria-pressed=true] span::before {background:var(--ink)}
+#studio-light[aria-pressed=true] span::before {background:currentColor}
 #studio-light[aria-pressed=true] span::after {right:3px}
 #studio-presets {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:8px 0}
 #panel #studio-presets button {min-height:44px;background:var(--fill);font-size:13px}
