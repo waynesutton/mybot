@@ -93,6 +93,9 @@ async function verify(width, height) {
     check(tab === doc.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2), tab.innerText + " covered");
     tab.click();
     check(tab.ariaSelected === "true" && tab.tabIndex === 0 && tabs.every((t,j) => box(t).width === bounds[j].width), tab.innerText + " selection");
+    // Sample before the next frame to catch a flash on either side of the switch.
+    check(tabs.every(t => !t.getAnimations().length) && win.getComputedStyle(tab).backgroundColor === "rgb(23, 23, 23)",
+      tab.innerText + " should switch to solid ink immediately");
     for (const details of all("#panel details")) details.open = true;
     check(get("#" + tab.getAttribute("aria-controls")).offsetWidth && fits(scroll), tab.innerText);
   }

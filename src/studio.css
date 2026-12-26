@@ -286,14 +286,14 @@ body.fit-page:not(.typing) {
   flex:1 0 auto;min-width:44px;min-height:44px;padding:0 4px;
   border:1px solid var(--hairline-strong);border-radius:0;
   background:var(--paper);color:var(--ink);font-size:14px;font-weight:600;
-  letter-spacing:-.02em;transform:none
+  /* Crossfading inverse colors briefly makes the label disappear. */
+  letter-spacing:-.02em;transform:none;transition:none
 }
 #panel #tabs button + button {border-inline-start:0}
 #panel #tabs button:first-child {border-radius:14px 0 0 14px}
 #panel #tabs button:last-child {border-radius:0 14px 14px 0}
 #panel #tabs [aria-selected=true] {background:var(--ink);color:var(--paper);border-color:var(--ink)}
 #panel #tabs button:focus-visible {outline:2px solid currentColor;outline-offset:-5px;box-shadow:none}
-#panel #tabs [aria-selected=false]:active {background:var(--selection)}
 @container (max-width:320px) {
   #panel #tabs button {font-size:13px;padding:0 2px}
 }
@@ -682,7 +682,7 @@ body.emote-on #hud,body.kb-open :is(#dock,#dockshow) {display:none}
   #hud #dock button:not(:disabled):not([aria-pressed=true]):not(.held):not([data-ptt=live]):not([data-ptt=latched]):hover {background-color:var(--fill)}
   #panel :is(#style-toggle,#studio-light,.picker-title button):hover,#pane-settings>details>summary:hover {background-color:var(--fill)}
   #panel #personedit:hover {background:color-mix(in srgb,var(--ink) 86%,white)}
-  #panel #tabs button[aria-selected=false]:hover:not(:active) {background:var(--fill)}
+  #panel #tabs button[aria-selected=false]:hover {background:var(--fill)}
 }
 :is(#hud,#panel,#livebar) button:active:not(:disabled) {transform:scale(.97)}
 
