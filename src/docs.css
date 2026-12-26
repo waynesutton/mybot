@@ -1,13 +1,6 @@
 /* Docs pages. Inlined into each page by scripts/about-docs.ts so a page is one request plus the font. */
-@font-face {
-  font-family: "Figtree";
-  src: url(/fonts/figtree.woff2) format("woff2");
-  font-weight: 300 900;
-  font-display: swap;
-}
 :root {
-  --ink:#18191d; --copy:#60626b; --paper:#fff; --fill:#f2f3f6; --fill-hover:#e7e9ed; --selection:#e8ebef;
-  --line:rgb(16 21 31 / .09);
+  --line:var(--hairline);
   --safe-t:env(safe-area-inset-top,0px); --safe-r:env(safe-area-inset-right,0px);
   --safe-b:env(safe-area-inset-bottom,0px); --safe-l:env(safe-area-inset-left,0px);
   color-scheme:light;
@@ -16,7 +9,7 @@
 html {-webkit-text-size-adjust:100%; scroll-padding-top:72px}
 body {
   margin:0; background:var(--paper); color:var(--ink);
-  font:400 17px/1.58 "Figtree",system-ui,sans-serif; letter-spacing:-.01em;
+  font:400 17px/1.58 var(--system); letter-spacing:-.01em;
   overflow-wrap:anywhere;
 }
 a {color:inherit}
@@ -32,10 +25,7 @@ a {color:inherit}
 .top a {display:flex; align-items:center; min-height:44px; padding:0 10px; border-radius:10px; text-decoration:none; font-size:15px}
 .top a:hover,.links a:hover,.menu summary:hover,.step:hover {background:var(--fill)}
 .top .back {gap:4px; font-weight:700}
-.brand-stamp {
-  display:inline-block; padding:.08em .29em .12em; border-radius:.22em; transform:rotate(-3deg);
-  color:#08090d; background:#e1ff36; font-weight:900; font-size:18px; letter-spacing:-.035em; line-height:1.2; white-space:nowrap;
-}
+.top .brand-stamp {font-size:18px}
 .top .back svg {width:20px; height:20px}
 .top strong {font-size:15px; font-weight:400; color:var(--copy); margin-right:auto}
 .top .md {color:var(--copy); text-decoration:underline; text-underline-offset:3px}
@@ -44,16 +34,16 @@ a {color:inherit}
 .side {position:sticky; top:61px; align-self:start; max-height:calc(100dvh - 61px); overflow:auto; padding:20px 12px 24px 20px}
 .links {display:flex; flex-direction:column; gap:4px}
 .links a,.menu summary {
-  display:flex; align-items:center; gap:10px; min-height:44px; padding:6px 12px; border-radius:10px;
+  display:flex; align-items:center; gap:10px; min-height:44px; padding:6px 16px; border-radius:var(--capsule);
   color:var(--copy); text-decoration:none; font-size:15px; line-height:1.3;
 }
 .links svg,.menu summary svg {width:18px; height:18px; flex:none}
-.links a[aria-current] {background:var(--selection); color:var(--ink); font-weight:700}
+.links a[aria-current] {background:var(--ink); color:var(--paper); font-weight:600}
 
 main {min-width:0; padding:28px 40px calc(64px + var(--safe-b)); outline:0}
 article {max-width:68ch}
-h1 {font:700 30px/1.15 "Figtree",system-ui,sans-serif; letter-spacing:-.035em; margin:0 0 16px}
-h3 {font:700 17px/1.3 "Figtree",system-ui,sans-serif; letter-spacing:-.02em; margin:30px 0 8px}
+h1 {font:700 36px/1.15 var(--system); letter-spacing:-.035em; margin:0 0 16px}
+h3 {font:700 17px/1.3 var(--system); letter-spacing:-.02em; margin:30px 0 8px}
 p {margin:0 0 14px}
 ul,ol {margin:0 0 14px; padding-left:22px}
 li {margin:8px 0}
@@ -108,10 +98,11 @@ figcaption {font-size:14px; color:var(--copy); margin-top:6px}
   .menu[open] .links {margin-top:8px; max-height:calc(100dvh - 190px); overflow:auto}
   main {padding:20px calc(20px + var(--safe-r)) calc(48px + var(--safe-b)) calc(20px + var(--safe-l))}
   body {line-height:1.5}
-  h1 {font-size:26px}
+  h1 {font-size:30px}
   .ab-examples {gap:6px}
   .ab-examples figcaption {font-size:13px}
   .doc-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+@media (max-width:380px) {.top {gap:2px; padding-inline:6px}.top .brand-stamp {font-size:16px}.top a {padding-inline:6px}}
 @media (max-width:360px) {.steps {grid-template-columns:1fr}.step.next {text-align:left}}
 @media (prefers-reduced-motion:no-preference) {html {scroll-behavior:smooth}}

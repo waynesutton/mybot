@@ -1,6 +1,7 @@
 // Duo view: the avatar as a small hologram that holds its place while you move your head. This file owns the controls,
 // the eye input (camera, pointer, touch, keys), the fold (segments, posture, motion sensor) and the on-page preview.
 // The drawing is in duo-stage.ts and the geometry in duo-math.ts.
+import { syncRange } from "./range";
 import { MOOD_OPTIONS, STYLES } from "./engine";
 import type { BroskiScene, FeelingId, StyleId } from "./engine";
 import type { CamHub, FLResult } from "./camhub";
@@ -319,7 +320,7 @@ export function initDuo(scene: BroskiScene, hub: CamHub, hooks: Hooks) {
   function save(): void { try { localStorage.setItem(KEY, JSON.stringify({ ...saved, angle: Math.round(saved.angle) })); } catch { /* storage blocked */ } }
   function angleText(): void {
     const text = Math.round(saved.angle) + "°";
-    el("duo-angle-value").textContent = text; angle.value = String(Math.round(saved.angle)); angle.setAttribute("aria-valuetext", text);
+    el("duo-angle-value").textContent = text; angle.value = String(Math.round(saved.angle)); syncRange(angle); angle.setAttribute("aria-valuetext", text);
   }
   function setText(node: Element, text: string): void { if (node.textContent !== text) node.textContent = text; }
   function notes(): void {
@@ -533,6 +534,7 @@ export function initDuo(scene: BroskiScene, hub: CamHub, hooks: Hooks) {
     for (const b of all("[data-dp]")) press(b, b.dataset.dp === pose);
     el("dp-turn").hidden = preview.screen === "closed"; el("dp-turn").textContent = preview.turned ? "Turn upright" : "Turn sideways";
     const slider = el<HTMLInputElement>("dp-angle"); slider.disabled = preview.screen !== "folded"; slider.value = String(preview.angle);
+    syncRange(slider);
     el("dp-angle-value").textContent = preview.angle + "°"; slider.setAttribute("aria-valuetext", preview.angle + "°");
     press(el("dp-segments"), preview.segments); fit(); tick();
   }
@@ -592,7 +594,7 @@ export function initDuo(scene: BroskiScene, hub: CamHub, hooks: Hooks) {
     for (const key of keys) {
       const input = el<HTMLInputElement>("duo-" + key), value = key === "trim" ? Math.round(trim * 5) / 5 : Math.round(view[key]);
       const text = (key !== "size" && value > 0 ? "+" : "") + value + "%";
-      input.value = String(value); input.setAttribute("aria-valuetext", text); setText(el(`duo-${key}-value`), text);
+      input.value = String(value); syncRange(input); input.setAttribute("aria-valuetext", text); setText(el(`duo-${key}-value`), text);
     }
   }
   function commitPlacement(): void {

@@ -1,3 +1,4 @@
+import { syncRange } from "./range";
 import "./pageView";
 import { initMemory } from "./memory";
 import { initIntro } from "./intro";
@@ -217,7 +218,8 @@ for (const f of MOOD_OPTIONS) {
 const syncMoodGrid = compactPicker($("mood-toggle"), [...feelBtns.values()], 8, "moods");
 let lastMood: FeelingId | null | undefined;
 for (const k of ["shading", "gloss", "glowAmt"] as const) {
-  $<HTMLInputElement>(k).addEventListener("input", (e) => { scene.setNum(k, parseFloat((e.target as HTMLInputElement).value)); saveFinish(); });
+  const input = $<HTMLInputElement>(k);
+  input.addEventListener("input", () => { syncRange(input); scene.setNum(k, input.valueAsNumber); saveFinish(); });
 }
 $("melt").addEventListener("click", () => { scene.setMeltHold(!scene.isMeltHeld()); syncControls(); });
 $("task").addEventListener("click", () => { scene.runTask(scene.taskActive ? 0 : 3); syncControls(); });
@@ -230,7 +232,7 @@ for (const light of displayLights) {
   light.style.setProperty("--light", light.dataset.light!);
   light.onclick = () => { scene.setColor("eye", light.dataset.light!); saveFinish(); syncControls(); };
 }
-polish.oninput = () => { scene.setNum("gloss", polish.valueAsNumber); saveFinish(); };
+polish.oninput = () => { syncRange(polish); scene.setNum("gloss", polish.valueAsNumber); saveFinish(); };
 
 // Keep the arm gestures and the shot selector within reach in Look and Act.
 const baymaxRows = ["blurb", "quickacts", "panelacts"].map(id => {
@@ -333,6 +335,7 @@ function syncControls(): void {
     const eye = scene.getColors().eye;
     for (const light of displayLights) light.setAttribute("aria-pressed", String(light.dataset.light === eye));
     polish.value = String(scene.getNum("gloss"));
+    syncRange(polish);
   }
   $("portrait-light").hidden = !scene.isPortrait;
   const materials = $("materials");
@@ -362,7 +365,11 @@ function syncControls(): void {
     b.hidden = !!SWATCHES[i].points && scene.styleId !== "broski";
   });
   for (const [k, i] of pickers) i.value = c[k];
-  for (const k of ["shading", "gloss", "glowAmt"] as const) $<HTMLInputElement>(k).value = String(scene.getNum(k));
+  for (const k of ["shading", "gloss", "glowAmt"] as const) {
+    const input = $<HTMLInputElement>(k);
+    input.value = String(scene.getNum(k));
+    syncRange(input);
+  }
   syncStyleButtons();
   for (const [id, b] of feelBtns) {
     b.classList.toggle("on", id === scene.selectedMood);

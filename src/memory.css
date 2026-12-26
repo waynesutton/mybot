@@ -1,25 +1,25 @@
-#memory {background:#fff;color:#18191d;border:0;padding:0;width:min(450px,94vw);max-height:90dvh;overflow:auto;border-radius:22px;font:15px/1.45 Figtree,system-ui,sans-serif;box-shadow:0 16px 60px #15172230;overscroll-behavior:contain}
-#memory::backdrop {background:#18191d55}
+#memory {background:var(--paper);color:var(--ink);border:0;padding:0;width:min(450px,94vw);max-height:90dvh;overflow:auto;border-radius:22px;font:15px/1.45 var(--system);box-shadow:0 16px 60px rgb(23 23 23 / .18);overscroll-behavior:contain}
+#memory::backdrop {background:rgb(23 23 23 / .34)}
 #memory [hidden] {display:none!important}
 #memory header,.mem-row,#memory .mem-toggle {display:flex;align-items:center;gap:8px}
-#memory header {position:sticky;top:0;justify-content:space-between;background:white;padding:14px 20px;border-bottom:1px solid #e7e9ed;z-index:1}
+#memory header {position:sticky;top:0;justify-content:space-between;background:var(--paper);padding:14px 20px;border-bottom:1px solid var(--hairline);z-index:1}
 #memory h2 {text-transform:none;font-size:22px;letter-spacing:-.035em;margin:0}
 #memory h3 {font-size:17px;letter-spacing:-.02em;margin:22px 0 8px}
 .mem-body {padding:0 20px 16px}
-#memory p,#memory label {font-size:14px;color:#555860}
+#memory p,#memory label {font-size:14px;color:var(--copy)}
 #memory label {display:block;margin:10px 0}
-#memory .mem-toggle {color:#18191d;font-size:15px;font-weight:600;display:flex}
-#memory :is(button,select,input) {font:inherit;color:inherit;min-width:0;padding:10px 13px;border-radius:12px;border:0;background:#f2f3f6;min-height:42px;box-sizing:border-box;cursor:pointer}
+#memory .mem-toggle {color:var(--ink);font-size:15px;font-weight:600;display:flex}
+#memory :is(button,select,input) {font:inherit;color:inherit;min-width:0;padding:10px 13px;border-radius:12px;border:0;background:var(--fill);min-height:44px;box-sizing:border-box;cursor:pointer}
 #memory :is(select,input) {font-size:16px;flex:1}
-#memory input:not([type=checkbox]) {display:block;width:100%;color:#18191d;cursor:text;margin-top:4px}
-#memory input[type=checkbox] {flex:none;accent-color:#18191d;width:19px;min-height:19px;margin:0}
-#memory button {font-weight:600}
-#memory button:hover {background:#e7e9ed}
-#memory button.mem-primary,#memory #mem-close {background:#18191d;color:white}
+#memory input:not([type=checkbox]) {display:block;width:100%;color:var(--ink);cursor:text;margin-top:4px}
+#memory input[type=checkbox] {flex:none;accent-color:var(--ink);width:19px;min-height:19px;margin:0}
+#memory button {border-radius:var(--capsule);font-weight:600}
+#memory button:hover {background:var(--fill-hover)}
+#memory button.mem-primary,#memory #mem-close {background:var(--ink);color:var(--paper)}
 #memory button.mem-danger {color:#aa2626}
-#memory form,#memory details {margin:14px 0;padding:12px 0;border-block-start:1px solid #e7e9ed}
+#memory form,#memory details {margin:14px 0;padding:12px 0;border-block-start:1px solid var(--hairline)}
 #memory summary {cursor:pointer}
 #memory .mem-row {flex-wrap:wrap}
 #memory #mem-status {margin-bottom:0;overflow-wrap:anywhere}
 #panel #guest-tools:not([hidden]) {display:flex;gap:8px;margin:10px 0 16px}
-#panel #guest-tools button {flex:1;min-height:42px;border-radius:12px;background:#f2f3f6;color:#18191d;font-size:15px;font-weight:600}
+#panel #guest-tools button {flex:1;min-height:44px;border-radius:12px;background:var(--fill);color:var(--ink);font-size:15px;font-weight:600}

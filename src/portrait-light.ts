@@ -1,3 +1,4 @@
+import { syncRange } from "./range";
 import type { BroskiScene } from "./engine";
 import "./portrait-light.css";
 
@@ -34,6 +35,7 @@ export function initPortraitLight(scene: BroskiScene): void {
     function show(n: number) {
       if (value.textContent === Math.round(n) + unit) return;
       input.value = String(Math.round(n));
+      syncRange(input);
       value.textContent = input.value + unit;
       input.setAttribute("aria-valuetext", value.textContent);
     }

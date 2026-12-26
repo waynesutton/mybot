@@ -1,3 +1,4 @@
+import { syncRange } from "./range";
 import type { BroskiScene } from "./engine";
 import FRAG from "./bg.frag.glsl?raw";
 import { CLOUD_BG } from "./cloud-bg";
@@ -346,7 +347,7 @@ export function initBackgrounds(scene: BroskiScene): BgLayer {
       if (c.t === "range") {
         const inp = document.createElement("input"); inp.type = "range"; inp.min = String(c.min); inp.max = String(c.max); inp.step = String(c.step); inp.value = String(v); inp.setAttribute("aria-label", c.l);
         const out = document.createElement("span"); out.className = "bgo-v";
-        const paint = (): void => { const n = Number(inp.value); inp.style.setProperty("--p", ((n - c.min) / (c.max - c.min)) * 100 + "%"); out.textContent = c.step >= 1 ? String(n) : n.toFixed(2).replace(/0$/, ""); };
+        const paint = (): void => { const n = Number(inp.value); syncRange(inp); out.textContent = c.step >= 1 ? String(n) : n.toFixed(2).replace(/0$/, ""); };
         inp.addEventListener("input", () => { layer.setOpt(c.k, Number(inp.value)); paint(); });
         paint(); const w = document.createElement("div"); w.className = "bgo-rng"; w.append(inp, out); r.appendChild(w);
       } else if (c.t === "choice") {

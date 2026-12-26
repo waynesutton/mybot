@@ -1,0 +1,39 @@
+/* Gallery uses neutral chrome so material swatches and portraits keep their own colors. */
+@font-face {
+  font-family:Figtree;
+  src:url(/fonts/figtree.woff2) format("woff2");
+  font-weight:300 900;
+  font-display:swap;
+}
+:root {
+  --system:-apple-system,BlinkMacSystemFont,system-ui,Figtree,sans-serif;
+  --ink:#171717;
+  --paper:#fff;
+  --pearl:#f5f5f5;
+  --copy:#565656;
+  --fill:#f2f2f2;
+  --fill-hover:#e8e8e8;
+  --selection:#e6e6e6;
+  --track:#d2d2d2;
+  --off:#c3c3c3;
+  --hairline:rgb(23 23 23 / .09);
+  --hairline-strong:rgb(23 23 23 / .16);
+  --plate:rgb(255 255 255 / .94);
+  --float:0 0 0 1px var(--hairline);
+  --capsule:999px;
+  accent-color:var(--ink);
+  -webkit-font-smoothing:antialiased;
+  -webkit-tap-highlight-color:transparent;
+}
+:focus-visible {outline:2px solid var(--ink);outline-offset:2px}
+.brand-stamp {
+  display:inline-flex; align-items:center; gap:8px; white-space:nowrap;
+  font:680 20px/1.2 var(--system); letter-spacing:-.05em; color:var(--ink);
+}
+.brand-stamp::before {
+  content:""; width:1.24em; height:1.24em;
+  background:url(/favicon.svg?v=ink) center/contain no-repeat;
+}
+@media (prefers-reduced-transparency:reduce) {
+  :root {--plate:var(--paper)}
+}

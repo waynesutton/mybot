@@ -1,3 +1,4 @@
+import { syncRange } from "./range";
 import type { Emotion } from "./pad";
 import type { BroskiScene, FeelingId } from "./engine";
 import { createVisi } from "./visi/state";
@@ -61,6 +62,7 @@ export function initVisi(scene: BroskiScene, panels: VisiPanels, takeFaceControl
     valueText.className = "visi-value";
     label.insertBefore(valueText, input);
     function display() {
+      syncRange(input);
       const seconds = name === "Hold" || name === "Transition" || name === "Lead";
       const suffix = seconds ? " s" : name === "Hue" ? "°" : name === "Spikes" ? "" : "×";
       const text = name === "Hold" && !input.valueAsNumber ? "Keep" : Number(input.valueAsNumber.toFixed(2)) + suffix;

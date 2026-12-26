@@ -103,6 +103,12 @@ async function suite(w, h) {
   ok("44 px targets", [$("#ring-name"), $("#ring-close")].every(b => box(b).width >= 44 && box(b).height >= 44));
   ok("neighbours show", cards.length >= 3, cards.length);
 
+  const previous = $("#ring-prev"), next = $("#ring-next");
+  ok("Gallery controls fit", [previous, next].every(b => box(b).width >= 44 && box(b).height >= 44 && box(b).left >= 0 && box(b).right <= w && box(b).bottom <= dock.top));
+  previous.click(); await rested();
+  ok("previous wraps without choosing", name() === order.at(-1) && $("#ring-count").textContent === N + " / " + N && win.broski.covered);
+  next.click(); await rested();
+  ok("next wraps to Iris", name() === order[0] && $("#ring-count").textContent === "01 / " + N);
   key("ArrowRight"); await rested(); ok("right arrow", name() === "Gloss", name());
   key("ArrowLeft"); key("ArrowLeft"); await rested(); ok("two quick left arrows", name() === "2x", name());
   key("Home"); await rested(); ok("Home", card() === 0, card());

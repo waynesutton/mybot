@@ -21,20 +21,20 @@ function portraitCard(portrait: string, color: string, changes?: Partial<PersonP
 
 // Space portraits around the whole ring, including the gap from last to first.
 export const CARDS: Card[] = [
-  portraitCard(STARTING_PORTRAIT, "#cce7df"),
+  portraitCard(STARTING_PORTRAIT, "#e4e2df"),
   { id: "broski", style: "broski", name: "Gloss", color: "#2b1745" },
-  { id: "aumi", style: "aumi", name: "Aumi", color: "#b7d6e6" },
+  { id: "aumi", style: "aumi", name: "Aumi", color: "#d3d3d3" },
   { id: "visi", style: "visi", name: "Visi", color: "#05060f" },
   portraitCard("Imani", "#f7d790"),
-  { id: "lumi", style: "lumi", name: "Lumi", color: "#b5ebff", inside: true },
-  { id: "orrivu", style: "orrivu", name: "Orrivu", color: "#cbd8e1" },
+  { id: "lumi", style: "lumi", name: "Lumi", color: "#d3d3d3", inside: true },
+  { id: "orrivu", style: "orrivu", name: "Orrivu", color: "#d3d3d3" },
   portraitCard("Andre", "#eebb4d", { shirt: 2 }),
   { id: "feelings", style: "feelings", name: "Feelings", color: "#e4f2a4" },
   { id: "sila", style: "sila", name: "Sila", color: "#060a13", still: true, inside: true },
-  portraitCard("Robin", "#f3cdbd"),
-  { id: "visor", style: "visor", name: "Visor", color: "#d3d8df" },
+  portraitCard("Robin", "#f6dacf"),
+  { id: "visor", style: "visor", name: "Visor", color: "#d3d3d3" },
   { id: "baymax", style: "baymax", name: "Baymax", color: "#ad1024" },
-  { id: "2x", style: "2x", name: "2x", color: "#9db0c4" },
+  { id: "2x", style: "2x", name: "2x", color: "#d3d3d3" },
 ];
 // Column, row and half size of each head angle in <id>-turn.webp. Written by scripts/ring-cards.mjs.
 const SHEET: Record<number, [number, number, boolean?]> = {
@@ -102,10 +102,16 @@ function build() {
   root.innerHTML =
     '<span class="brand-stamp" aria-hidden="true">mybot.wtf</span>' +
     '<div id="ring-track" tabindex="0" role="group" aria-roledescription="carousel" aria-label="Bots. Use the arrow keys to browse and Enter to choose"><div id="ring-world"></div></div>' +
-    '<button id="ring-name" type="button"></button><span id="ring-said" class="sr-only" role="status"></span>' +
+    '<span id="ring-count" aria-hidden="true"></span>' +
+    '<div id="ring-controls">' +
+      '<button id="ring-prev" aria-label="Previous bot" type="button"></button>' +
+      '<button id="ring-name" type="button"></button>' +
+      '<button id="ring-next" aria-label="Next bot" type="button"></button>' +
+    '</div><span id="ring-said" class="sr-only" role="status"></span>' +
     '<button id="ring-close" type="button" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>';
   byId("hud").before(root);
   const track = byId("ring-track"), world = byId("ring-world"), name = byId("ring-name"), said = byId("ring-said");
+  const controls = byId("ring-controls"), count = byId("ring-count");
   const dock = byId("dock"), tray = byId("looktray");
 
   const cards = CARDS.map((card, i) => {
@@ -202,21 +208,24 @@ function build() {
     let low = vh;
     // Offsets ignore the scale animation of a tray that is still opening.
     for (const el of [dock, tray, byId("dockshow")]) if (!el.hidden && el.offsetHeight) low = Math.min(low, el.offsetTop);
-    // The name keeps a 44 px target. The space above it holds the card's shadow.
-    const top = short ? 12 : phone ? 56 : 44, space = short ? 4 : low < 280 ? 8 : phone ? 24 : 32, below = space + 44 + (short ? 2 : 8);
-    const room = Math.max(110, low - top - below), rise = 1.2;
+    // Reserve the actual control height above the dock, even while Pick is open.
+    const tight = short || low < 300;
+    root.classList.toggle("compact", tight);
+    const top = tight ? 18 : phone ? 62 : 72;
+    const space = tight ? 4 : phone ? 24 : 32;
+    const below = space + controls.offsetHeight + (tight ? 2 : 22);
+    const room = Math.max(48, low - top - below), rise = 1.2;
     // Heads rise a fifth above the card.
     const height = Math.min(room / rise, 480, (phone ? vw * .7 : Math.max(vw * .3, Math.min(vw * .7, 300))) / .75);
     width = height * .75;
-    radius = width * (phone ? 1.95 : 2);
+    radius = width * (phone ? 1.87 : 2);
     root.style.setProperty("--ring-w", width + "px");
     root.style.setProperty("--ring-low", vh - low + "px");
     // Centre the head, card and name as one group.
     const middle = top + (room - height * rise) / 2 + height * (rise - .5);
     world.style.top = middle + "px";
     track.style.perspectiveOrigin = "50% " + middle + "px";
-    name.style.top = middle + height / 2 + space + "px";
-    name.style.fontSize = (short ? 26 : phone ? 32 : 38) + "px";
+    controls.style.top = middle + height / 2 + space + "px";
     draw();
   }
 
@@ -234,6 +243,7 @@ function build() {
     if (at !== marked) {
       marked = current = at;
       name.textContent = CARDS[at].name;
+      count.textContent = String(at + 1).padStart(2, "0") + " / " + N;
       name.setAttribute("aria-label", "Choose " + CARDS[at].name);
       if (active) {
         const inTray = tray.contains(document.activeElement);
@@ -414,6 +424,8 @@ function build() {
     setTimeout(() => { if (!active) { root.hidden = true; sizes.disconnect(); release(); } }, still.matches ? 0 : 260);
   }
 
+  byId("ring-prev").onclick = () => step(-1);
+  byId("ring-next").onclick = () => step(1);
   name.onclick = e => pick(true, !e.detail);
   byId("ring-close").onclick = () => { leave(false); fade(); };
 

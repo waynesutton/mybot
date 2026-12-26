@@ -1,3 +1,4 @@
+import { syncRange } from "./range";
 import { talkLook, type LookEditor } from "./talk-look";
 import { serviceError } from "./serviceStatus";
 // 1.15.0: neutral calibration, lip-gap mouth, wide-eye surprise, glare vs smile and blended feelings live in mimic.ts.
@@ -186,14 +187,17 @@ export function initLive(scene: BroskiScene, chooseStyle: (id: StyleId | "next")
     $("camblend").setAttribute("aria-pressed", String(!on));
     fit.stats = null;
   }
+  const smoothing = $<HTMLInputElement>("camsmooth");
+  syncRange(smoothing);
   function setSmoothing(value: number): void {
     if (!Number.isFinite(value)) return;
     mimic.smoothing = Math.min(100, Math.max(0, value));
-    $<HTMLInputElement>("camsmooth").value = String(mimic.smoothing);
+    smoothing.value = String(mimic.smoothing);
+    syncRange(smoothing);
   }
   $("camdirect").onclick = () => setDirectFit(true);
   $("camblend").onclick = () => setDirectFit(false);
-  $("camsmooth").oninput = () => setSmoothing($<HTMLInputElement>("camsmooth").valueAsNumber);
+  smoothing.oninput = () => setSmoothing(smoothing.valueAsNumber);
   freeze.onclick = () => { frozen = !frozen; setCamUi(); };
   let replyBusy = false;   // while Broski is thinking/speaking a reply, the camera does not change feelings
   const PREV_KEY = "broski-campreview";

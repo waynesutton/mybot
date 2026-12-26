@@ -1,6 +1,7 @@
 // 1.25.0 Person creator (Wayne, pt53u): category tabs, sliders, swatches and choices on a Liquid Glass sheet. Live preview, no Apply.
 // Randomize (with Undo), Reset (tap twice), 3 saved looks in localStorage, a share link (base64url in the URL hash), and one-tap
 // camera focus (Full, Face, Eyes, Mouth). On a phone it is a bottom sheet and the avatar is framed in the space above it.
+import { syncRange } from "./range";
 import type { BroskiScene, MouthView } from "./engine";
 import { compactPicker } from "./inspector";
 import { toast } from "./modes";
@@ -538,6 +539,7 @@ export function initPerson(scene: BroskiScene): PersonDebug {
         const out = document.createElement("output"); lab.appendChild(out);
         const inp = document.createElement("input"); inp.type = "range"; inp.min = String(P.pMin(c.k)); inp.max = String(P.pMax(c.k)); inp.value = String(cur[c.k]); inp.setAttribute("aria-label", c.label);
         const show = (): void => {
+          syncRange(inp);
           const v = cur[c.k];
           if (c.k === "lipCoverage" || c.k === "lipGloss" || c.k === "zip" || c.k === "ageLines" || c.k === "greyHair") {
             out.textContent = v + "%";
@@ -638,6 +640,7 @@ export function initPerson(scene: BroskiScene): PersonDebug {
         const input = lines.querySelector("input")!;
         const output = lines.querySelector("output")!;
         const show = () => {
+          syncRange(input);
           output.textContent = input.value + "%";
           input.setAttribute("aria-valuetext", output.textContent);
         };

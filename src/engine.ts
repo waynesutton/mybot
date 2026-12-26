@@ -157,7 +157,7 @@ export const STYLES: StyleDef[] = [
 // the colours here only set the backdrop.
 STYLES.push({ id: "person", name: "Person", bodyMode: "3d",
   blurb: "A human head and shoulders you design: skin, face shape, eyes, brows, mouth, hair, glasses, hats and age. Use Copy face to follow your head and shoulders.",
-  colors: { s0: "#f0c8a8", s1: "#e8b896", s2: "#dfa57f", s3: "#d39566", s4: "#c18153", neck: "#dfa57f", throat: "#f0c8a8", body: "#79aee0", haze: "#a9c8ea", eye: "#ffffff", glow: "#ffffff", bg: "#eef0f2" },
+  colors: { s0: "#f0c8a8", s1: "#e8b896", s2: "#dfa57f", s3: "#d39566", s4: "#c18153", neck: "#dfa57f", throat: "#f0c8a8", body: "#79aee0", haze: "#a9c8ea", eye: "#ffffff", glow: "#ffffff", bg: "#f5f5f5" },
   nums: { shading: 0.5, gloss: 0.3, glowAmt: 0 } });
 
 STYLES.push({ id: "visor", name: "Visor", bodyMode: "3d",

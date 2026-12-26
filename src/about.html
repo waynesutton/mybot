@@ -3,7 +3,7 @@
   <h1>Getting started</h1>
   <p>mybot.wtf is an open-source demo app. The <a href="https://github.com/waynesutton/mybot" target="_blank" rel="noopener">source code is on GitHub</a>.</p>
   <p>Pick a face, make it laugh and talk to it. Call a friend. It all starts in your browser.</p>
-  <p>On your first visit, the homepage opens on the bot cards with Iris in front. Swipe, scroll, drag or press the arrow keys to browse. Tap the front card or press <strong>Enter</strong> to choose it. Press <strong>Esc</strong> or tap the <strong>X</strong> to close the cards. To see them again, choose <strong>Pick → Cards</strong>. Shared looks and calls open directly.</p>
+  <p>On your first visit, the homepage opens on the bot cards with Iris in front. Swipe, scroll, drag or use the arrows to browse. The counter shows your place. Tap the front card, tap its name or press <strong>Enter</strong> to choose it. Press <strong>Esc</strong> or tap the <strong>X</strong> to close the cards. To see them again, choose <strong>Pick → Cards</strong>. Shared looks and calls open directly.</p>
   <figure class="doc-film" id="launch-film">
     <video controls playsinline preload="none" width="720" height="720" aria-label="Too close! A 34-second tour of mybot.wtf with captions">
       <source media="(min-aspect-ratio: 6/5)" src="/demo/too-close-wide.mp4" type="video/mp4">
@@ -191,6 +191,7 @@
   <p>In <strong>Moods</strong>, choose Real happy or Happy + for People and Bots. Tap the selected mood again to clear it. Auto skips both. Agents can set <code>mood=realHappy</code>, <code>mood=happyPlus</code> or <code>mood=none</code> in editor and embed URLs without device permissions. Native clients can open the links in a web view. There is no native mood command.</p>
   <!--API_CATALOG-->
   <h3 id="editor">What needs the editor</h3>
+  <p><strong>Cards.</strong> Previous bot and Next bot browse without changing your look. Choose the name or card to apply it. Close or press Escape to leave without choosing. Browsing needs no permissions and adds no action IDs. Agents can open a look link. Passive embeds and native clients have no carousel commands.</p>
   <p id="api-auto"><strong>Auto.</strong> Talk and calls start with automatic reactions enabled. In a call, reacting to your own words requires your permission and on-device English speech recognition. You can turn Auto off and choose an act yourself. The renderer also supports <code>winkLeft</code> without a separate button.</p>
   <ul>
     <li><strong>Pick and Customize.</strong> Choose a style, edit People portraits, age, clothing and speech movement, save Visi characters or adjust colors, surface and framing. Use <a href="/docs.html">the editor guide</a> for style controls. Saved choices depend on the browser.</li>
