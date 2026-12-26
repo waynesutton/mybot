@@ -280,13 +280,26 @@ body.fit-page:not(.typing) {
 #panel .panel-head #panelclose {background:var(--fill);border-radius:50%}
 #panel .panel-head #panelclose svg {width:18px;height:18px}
 #panel .panel-head #edit-guide {color:var(--ink)}
-#tabs {display:flex; flex:none; container-type:inline-size; background:var(--fill); padding:4px; border-radius:var(--capsule)}
-#panel #tabs button {flex:1 0 auto;padding:0 3px;font-size:13px; min-height:36px; border-radius:var(--capsule); color:var(--copy); font-weight:500; letter-spacing:-.02em}
-@container (max-width:320px) {
-  #panel #tabs button {font-size:12px;padding:0 2px}
+#tabs {display:flex;flex:none;container-type:inline-size}
+/* Keep the segment boundaries still when the active section changes. */
+#panel #tabs button {
+  flex:1 0 auto;min-width:44px;min-height:44px;padding:0 4px;
+  border:1px solid var(--hairline-strong);border-radius:0;
+  background:var(--paper);color:var(--ink);font-size:14px;font-weight:600;
+  letter-spacing:-.02em;transform:none
 }
-#panel #tabs button::before {content:"";position:absolute;inset:-4px 0}
-#panel #tabs [aria-selected=true] {background:var(--ink);color:var(--paper);transform:none;font-weight:650}
+#panel #tabs button + button {border-inline-start:0}
+#panel #tabs button:first-child {border-radius:14px 0 0 14px}
+#panel #tabs button:last-child {border-radius:0 14px 14px 0}
+#panel #tabs [aria-selected=true] {background:var(--ink);color:var(--paper);border-color:var(--ink)}
+#panel #tabs button:focus-visible {outline:2px solid currentColor;outline-offset:-5px;box-shadow:none}
+#panel #tabs [aria-selected=false]:active {background:var(--selection)}
+@container (max-width:320px) {
+  #panel #tabs button {font-size:13px;padding:0 2px}
+}
+@media (forced-colors:active) {
+  #panel #tabs [aria-selected=true] {text-decoration:underline;text-underline-offset:3px}
+}
 .panel-scroll {
   min-height:0; overflow:auto; overscroll-behavior:contain; margin:0 calc(-1 * var(--pad)); padding:4px var(--pad) 24px;
   scrollbar-width:thin; scrollbar-color:var(--hairline-strong) transparent; scroll-padding-block:6px 24px;
@@ -669,7 +682,7 @@ body.emote-on #hud,body.kb-open :is(#dock,#dockshow) {display:none}
   #hud #dock button:not(:disabled):not([aria-pressed=true]):not(.held):not([data-ptt=live]):not([data-ptt=latched]):hover {background-color:var(--fill)}
   #panel :is(#style-toggle,#studio-light,.picker-title button):hover,#pane-settings>details>summary:hover {background-color:var(--fill)}
   #panel #personedit:hover {background:color-mix(in srgb,var(--ink) 86%,white)}
-  #panel #tabs [aria-selected=true]:hover {background-color:var(--ink)}
+  #panel #tabs button[aria-selected=false]:hover:not(:active) {background:var(--fill)}
 }
 :is(#hud,#panel,#livebar) button:active:not(:disabled) {transform:scale(.97)}
 
@@ -1266,7 +1279,7 @@ body.call-split.duo-on #call-self {
 .call-start-row {display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .call-join-row {display:grid;grid-template-columns:1fr auto;gap:8px}
 #call-code-in {
-  min-height:44px;padding:0 12px;border:1px solid var(--hairline-strong);border-radius:10px;
+  min-width:0;min-height:44px;padding:0 12px;border:1px solid var(--hairline-strong);border-radius:10px;
   background:var(--fill);color:var(--ink);font:400 16px var(--system);
 }
 #call-code-in:focus-visible {outline:2px solid var(--ink);outline-offset:2px}

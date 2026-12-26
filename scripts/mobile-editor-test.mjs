@@ -69,7 +69,8 @@ async function verify(width, height) {
       } else {
         const value = label.querySelector("output");
         check(value.offsetWidth && value.textContent.includes(input.value), name + " value");
-        if (ends) check(ends.offsetHeight && color(ends) === color(value), name + " endpoints");
+        // Gallery uses secondary text for endpoints and ink for the live value.
+        if (ends) check(ends.offsetHeight && color(ends) === "rgb(86, 86, 86)" && color(value) === color(label), name + " endpoints");
       }
       // An input can be in the DOM but behind the fixed dock or tabs.
       input.scrollIntoView({ block: "center" });
@@ -82,12 +83,24 @@ async function verify(width, height) {
   }
   check(sliders === 87, "Expected 87 People sliders, found " + sliders);
   get(".pc-done").click();
-  for (const tab of all("#tabs button")) {
+  const tabs = all("#tabs button");
+  const bounds = tabs.map(box);
+  check(tabs.length === 5 && fits(get("#tabs")), "Edit sections fit one row");
+  for (const [i, tab] of tabs.entries()) {
+    const r = bounds[i];
+    check(r.width >= 44 && r.height >= 44 && fits(tab), tab.innerText + " target");
+    check(!i || (r.top === bounds[0].top && r.left === bounds[i-1].right), tab.innerText + " divider");
+    check(tab === doc.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2), tab.innerText + " covered");
     tab.click();
+    check(tab.ariaSelected === "true" && tab.tabIndex === 0 && tabs.every((t,j) => box(t).width === bounds[j].width), tab.innerText + " selection");
     for (const details of all("#panel details")) details.open = true;
     check(get("#" + tab.getAttribute("aria-controls")).offsetWidth && fits(scroll), tab.innerText);
   }
   check(get("#camsmooth").offsetHeight >= 44, "Camera slider");
+  for (const [key, index] of [["ArrowRight",0],["ArrowLeft",4],["Home",0],["End",4]]) {
+    get("#tabs [aria-selected=true]").dispatchEvent(new win.KeyboardEvent("keydown", {key, bubbles:true}));
+    check(doc.activeElement === tabs[index] && tabs[index].ariaSelected === "true", "Edit sections " + key);
+  }
   await wait(100);
   check(!errors.length, errors.join(", "));
   return sliders;
