@@ -162,7 +162,7 @@ Use the title style for the desktop header and the section style for the phone h
 
 ## Layout
 
-**Dock.** Talk starts a voice conversation. Its separate 44 px arrow opens Talk and Call. Mirror follows the camera and appears under both the Talk arrow and More on phones. Keep Change and All 33 outlined with a 44 px tap target. Customize stays solid. Keep the dock at 82% opacity over a 22 px blur with fully opaque labels. Use white in light mode and #202020 in dark mode. Use a solid background for reduced transparency or increased contrast.
+**Dock.** Talk starts a voice conversation. Its separate 44 px arrow opens Talk and Call. Mirror follows the camera and appears under both the Talk arrow and More on phones. Keep the outline on the Look and Act tab bar. Use neutral fills without borders for Change and All with a 44 px tap target. Customize stays solid. Keep the dock at 82% opacity over a 22 px blur with fully opaque labels. Use white in light mode and #202020 in dark mode. Use a solid background for reduced transparency or increased contrast.
 
 **Desktop.** Float the inspector on the right. Center the avatar, status and dock in the remaining stage. Keep the Avatar mark, book, close button and Look, Act, State, Interact and Settings tabs in place as the body scrolls. Give the dock room to contract before it reaches the inspector.
 
