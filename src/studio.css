@@ -324,12 +324,19 @@ body.fit-page:not(.typing) {
 
 /* Style radios move between Look and Edit. Keep their preview art intact. */
 #panel #style-toggle {width:100%;min-height:48px;gap:10px;padding:0 6px 0 4px}
-#panel #style-toggle>span {margin-left:auto;font-size:13px;font-weight:550;color:var(--ink)}
-#panel #style-toggle::after,#panel .picker-title button::after,#pane-settings>details>summary::after,.visi-set summary::after,#panel #look-duo-adjust::after,#duo-options>#duo-fine::after {
+#panel #style-toggle>span {display:inline-flex;align-items:center;margin-left:auto}
+#panel #style-toggle>span,#panel :is(#portrait-toggle,#mood-toggle) {
+  min-height:44px;box-sizing:border-box;gap:9px;padding:0 13px;border-radius:var(--capsule);
+  background:var(--paper);color:var(--ink);box-shadow:inset 0 0 0 1px #888;
+  font-size:13px;font-weight:600;white-space:nowrap;flex:none
+}
+#portrait-library .picker-title {margin:6px 0 8px}
+#panel #style-toggle[aria-expanded=true]>span,#panel :is(#portrait-toggle,#mood-toggle)[aria-expanded=true] {background:var(--fill);box-shadow:var(--press)}
+#panel #style-toggle>span::after,#panel .picker-title button::after,#pane-settings>details>summary::after,.visi-set summary::after,#panel #look-duo-adjust::after,#duo-options>#duo-fine::after {
   content:"";width:7px;height:7px;border:solid currentColor;border-width:0 1.5px 1.5px 0;
   transform:rotate(45deg) translate(-1px,-1px);flex:none;
 }
-#panel :is(#style-toggle,#look-duo-adjust)[aria-expanded=true]::after,#duo-options>#duo-fine[aria-expanded=true]::after,#panel details[open]>summary::after {transform:rotate(225deg)}
+#panel #style-toggle[aria-expanded=true]>span::after,#panel #look-duo-adjust[aria-expanded=true]::after,#duo-options>#duo-fine[aria-expanded=true]::after,#panel details[open]>summary::after {transform:rotate(225deg)}
 #styles {grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 #style-list {padding:6px 0}
 #panel #styles button {padding:6px 0}
@@ -759,9 +766,14 @@ body.emote-on #hud,body.kb-open :is(#dock,#dockshow) {display:none}
   #style-list,#portrait-library,#style-toggle {grid-column:1/-1}
   #look-library:has(#personedit:not([hidden])) {container:people-picker / inline-size}
   #look-library:has(#personedit:not([hidden])) #style-toggle {grid-column:1}
+  @container people-picker (max-width:365px) {
+    #panel #style-toggle svg {display:none}
+    #panel #style-toggle {padding:0;gap:5px}
+    #panel #style-toggle>span {padding:0 10px}
+  }
   @container people-picker (max-width:304px) {
     #panel #style-toggle {font-size:13px;gap:4px}
-    #panel #style-toggle svg {display:none}
+    #panel #personedit svg {display:none}
   }
   #panel #personedit {grid-column:2;grid-row:1;margin:0}
   #portrait-grid {column-gap:10px}
@@ -1560,3 +1572,6 @@ body.ring-on :is(#topbar,#duobar,#duoguides) {visibility:hidden}
 #hud #voicemenu button {width:100%;height:48px;justify-content:flex-start;gap:12px;padding:0 14px;font-size:15px;font-weight:500}
 #hud #voicemenu svg {width:20px;height:20px}
 #hud #voicemenu button:is(:hover,:focus-visible) {background:var(--fill)}
+
+#voicemenu #cambtn span {display:inline;font:inherit}
+#voicemenu #cambtn[aria-pressed=true]::after {content:"✓";margin-left:auto}

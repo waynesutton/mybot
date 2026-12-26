@@ -178,6 +178,7 @@ export function initStudio(scene: BroskiScene, editor: PersonDebug) {
     if (pop !== "joywrap") hidePop();
     // Match tab order to the visible placement of the portrait editor button.
     (mobile.matches ? styleToggle : byId("portrait-library")).after(editPeople);
+    byId("voicebtn").setAttribute("aria-label", mobile.matches ? "Choose Talk, Call or Mirror" : "Choose Talk or Call");
     // Move the live buttons so long presses, camera status and focus stay intact.
     if (mobile.matches) more.append(gear,tilt,byId("cambtn"),...shortcuts);
     else {
@@ -212,6 +213,7 @@ export function initStudio(scene: BroskiScene, editor: PersonDebug) {
     if (pop === "acttray") scene.releaseAngry();
     byId(pop).hidden = true;
     if (pop === "looktray") styleList.append(styles);
+    if (pop === "voicemenu" && byId("voicemenu").contains(byId("cambtn"))) tilt.after(byId("cambtn"));
     pressed(byId(pops[pop]),false);
     pop = null;
     delete body.dataset.pop;
@@ -248,6 +250,8 @@ export function initStudio(scene: BroskiScene, editor: PersonDebug) {
       cards.disabled = body.classList.contains("call-on") || body.classList.contains("duo-preview");
     }
     if (id === "voicemenu") {
+      // Only one menu can open at a time. Share the camera button so hold and Cancel still work.
+      if (mobile.matches) box.append(byId("cambtn"));
       const mic = byId("livemic");
       byId("talkchoice").querySelector("span")!.textContent = mic.querySelector(".mic-lab")!.textContent;
       const rect = trigger.getBoundingClientRect();
@@ -448,7 +452,10 @@ export function initStudio(scene: BroskiScene, editor: PersonDebug) {
       byId("voicebtn").focus({preventScroll:true});
     } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
-      byId(document.activeElement === byId("callbtn") ? "talkchoice" : "callbtn").focus();
+      const items = [...byId("voicemenu").querySelectorAll<HTMLButtonElement>("button:not(:disabled)")];
+      const current = items.findIndex(item => item === document.activeElement);
+      const step = e.key === "ArrowDown" ? 1 : -1;
+      items[(current + step + items.length) % items.length]?.focus();
     }
   };
   document.addEventListener("pointerdown", e => {
